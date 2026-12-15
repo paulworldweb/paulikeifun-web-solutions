@@ -2,6 +2,11 @@
   background: #f6f7fb;
 }
 
+
+/* ==========================================================
+   RECRUITMENT HEADER
+   ========================================================== */
+
 .recruitment-nav-actions {
   display: flex;
   align-items: center;
@@ -12,6 +17,11 @@
   color: #173153;
   font-weight: 700;
 }
+
+
+/* ==========================================================
+   HERO
+   ========================================================== */
 
 .recruitment-hero {
   background:
@@ -62,6 +72,11 @@
   color: #f3f6fa;
 }
 
+
+/* ==========================================================
+   ROLE SUMMARY CARD
+   ========================================================== */
+
 .role-summary-card {
   background: #fff;
   color: #1f1f1f;
@@ -108,6 +123,11 @@
   margin: 0;
   color: #444;
 }
+
+
+/* ==========================================================
+   ROLE DETAILS
+   ========================================================== */
 
 .recruitment-section {
   background: #f6f7fb;
@@ -208,6 +228,11 @@
   white-space: nowrap;
 }
 
+
+/* ==========================================================
+   APPLICATION FORM
+   ========================================================== */
+
 .application-section {
   background: #fff;
 }
@@ -225,7 +250,7 @@
 }
 
 .privacy-mini {
-  margin-top: 24px;
+  margin-top: 18px;
   background: #eef4f8;
   border: 1px solid #d6e0e8;
   border-radius: 10px;
@@ -271,6 +296,7 @@
 }
 
 .application-form .form-group {
+  display: grid;
   gap: 7px;
 }
 
@@ -357,6 +383,11 @@
   margin-top: 9px;
 }
 
+
+/* ==========================================================
+   FORM STATUS MESSAGES
+   ========================================================== */
+
 .form-message {
   display: none;
   border-radius: 8px;
@@ -365,11 +396,30 @@
   font-weight: 600;
 }
 
-.form-message.show { display: block; }
-.form-message.success { background: #eaf8ef; color: #176b35; border: 1px solid #b8e1c5; }
-.form-message.error { background: #fff0ef; color: #9f1d16; border: 1px solid #f1c0bc; }
-.form-message.info { background: #eef4fb; color: #214e7a; border: 1px solid #c6d8ec; }
+.form-message.show {
+  display: block;
+}
 
+.form-message.success {
+  background: #eaf8ef;
+  color: #176b35;
+  border: 1px solid #b8e1c5;
+}
+
+.form-message.error {
+  background: #fff0ef;
+  color: #9f1d16;
+  border: 1px solid #f1c0bc;
+}
+
+.form-message.info {
+  background: #eef4fb;
+  color: #214e7a;
+  border: 1px solid #c6d8ec;
+}
+
+
+/* Hidden anti-bot field */
 .honeypot {
   position: absolute !important;
   left: -9999px !important;
@@ -377,6 +427,11 @@
   height: 1px !important;
   opacity: 0 !important;
 }
+
+
+/* ==========================================================
+   PRIVACY NOTICE
+   ========================================================== */
 
 .privacy-section {
   padding: 0 0 80px;
@@ -398,9 +453,19 @@
   margin-top: 10px;
 }
 
+
+/* ==========================================================
+   FOOTER
+   ========================================================== */
+
 .recruitment-footer {
   margin-top: 0;
 }
+
+
+/* ==========================================================
+   TABLET
+   ========================================================== */
 
 @media (max-width: 900px) {
   .recruitment-hero-grid,
@@ -413,62 +478,11 @@
   }
 }
 
-@media (max-width: 700px) {
-  .recruitment-nav-actions .nav-text-link {
-    display: none;
-  }
 
-  .recruitment-nav .nav-button {
-    display: inline-block;
-    padding: 9px 12px;
-    font-size: .88rem;
-  }
+/* ==========================================================
+   MOBILE
+   ========================================================== */
 
-  .recruitment-hero {
-    padding: 70px 0 58px;
-  }
-
-  .recruitment-hero-grid,
-  .role-grid,
-  .form-grid.two-col {
-    grid-template-columns: 1fr;
-  }
-
-  .role-summary-card,
-  .info-card,
-  .application-form {
-    padding: 22px 18px;
-  }
-
-  .document-strip {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-
-  .btn-outline-dark {
-    width: 100%;
-    text-align: center;
-  }
-}
-
-@media (max-width: 480px) {
-  .recruitment-nav .logo span {
-    max-width: 180px;
-  }
-
-  .recruitment-hero h1 {
-    font-size: 2rem;
-  }
-
-  .role-summary-card dl > div {
-    grid-template-columns: 90px 1fr;
-  }
-}
-
-/* =========================
-   MOBILE POLISH
-   Keeps the recruitment page clean on small screens.
-========================= */
 @media (max-width: 700px) {
   .recruitment-nav {
     gap: 10px;
@@ -500,12 +514,48 @@
     gap: 8px;
   }
 
+  .recruitment-nav-actions .nav-text-link {
+    display: none;
+  }
+
   .recruitment-nav .nav-button {
+    display: inline-block;
     white-space: nowrap;
     padding: 10px 14px;
     font-size: .9rem;
   }
+
+  .recruitment-hero {
+    padding: 70px 0 58px;
+  }
+
+  .recruitment-hero-grid,
+  .role-grid,
+  .form-grid.two-col {
+    grid-template-columns: 1fr;
+  }
+
+  .role-summary-card,
+  .info-card,
+  .application-form {
+    padding: 22px 18px;
+  }
+
+  .document-strip {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .btn-outline-dark {
+    width: 100%;
+    text-align: center;
+  }
 }
+
+
+/* ==========================================================
+   SMALL PHONES
+   ========================================================== */
 
 @media (max-width: 480px) {
   .recruitment-nav .logo span {
@@ -513,22 +563,13 @@
     font-size: .88rem;
   }
 
+  .recruitment-hero h1 {
+    font-size: 2rem;
+  }
+
   .role-summary-card dl > div {
     grid-template-columns: 1fr;
     gap: 4px;
     padding: 13px 0;
-  }
-
-  .role-summary-card dt,
-  .role-summary-card dd {
-    line-height: 1.4;
-  }
-
-  .role-summary-card dt {
-    font-size: .98rem;
-  }
-
-  .role-summary-card dd {
-    font-size: .96rem;
   }
 }
