@@ -454,15 +454,15 @@ ul {
   font-size: 1rem;
 }
 
-.contact-details {
-  display: grid;
-  gap: 18px;
-  align-content: start;
-  background: rgba(255, 255, 255, 0.08);
-  padding: 32px 28px;
-  border-radius: 12px;
-  margin-top: 28px;
-  justify-items: start;
+.contact-details a {
+  color: #f2c66d;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.contact-details a:hover {
+  color: #ffffff;
+  text-decoration: underline;
 }
 
 .contact-details h3 {
