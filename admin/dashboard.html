@@ -1,128 +1,830 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
+  <!-- ========================================
+       BASIC PAGE SETTINGS
+  ========================================= -->
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <!-- Prevent search engines from indexing the private admin portal -->
   <meta name="robots" content="noindex, nofollow" />
+
   <title>PIWS Admin | Recruitment Dashboard</title>
+
+
+  <!-- ========================================
+       STYLESHEETS
+  ========================================= -->
+
+  <!-- Main PIWS website styles -->
   <link rel="stylesheet" href="../css/style.css" />
+
+  <!-- Admin dashboard-specific styles -->
   <link rel="stylesheet" href="admin.css" />
+
+
+  <!-- ========================================
+       SUPABASE
+  ========================================= -->
+
+  <!-- Official Supabase JavaScript library -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <!--
+    PIWS Supabase configuration.
+
+    This contains the PUBLIC/PUBLISHABLE Supabase key.
+    Never place the Supabase secret key here.
+  -->
   <script src="../join-us/supabase-config.js"></script>
+
+
+  <!-- ========================================
+       ADMIN DASHBOARD JAVASCRIPT
+  ========================================= -->
+
+  <!--
+    Handles:
+    - Authentication verification
+    - Loading applicants
+    - Search and filtering
+    - Applicant details
+    - CV access
+    - Status updates
+    - Private admin notes
+    - Status history
+    - Password changes
+    - Logout
+    - Inactivity timeout
+  -->
   <script src="dashboard.js" defer></script>
 </head>
+
+
 <body class="admin-dashboard-page">
+
+  <!-- ========================================
+       ADMIN HEADER
+  ========================================= -->
   <header class="admin-header">
+
     <div class="admin-header-inner">
+
+      <!-- PIWS Admin logo / home link -->
       <a href="../" class="admin-logo-link">
-        <img src="../images/logo.png" alt="PIWS logo" class="admin-logo" />
+
+        <img
+          src="../images/logo.png"
+          alt="PIWS logo"
+          class="admin-logo"
+        />
+
         <span>PIWS Admin</span>
+
       </a>
+
+
+      <!-- Logged-in administrator controls -->
       <div class="admin-header-actions">
-        <span id="admin-email" class="admin-user-email"></span>
-        <button id="change-password-button" type="button" class="admin-secondary-button">Change Password</button>
-        <button id="logout-button" type="button" class="admin-danger-button">Log Out</button>
+
+        <!--
+          The signed-in administrator's email
+          is inserted here by dashboard.js.
+        -->
+        <span
+          id="admin-email"
+          class="admin-user-email"
+        ></span>
+
+
+        <!-- Change password -->
+        <button
+          id="change-password-button"
+          type="button"
+          class="admin-secondary-button"
+        >
+          Change Password
+        </button>
+
+
+        <!-- Log out -->
+        <button
+          id="logout-button"
+          type="button"
+          class="admin-danger-button"
+        >
+          Log Out
+        </button>
+
       </div>
+
     </div>
+
   </header>
 
+
+
+  <!-- ========================================
+       MAIN ADMIN DASHBOARD
+  ========================================= -->
   <main class="admin-dashboard">
+
+
+    <!-- ========================================
+         DASHBOARD HEADING
+    ========================================= -->
     <section class="admin-dashboard-heading">
+
       <div>
-        <p class="admin-eyebrow">Recruitment Management</p>
-        <h1>Applicant Dashboard</h1>
-        <p>Review applicants, open CVs, update hiring status, and keep private management notes.</p>
+
+        <p class="admin-eyebrow">
+          Recruitment Management
+        </p>
+
+        <h1>
+          Applicant Dashboard
+        </h1>
+
+        <p>
+          Review applicants, open CVs, update hiring status,
+          and keep private management notes.
+        </p>
+
       </div>
-      <button id="refresh-button" type="button" class="admin-primary-button admin-inline-button">Refresh Applications</button>
+
+
+      <!-- Reload applicant information from Supabase -->
+      <button
+        id="refresh-button"
+        type="button"
+        class="admin-primary-button admin-inline-button"
+      >
+        Refresh Applications
+      </button>
+
     </section>
 
-    <section class="admin-stat-grid" aria-label="Recruitment summary">
-      <article class="admin-stat-card"><span>Total Applicants</span><strong id="total-count">0</strong></article>
-      <article class="admin-stat-card"><span>New</span><strong id="new-count">0</strong></article>
-      <article class="admin-stat-card"><span>Shortlisted</span><strong id="shortlisted-count">0</strong></article>
-      <article class="admin-stat-card"><span>Hired</span><strong id="hired-count">0</strong></article>
+
+
+    <!-- ========================================
+         RECRUITMENT STATISTICS
+    ========================================= -->
+    <section
+      class="admin-stat-grid"
+      aria-label="Recruitment summary"
+    >
+
+      <!-- Total applicants -->
+      <article class="admin-stat-card">
+        <span>Total Applicants</span>
+        <strong id="total-count">0</strong>
+      </article>
+
+
+      <!-- New applications -->
+      <article class="admin-stat-card">
+        <span>New</span>
+        <strong id="new-count">0</strong>
+      </article>
+
+
+      <!-- Shortlisted applications -->
+      <article class="admin-stat-card">
+        <span>Shortlisted</span>
+        <strong id="shortlisted-count">0</strong>
+      </article>
+
+
+      <!-- Hired applicants -->
+      <article class="admin-stat-card">
+        <span>Hired</span>
+        <strong id="hired-count">0</strong>
+      </article>
+
     </section>
 
+
+
+    <!-- ========================================
+         SEARCH AND FILTERS
+    ========================================= -->
     <section class="admin-panel">
+
       <div class="admin-filter-grid">
+
+
+        <!-- Search applicants -->
         <div class="admin-field">
-          <label for="applicant-search">Search applicants</label>
-          <input id="applicant-search" type="search" placeholder="Name, email, city, or state" />
+
+          <label for="applicant-search">
+            Search applicants
+          </label>
+
+          <input
+            id="applicant-search"
+            type="search"
+            placeholder="Name, email, city, or state"
+          />
+
         </div>
+
+
+        <!-- Filter by recruitment status -->
         <div class="admin-field">
-          <label for="status-filter">Status</label>
+
+          <label for="status-filter">
+            Status
+          </label>
+
           <select id="status-filter">
-            <option value="">All statuses</option><option value="new">New</option><option value="reviewing">Reviewing</option><option value="shortlisted">Shortlisted</option><option value="interview">Interview</option><option value="offer">Offer</option><option value="hired">Hired</option><option value="rejected">Rejected</option><option value="withdrawn">Withdrawn</option>
+
+            <option value="">
+              All statuses
+            </option>
+
+            <option value="new">
+              New
+            </option>
+
+            <option value="reviewing">
+              Reviewing
+            </option>
+
+            <option value="shortlisted">
+              Shortlisted
+            </option>
+
+            <option value="interview">
+              Interview
+            </option>
+
+            <option value="offer">
+              Offer
+            </option>
+
+            <option value="hired">
+              Hired
+            </option>
+
+            <option value="rejected">
+              Rejected
+            </option>
+
+            <option value="withdrawn">
+              Withdrawn
+            </option>
+
           </select>
+
         </div>
+
+
+        <!-- Filter applicants by Nigerian state -->
         <div class="admin-field">
-          <label for="state-filter">State</label>
-          <select id="state-filter"><option value="">All states</option></select>
+
+          <label for="state-filter">
+            State
+          </label>
+
+          <select id="state-filter">
+
+            <option value="">
+              All states
+            </option>
+
+          </select>
+
         </div>
+
       </div>
+
     </section>
 
-    <div id="dashboard-message" class="admin-message admin-dashboard-message" role="status" aria-live="polite"></div>
 
+
+    <!-- ========================================
+         DASHBOARD SUCCESS / ERROR MESSAGE
+    ========================================= -->
+
+    <!--
+      General dashboard messages appear here.
+
+      Examples:
+      - Applications refreshed successfully
+      - Unable to load applications
+    -->
+    <div
+      id="dashboard-message"
+      class="admin-message admin-dashboard-message"
+      role="status"
+      aria-live="polite"
+    ></div>
+
+
+
+    <!-- ========================================
+         APPLICANT TABLE
+    ========================================= -->
     <section class="admin-panel admin-table-panel">
+
       <div class="admin-table-wrap">
+
         <table class="admin-table">
-          <thead><tr><th>Applicant</th><th>Location</th><th>Submitted</th><th>Status</th><th>CV</th><th>Details</th></tr></thead>
-          <tbody id="applicants-body"><tr><td colspan="6" class="admin-empty-cell">Loading applications…</td></tr></tbody>
+
+          <!-- Applicant table headings -->
+          <thead>
+
+            <tr>
+              <th>Applicant</th>
+              <th>Location</th>
+              <th>Submitted</th>
+              <th>Status</th>
+              <th>CV</th>
+              <th>Details</th>
+            </tr>
+
+          </thead>
+
+
+          <!--
+            Applicant rows are created dynamically
+            by dashboard.js.
+          -->
+          <tbody id="applicants-body">
+
+            <tr>
+
+              <td
+                colspan="6"
+                class="admin-empty-cell"
+              >
+                Loading applications…
+              </td>
+
+            </tr>
+
+          </tbody>
+
         </table>
+
       </div>
+
     </section>
+
   </main>
 
-  <dialog id="applicant-dialog" class="admin-dialog">
-    <form method="dialog" class="admin-dialog-shell">
+
+
+  <!-- ========================================
+       APPLICANT DETAILS DIALOG
+  ========================================= -->
+
+  <!--
+    Opens when an administrator clicks
+    "View" beside an applicant.
+  -->
+  <dialog
+    id="applicant-dialog"
+    class="admin-dialog"
+  >
+
+    <form
+      method="dialog"
+      class="admin-dialog-shell"
+    >
+
+
+      <!-- ========================================
+           APPLICANT DIALOG HEADER
+      ========================================= -->
       <div class="admin-dialog-header">
-        <div><p class="admin-section-label">Applicant Details</p><h2 id="detail-name">Applicant</h2></div>
-        <button type="submit" class="admin-dialog-close" aria-label="Close applicant details">×</button>
+
+        <div>
+
+          <p class="admin-section-label">
+            Applicant Details
+          </p>
+
+          <!-- Applicant name inserted by JavaScript -->
+          <h2 id="detail-name">
+            Applicant
+          </h2>
+
+        </div>
+
+
+        <!-- Close applicant dialog -->
+        <button
+          type="submit"
+          class="admin-dialog-close"
+          aria-label="Close applicant details"
+        >
+          ×
+        </button>
+
       </div>
-      <div id="applicant-detail-content" class="admin-detail-grid"></div>
+
+
+
+      <!-- ========================================
+           APPLICANT INFORMATION
+      ========================================= -->
+
+      <!--
+        dashboard.js inserts applicant information here.
+
+        Examples:
+        - Email
+        - Phone
+        - Location
+        - Education
+        - Experience
+        - Why PIWS
+        - Availability
+      -->
+      <div
+        id="applicant-detail-content"
+        class="admin-detail-grid"
+      ></div>
+
+
+
+      <!-- ========================================
+           APPLICANT MANAGEMENT AREA
+      ========================================= -->
       <div class="admin-dialog-management">
+
+
+        <!-- ========================================
+             APPLICATION STATUS
+        ========================================= -->
         <div class="admin-field">
-          <label for="detail-status">Application status</label>
+
+          <label for="detail-status">
+            Application status
+          </label>
+
           <select id="detail-status">
-            <option value="new">New</option><option value="reviewing">Reviewing</option><option value="shortlisted">Shortlisted</option><option value="interview">Interview</option><option value="offer">Offer</option><option value="hired">Hired</option><option value="rejected">Rejected</option><option value="withdrawn">Withdrawn</option>
+
+            <option value="new">
+              New
+            </option>
+
+            <option value="reviewing">
+              Reviewing
+            </option>
+
+            <option value="shortlisted">
+              Shortlisted
+            </option>
+
+            <option value="interview">
+              Interview
+            </option>
+
+            <option value="offer">
+              Offer
+            </option>
+
+            <option value="hired">
+              Hired
+            </option>
+
+            <option value="rejected">
+              Rejected
+            </option>
+
+            <option value="withdrawn">
+              Withdrawn
+            </option>
+
           </select>
+
         </div>
-        <div class="admin-field"><label for="detail-notes">Private admin notes</label><textarea id="detail-notes" rows="5" maxlength="5000" placeholder="Notes visible only to authorized PIWS administrators"></textarea></div>
-        <div id="detail-message" class="admin-message" role="status" aria-live="polite"></div>
+
+
+
+        <!-- ========================================
+             PRIVATE ADMIN NOTES
+        ========================================= -->
+
+        <!--
+          These notes are private.
+
+          Applicants cannot see these notes.
+          Only authorized PIWS administrators
+          should have database permission to read them.
+        -->
+        <div class="admin-field">
+
+          <label for="detail-notes">
+            Private admin notes
+          </label>
+
+          <textarea
+            id="detail-notes"
+            rows="5"
+            maxlength="5000"
+            placeholder="Notes visible only to authorized PIWS administrators"
+          ></textarea>
+
+        </div>
+
+
+
+        <!-- ========================================
+             STATUS HISTORY / AUDIT TRAIL
+        ========================================= -->
+
+        <!--
+          This section will display the permanent history
+          stored in:
+
+          public.recruitment_status_history
+
+          Example:
+
+          Reviewing → Shortlisted
+          Dec 16, 2026 at 1:06 PM
+          Changed by Paul Ikeifun
+        -->
+        <section
+          class="admin-status-history"
+          aria-labelledby="status-history-heading"
+        >
+
+
+          <!-- Status history heading -->
+          <div class="admin-status-history-header">
+
+            <div>
+
+              <p class="admin-section-label">
+                Audit Trail
+              </p>
+
+              <h3 id="status-history-heading">
+                Status History
+              </h3>
+
+            </div>
+
+          </div>
+
+
+
+          <!--
+            dashboard.js will replace this placeholder
+            with the applicant's actual status history.
+          -->
+          <div
+            id="status-history-list"
+            class="admin-status-history-list"
+            aria-live="polite"
+          >
+
+            <p class="admin-status-history-empty">
+              Status history will appear here.
+            </p>
+
+          </div>
+
+        </section>
+
+
+
+        <!-- ========================================
+             APPLICANT UPDATE MESSAGE
+        ========================================= -->
+
+        <!--
+          Messages after saving an applicant appear here.
+
+          Examples:
+          - Applicant record updated successfully.
+          - Unable to update applicant.
+        -->
+        <div
+          id="detail-message"
+          class="admin-message"
+          role="status"
+          aria-live="polite"
+        ></div>
+
+
+
+        <!-- ========================================
+             APPLICANT MANAGEMENT BUTTONS
+        ========================================= -->
         <div class="admin-dialog-actions">
-          <button id="detail-cv-button" type="button" class="admin-secondary-button">Open CV</button>
-          <button id="save-application-button" type="button" class="admin-primary-button">Save Changes</button>
+
+
+          <!-- Open applicant CV securely -->
+          <button
+            id="detail-cv-button"
+            type="button"
+            class="admin-secondary-button"
+          >
+            Open CV
+          </button>
+
+
+          <!-- Save status and private admin notes -->
+          <button
+            id="save-application-button"
+            type="button"
+            class="admin-primary-button"
+          >
+            Save Changes
+          </button>
+
         </div>
+
       </div>
+
     </form>
+
   </dialog>
 
-  <dialog id="password-dialog" class="admin-dialog admin-small-dialog">
+
+
+  <!-- ========================================
+       CHANGE PASSWORD DIALOG
+  ========================================= -->
+  <dialog
+    id="password-dialog"
+    class="admin-dialog admin-small-dialog"
+  >
+
     <div class="admin-dialog-shell">
+
+
+      <!-- Password dialog heading -->
       <div class="admin-dialog-header">
-        <div><p class="admin-section-label">Account Security</p><h2>Change password</h2></div>
-        <button id="close-password-dialog" type="button" class="admin-dialog-close" aria-label="Close password dialog">×</button>
+
+        <div>
+
+          <p class="admin-section-label">
+            Account Security
+          </p>
+
+          <h2>
+            Change password
+          </h2>
+
+        </div>
+
+
+        <!-- Close password dialog -->
+        <button
+          id="close-password-dialog"
+          type="button"
+          class="admin-dialog-close"
+          aria-label="Close password dialog"
+        >
+          ×
+        </button>
+
       </div>
-      <form id="change-password-form" class="admin-form">
-        <div class="admin-field"><label for="dashboard-new-password">New password</label><input id="dashboard-new-password" type="password" minlength="10" autocomplete="new-password" required /></div>
-        <div class="admin-field"><label for="dashboard-confirm-password">Confirm new password</label><input id="dashboard-confirm-password" type="password" minlength="10" autocomplete="new-password" required /></div>
-        <div id="change-password-message" class="admin-message" role="status" aria-live="polite"></div>
-        <button type="submit" class="admin-primary-button">Update Password</button>
+
+
+
+      <!-- Password change form -->
+      <form
+        id="change-password-form"
+        class="admin-form"
+      >
+
+
+        <!-- New password -->
+        <div class="admin-field">
+
+          <label for="dashboard-new-password">
+            New password
+          </label>
+
+          <input
+            id="dashboard-new-password"
+            type="password"
+            minlength="10"
+            autocomplete="new-password"
+            required
+          />
+
+        </div>
+
+
+        <!-- Confirm password -->
+        <div class="admin-field">
+
+          <label for="dashboard-confirm-password">
+            Confirm new password
+          </label>
+
+          <input
+            id="dashboard-confirm-password"
+            type="password"
+            minlength="10"
+            autocomplete="new-password"
+            required
+          />
+
+        </div>
+
+
+        <!-- Password change status message -->
+        <div
+          id="change-password-message"
+          class="admin-message"
+          role="status"
+          aria-live="polite"
+        ></div>
+
+
+        <!-- Save new password -->
+        <button
+          type="submit"
+          class="admin-primary-button"
+        >
+          Update Password
+        </button>
+
       </form>
+
     </div>
+
   </dialog>
 
-  <dialog id="idle-warning-dialog" class="admin-dialog admin-small-dialog">
+
+
+  <!-- ========================================
+       INACTIVITY / SESSION TIMEOUT DIALOG
+  ========================================= -->
+
+  <!--
+    This dialog warns the administrator before
+    automatic logout caused by inactivity.
+  -->
+  <dialog
+    id="idle-warning-dialog"
+    class="admin-dialog admin-small-dialog"
+  >
+
     <div class="admin-dialog-shell">
-      <p class="admin-section-label">Security Timeout</p>
-      <h2>Your session is about to expire</h2>
-      <p>You have been inactive. PIWS will automatically log you out in <strong id="idle-countdown">2:00</strong>.</p>
+
+
+      <p class="admin-section-label">
+        Security Timeout
+      </p>
+
+
+      <h2>
+        Your session is about to expire
+      </h2>
+
+
+      <p>
+        You have been inactive.
+        PIWS will automatically log you out in
+
+        <strong id="idle-countdown">
+          2:00
+        </strong>.
+      </p>
+
+
+
+      <!-- Timeout actions -->
       <div class="admin-dialog-actions">
-        <button id="idle-logout-now" type="button" class="admin-danger-button">Log Out Now</button>
-        <button id="idle-stay-signed-in" type="button" class="admin-primary-button">Stay Signed In</button>
+
+
+        <!-- Immediately log out -->
+        <button
+          id="idle-logout-now"
+          type="button"
+          class="admin-danger-button"
+        >
+          Log Out Now
+        </button>
+
+
+        <!-- Reset inactivity timer -->
+        <button
+          id="idle-stay-signed-in"
+          type="button"
+          class="admin-primary-button"
+        >
+          Stay Signed In
+        </button>
+
       </div>
+
     </div>
+
   </dialog>
+
 </body>
+
 </html>

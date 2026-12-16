@@ -4,3 +4,96 @@
 .admin-header{background:#fff;border-bottom:1px solid var(--admin-border)}.admin-header-inner{width:min(1420px,calc(100% - 36px));margin:0 auto;min-height:82px;display:flex;align-items:center;justify-content:space-between;gap:20px}.admin-header-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}.admin-user-email{color:var(--admin-muted);font-size:.92rem}.admin-dashboard{width:min(1420px,calc(100% - 36px));margin:34px auto 70px}.admin-dashboard-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin-bottom:26px}.admin-dashboard-heading h1{margin:0 0 8px;color:var(--admin-navy);font-size:clamp(2rem,4vw,3rem)}.admin-dashboard-heading p{margin:0;color:var(--admin-muted)}.admin-inline-button{width:auto;white-space:nowrap}.admin-stat-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-bottom:20px}.admin-stat-card,.admin-panel{background:#fff;border:1px solid var(--admin-border);border-radius:12px}.admin-stat-card{padding:20px}.admin-stat-card span{display:block;color:var(--admin-muted);font-size:.88rem;margin-bottom:8px}.admin-stat-card strong{color:var(--admin-navy);font-size:2rem}.admin-panel{padding:20px;margin-bottom:20px}.admin-filter-grid{display:grid;grid-template-columns:1.4fr .7fr .7fr;gap:16px}.admin-dashboard-message{margin-bottom:20px}.admin-table-panel{padding:0;overflow:hidden}.admin-table-wrap{overflow-x:auto}.admin-table{width:100%;border-collapse:collapse;min-width:860px}.admin-table th,.admin-table td{padding:15px 16px;border-bottom:1px solid #edf0f3;text-align:left;vertical-align:middle}.admin-table th{background:#f8fafc;color:var(--admin-navy);font-size:.86rem}.admin-table td{color:#344054}.admin-applicant-name{font-weight:800;color:var(--admin-navy)}.admin-applicant-email{display:block;margin-top:3px;color:var(--admin-muted);font-size:.86rem}.admin-status-badge{display:inline-block;padding:6px 9px;border-radius:999px;background:#eef2f6;color:#344054;font-size:.8rem;font-weight:800;text-transform:capitalize}.admin-table-button{border:1px solid var(--admin-border);background:#fff;color:var(--admin-navy);border-radius:7px;padding:8px 10px;font-weight:800;cursor:pointer}.admin-empty-cell{text-align:center!important;padding:36px!important;color:var(--admin-muted)!important}
 .admin-dialog{width:min(960px,calc(100% - 30px));max-height:88%;border:0;border-radius:14px;padding:0;background:#fff}.admin-dialog::backdrop{background:rgba(15,34,57,.68)}.admin-small-dialog{width:min(520px,calc(100% - 30px))}.admin-dialog-shell{padding:26px}.admin-dialog-header{display:flex;justify-content:space-between;gap:20px;align-items:flex-start;padding-bottom:18px;border-bottom:1px solid var(--admin-border)}.admin-dialog-header h2{margin:0;color:var(--admin-navy)}.admin-dialog-close{width:44px;height:44px;border:0;border-radius:50%;background:#eef2f6;color:var(--admin-navy);font-size:1.8rem;line-height:1;cursor:pointer}.admin-detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;padding:22px 0}.admin-detail-item{min-width:0;padding:14px;border:1px solid #e5e9ef;border-radius:9px;background:#fafbfc}.admin-detail-item.wide{grid-column:1/-1}.admin-detail-item strong{display:block;margin-bottom:7px;color:var(--admin-navy);font-size:.82rem;text-transform:uppercase;letter-spacing:.5px}.admin-detail-item span{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55}.admin-dialog-management{display:grid;gap:16px;padding-top:20px;border-top:1px solid var(--admin-border)}.admin-dialog-actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
 @media(max-width:900px){.admin-auth-shell{grid-template-columns:1fr;margin:22px auto}.admin-auth-brand{padding:36px 30px}.admin-auth-brand .admin-logo-link{margin-bottom:38px}.admin-auth-card{padding:38px 30px}.admin-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-filter-grid{grid-template-columns:1fr}.admin-detail-grid{grid-template-columns:1fr}.admin-detail-item.wide{grid-column:auto}}@media(max-width:680px){.admin-header-inner,.admin-dashboard-heading{align-items:flex-start;flex-direction:column}.admin-header-inner{padding:14px 0}.admin-header-actions{width:100%;justify-content:flex-start}.admin-user-email{width:100%}.admin-inline-button{width:100%}.admin-stat-grid{grid-template-columns:1fr 1fr}.admin-dialog-shell{padding:20px 16px}}@media(max-width:420px){.admin-auth-shell{width:min(100% - 18px,1040px)}.admin-auth-brand,.admin-auth-card{padding-left:22px;padding-right:22px}.admin-stat-grid{grid-template-columns:1fr}.admin-header-actions button{flex:1 1 auto}}
+
+/* ========================================
+   APPLICANT STATUS HISTORY
+======================================== */
+
+.admin-status-history {
+  margin-top: 28px;
+  padding-top: 26px;
+  border-top: 1px solid #d9e0e7;
+}
+
+.admin-status-history-header {
+  margin-bottom: 18px;
+}
+
+.admin-status-history-header h3 {
+  margin: 4px 0 0;
+  color: #173153;
+  font-size: 1.25rem;
+}
+
+.admin-status-history-list {
+  display: grid;
+  gap: 14px;
+}
+
+
+/* Individual history record */
+
+.admin-status-history-item {
+  position: relative;
+  padding: 16px 18px 16px 22px;
+  background: #f7f9fc;
+  border: 1px solid #dfe5ec;
+  border-radius: 10px;
+}
+
+
+/* Small PIWS gold timeline marker */
+
+.admin-status-history-item::before {
+  content: "";
+  position: absolute;
+  left: -5px;
+  top: 20px;
+
+  width: 10px;
+  height: 10px;
+
+  border-radius: 50%;
+  background: #d2a348;
+}
+
+
+/* Status transition */
+
+.admin-status-history-change {
+  margin: 0 0 6px;
+  color: #173153;
+  font-weight: 700;
+}
+
+
+/* Date and administrator */
+
+.admin-status-history-meta {
+  margin: 0;
+  color: #697586;
+  font-size: 0.9rem;
+}
+
+
+/* Used when there is no history */
+
+.admin-status-history-empty {
+  margin: 0;
+  padding: 18px;
+
+  background: #f7f9fc;
+  border: 1px dashed #cbd5df;
+  border-radius: 10px;
+
+  color: #697586;
+}
+
+
+/* Mobile */
+
+@media (max-width: 600px) {
+  .admin-status-history-item {
+    padding: 14px 16px 14px 20px;
+  }
+}
