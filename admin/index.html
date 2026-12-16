@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>PIWS Admin | Sign In</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="stylesheet" href="admin.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../join-us/supabase-config.js"></script>
+  <script src="auth.js" defer></script>
+</head>
+<body class="admin-auth-page">
+  <main class="admin-auth-shell">
+    <section class="admin-auth-brand" aria-label="PIWS Admin">
+      <a href="../" class="admin-logo-link">
+        <img src="../images/logo.png" alt="PIWS logo" class="admin-logo" />
+        <span>Paul Ikeifun Web Solutions</span>
+      </a>
+      <p class="admin-eyebrow">Private Management Portal</p>
+      <h1>PIWS Admin</h1>
+      <p class="admin-auth-intro">Secure access for authorized PIWS management.</p>
+      <div class="admin-security-note">
+        <strong>Protected area</strong>
+        <p>Applicant information and CVs are available only to authorized PIWS administrators.</p>
+      </div>
+    </section>
+
+    <section class="admin-auth-card">
+      <div id="login-view" class="auth-view">
+        <p class="admin-section-label">Administrator Sign In</p>
+        <h2>Welcome back</h2>
+        <form id="login-form" class="admin-form">
+          <div class="admin-field">
+            <label for="login-email">Email address</label>
+            <input id="login-email" name="email" type="email" autocomplete="username" required value="paul@paulikeifun.com" />
+          </div>
+          <div class="admin-field">
+            <label for="login-password">Password</label>
+            <input id="login-password" name="password" type="password" autocomplete="current-password" required />
+          </div>
+          <div id="login-message" class="admin-message" role="status" aria-live="polite"></div>
+          <button id="login-button" type="submit" class="admin-primary-button">Sign In</button>
+          <button id="show-forgot-password" type="button" class="admin-text-button">Forgot password?</button>
+        </form>
+      </div>
+
+      <div id="forgot-view" class="auth-view" hidden>
+        <p class="admin-section-label">Password Recovery</p>
+        <h2>Reset your password</h2>
+        <p class="admin-help-text">Enter your PIWS administrator email. Supabase will send a secure password-reset link.</p>
+        <form id="forgot-form" class="admin-form">
+          <div class="admin-field">
+            <label for="forgot-email">Email address</label>
+            <input id="forgot-email" name="email" type="email" autocomplete="email" required value="paul@paulikeifun.com" />
+          </div>
+          <div id="forgot-message" class="admin-message" role="status" aria-live="polite"></div>
+          <button id="forgot-button" type="submit" class="admin-primary-button">Send Reset Link</button>
+          <button id="back-to-login" type="button" class="admin-text-button">Back to sign in</button>
+        </form>
+      </div>
+
+      <div id="password-view" class="auth-view" hidden>
+        <p id="password-view-label" class="admin-section-label">Account Setup</p>
+        <h2 id="password-view-title">Create your password</h2>
+        <p id="password-view-help" class="admin-help-text">Choose a strong password for your PIWS administrator account.</p>
+        <form id="password-form" class="admin-form">
+          <div class="admin-field">
+            <label for="new-password">New password</label>
+            <input id="new-password" name="password" type="password" autocomplete="new-password" minlength="10" required />
+          </div>
+          <div class="admin-field">
+            <label for="confirm-password">Confirm new password</label>
+            <input id="confirm-password" name="confirm_password" type="password" autocomplete="new-password" minlength="10" required />
+          </div>
+          <p class="admin-password-rule">Use at least 10 characters. A longer unique password is recommended.</p>
+          <div id="password-message" class="admin-message" role="status" aria-live="polite"></div>
+          <button id="password-button" type="submit" class="admin-primary-button">Save Password</button>
+        </form>
+      </div>
+
+      <div id="config-error-view" class="auth-view" hidden>
+        <p class="admin-section-label">Configuration Required</p>
+        <h2>Supabase connection missing</h2>
+        <p class="admin-help-text">The admin portal cannot connect until the PIWS Supabase Project URL and Publishable key are configured in <code>join-us/supabase-config.js</code>.</p>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
