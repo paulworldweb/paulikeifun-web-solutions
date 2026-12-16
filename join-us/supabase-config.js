@@ -14,7 +14,7 @@
 // ============================================================
 
 window.PIWS_SUPABASE_URL =
-  "YOUR_SUPABASE_PROJECT_URL";
+  "https://zrruusrljdddyfhfskgh.supabase.co";
 
 window.PIWS_SUPABASE_PUBLISHABLE_KEY =
-  "YOUR_SUPABASE_PUBLISHABLE_KEY";
+  "sb_publishable_C-C6yPna76fcc7Ghe-8VEA_QgrW-JAq";
