@@ -3,19 +3,19 @@
 
 
   /* =========================================================
-     PIWS ADMIN DASHBOARD
+     PIWS ADMIN RECRUITMENT DASHBOARD
 
-     This file handles:
-
+     Handles:
      - Administrator authentication
-     - Admin authorization
+     - PIWS administrator authorization
      - Applicant loading
      - Applicant search and filters
-     - Applicant statistics
-     - Applicant detail dialog
-     - CV access
+     - Recruitment statistics
+     - Applicant details
+     - Private CV access
      - Recruitment status updates
-     - Private admin notes
+     - Private management notes
+     - Interview scheduling
      - Status history / audit trail
      - Password changes
      - Manual logout
@@ -23,13 +23,9 @@
   ========================================================= */
 
 
+
   /* =========================================================
      SESSION TIMEOUT SETTINGS
-
-     Admin is logged out after 30 minutes of inactivity.
-
-     Warning appears after 28 minutes.
-     Administrator then gets a 2-minute warning.
   ========================================================= */
 
   const IDLE_LIMIT_MS = 30 * 60 * 1000;
@@ -44,7 +40,7 @@
 
 
   /* -------------------------
-     Header controls
+     Header
   ------------------------- */
 
   const adminEmail =
@@ -77,7 +73,7 @@
 
 
   /* -------------------------
-     Applicant search / filters
+     Search and filters
   ------------------------- */
 
   const applicantSearch =
@@ -98,7 +94,7 @@
 
 
   /* -------------------------
-     Applicant details dialog
+     Applicant details
   ------------------------- */
 
   const applicantDialog =
@@ -130,15 +126,46 @@
     );
 
 
-  /* -------------------------
-     Applicant status history
 
-     This element was added to dashboard.html.
+  /* =========================================================
+     INTERVIEW SCHEDULING ELEMENTS
+  ========================================================= */
 
-     It displays records from:
+  const interviewSchedulingSection =
+    document.getElementById(
+      "interview-scheduling-section"
+    );
 
-     recruitment_status_history
-  ------------------------- */
+  const interviewDate =
+    document.getElementById(
+      "interview-date"
+    );
+
+  const interviewTime =
+    document.getElementById(
+      "interview-time"
+    );
+
+  const interviewMethod =
+    document.getElementById(
+      "interview-method"
+    );
+
+  const interviewLocationLink =
+    document.getElementById(
+      "interview-location-link"
+    );
+
+  const interviewInstructions =
+    document.getElementById(
+      "interview-instructions"
+    );
+
+
+
+  /* =========================================================
+     STATUS HISTORY ELEMENT
+  ========================================================= */
 
   const statusHistoryList =
     document.getElementById(
@@ -147,12 +174,14 @@
 
 
 
-  /* -------------------------
-     Password dialog
-  ------------------------- */
+  /* =========================================================
+     PASSWORD DIALOG
+  ========================================================= */
 
   const passwordDialog =
-    document.getElementById("password-dialog");
+    document.getElementById(
+      "password-dialog"
+    );
 
   const changePasswordButton =
     document.getElementById(
@@ -176,9 +205,9 @@
 
 
 
-  /* -------------------------
-     Inactivity warning dialog
-  ------------------------- */
+  /* =========================================================
+     INACTIVITY WARNING
+  ========================================================= */
 
   const idleWarningDialog =
     document.getElementById(
@@ -210,35 +239,14 @@
 
   let currentUser;
 
-  /*
-    Stores the display name from piws_admins.
-
-    Example:
-    Paul Ikeifun
-
-    We use this when showing who changed
-    an applicant's status.
-  */
   let currentAdminDisplayName = "";
 
-
-  /*
-    All recruitment applications loaded
-    from Supabase.
-  */
   let applications = [];
 
-
-  /*
-    Applicant currently open in the
-    Applicant Details dialog.
-  */
   let selectedApplication = null;
 
 
-  /*
-    Session inactivity timers.
-  */
+  /* Session timers */
   let warningTimer = null;
   let logoutTimer = null;
   let countdownTimer = null;
@@ -247,7 +255,7 @@
 
 
   /* =========================================================
-     SUPABASE CONFIGURATION CHECK
+     CONFIGURATION CHECK
   ========================================================= */
 
   function configured() {
@@ -255,12 +263,8 @@
     return Boolean(
       window.PIWS_SUPABASE_URL &&
       window.PIWS_SUPABASE_PUBLISHABLE_KEY &&
-      !window.PIWS_SUPABASE_URL.includes(
-        "YOUR_"
-      ) &&
-      !window.PIWS_SUPABASE_PUBLISHABLE_KEY.includes(
-        "YOUR_"
-      )
+      !window.PIWS_SUPABASE_URL.includes("YOUR_") &&
+      !window.PIWS_SUPABASE_PUBLISHABLE_KEY.includes("YOUR_")
     );
 
   }
@@ -271,10 +275,6 @@
      MESSAGE HELPERS
   ========================================================= */
 
-
-  /*
-    Show success, error, or information messages.
-  */
   function showMessage(
     element,
     text,
@@ -293,10 +293,6 @@
   }
 
 
-
-  /*
-    Remove an existing message.
-  */
   function clearMessage(element) {
 
     if (!element) {
@@ -313,22 +309,25 @@
 
 
   /* =========================================================
-     DATE HELPERS
+     DATE / TIME HELPERS
   ========================================================= */
 
 
-  /*
-    Used for simple dates such as:
+  /* -------------------------
+     Normal date display
 
-    Dec 16, 2026
-  */
+     Example:
+     Dec 16, 2026
+  ------------------------- */
+
   function formatDate(value) {
 
     if (!value) {
       return "—";
     }
 
-    const date = new Date(value);
+    const date =
+      new Date(value);
 
     if (Number.isNaN(date.getTime())) {
       return "—";
@@ -347,23 +346,21 @@
 
 
 
-  /*
-    Used for status history.
+  /* -------------------------
+     Audit-history date/time
 
-    Example:
+     Displayed in administrator's
+     local browser timezone.
+  ------------------------- */
 
-    Dec 16, 2026 at 1:06 PM PST
-
-    The browser automatically uses the
-    administrator's current local timezone.
-  */
   function formatDateTime(value) {
 
     if (!value) {
       return "Unknown date";
     }
 
-    const date = new Date(value);
+    const date =
+      new Date(value);
 
     if (Number.isNaN(date.getTime())) {
       return "Unknown date";
@@ -386,13 +383,162 @@
 
 
   /* =========================================================
-     TEXT HELPERS
+     NIGERIA INTERVIEW TIME HELPERS
   ========================================================= */
 
 
   /*
-    Convert Boolean values to readable text.
+    PIWS recruitment interviews are currently
+    scheduled in Nigeria time.
+
+    Nigeria uses:
+    Africa/Lagos
+    West Africa Time (WAT)
+    UTC +1
   */
+
+
+  /* ---------------------------------------------------------
+     Convert a stored Supabase timestamp into the date/time
+     values required by the HTML form.
+
+     Example database value:
+     2027-01-08T13:00:00Z
+
+     Nigeria display:
+     Date: 2027-01-08
+     Time: 14:00
+  --------------------------------------------------------- */
+
+  function getNigeriaDateTimeParts(value) {
+
+    if (!value) {
+
+      return {
+        date: "",
+        time: ""
+      };
+
+    }
+
+
+    const date =
+      new Date(value);
+
+
+    if (Number.isNaN(date.getTime())) {
+
+      return {
+        date: "",
+        time: ""
+      };
+
+    }
+
+
+    const formatter =
+      new Intl.DateTimeFormat(
+        "en-CA",
+        {
+          timeZone: "Africa/Lagos",
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit",
+          hour: "2-digit",
+          minute: "2-digit",
+          hourCycle: "h23"
+        }
+      );
+
+
+    const parts =
+      Object.fromEntries(
+        formatter
+          .formatToParts(date)
+          .filter(
+            (part) =>
+              part.type !== "literal"
+          )
+          .map(
+            (part) => [
+              part.type,
+              part.value
+            ]
+          )
+      );
+
+
+    return {
+
+      date:
+        `${parts.year}-${parts.month}-${parts.day}`,
+
+      time:
+        `${parts.hour}:${parts.minute}`
+
+    };
+
+  }
+
+
+
+  /* ---------------------------------------------------------
+     Convert date/time entered as Nigeria WAT
+     into a proper UTC ISO timestamp for Supabase.
+
+     Example:
+
+     Admin enters:
+     Jan 8, 2027 at 2:00 PM WAT
+
+     Stored as:
+     2027-01-08T13:00:00.000Z
+  --------------------------------------------------------- */
+
+  function buildNigeriaInterviewISOString(
+    dateValue,
+    timeValue
+  ) {
+
+    if (
+      !dateValue ||
+      !timeValue
+    ) {
+      return null;
+    }
+
+
+    /*
+      Nigeria currently uses UTC+01:00
+      throughout the year.
+    */
+    const nigeriaDateTime =
+      `${dateValue}T${timeValue}:00+01:00`;
+
+
+    const date =
+      new Date(nigeriaDateTime);
+
+
+    if (
+      Number.isNaN(
+        date.getTime()
+      )
+    ) {
+      return null;
+    }
+
+
+    return date.toISOString();
+
+  }
+
+
+
+  /* =========================================================
+     GENERAL TEXT HELPERS
+  ========================================================= */
+
   function booleanText(value) {
 
     return value
@@ -403,9 +549,6 @@
 
 
 
-  /*
-    Replace empty values with a dash.
-  */
   function textOrDash(value) {
 
     if (
@@ -413,7 +556,9 @@
       value === undefined ||
       String(value).trim() === ""
     ) {
+
       return "—";
+
     }
 
     return String(value);
@@ -422,13 +567,7 @@
 
 
 
-  /*
-    Escape HTML before inserting applicant
-    information into the page.
-
-    This helps protect the admin interface
-    from HTML/script injection.
-  */
+  /* Escape applicant content before placing it into HTML */
   function esc(value) {
 
     return String(value ?? "")
@@ -442,15 +581,7 @@
 
 
 
-  /*
-    Convert database status values into
-    readable labels.
-
-    Examples:
-
-    shortlisted → Shortlisted
-    reviewing   → Reviewing
-  */
+  /* Convert database status to readable text */
   function formatStatus(status) {
 
     if (!status) {
@@ -459,8 +590,10 @@
 
     return String(status)
       .replaceAll("_", " ")
-      .replace(/\b\w/g, (letter) =>
-        letter.toUpperCase()
+      .replace(
+        /\b\w/g,
+        (letter) =>
+          letter.toUpperCase()
       );
 
   }
@@ -468,15 +601,178 @@
 
 
   /* =========================================================
-     INITIALIZE ADMIN DASHBOARD
+     INTERVIEW FORM VISIBILITY
+  ========================================================= */
+
+  function toggleInterviewScheduling() {
+
+    if (!interviewSchedulingSection) {
+      return;
+    }
+
+
+    const shouldShow =
+      detailStatus.value ===
+      "interview";
+
+
+    interviewSchedulingSection.hidden =
+      !shouldShow;
+
+  }
+
+
+
+  /* =========================================================
+     LOAD EXISTING INTERVIEW INFORMATION
+  ========================================================= */
+
+  function populateInterviewFields(
+    application
+  ) {
+
+    const parts =
+      getNigeriaDateTimeParts(
+        application.interview_at
+      );
+
+
+    interviewDate.value =
+      parts.date;
+
+
+    interviewTime.value =
+      parts.time;
+
+
+    interviewMethod.value =
+      application.interview_method || "";
+
+
+    interviewLocationLink.value =
+      application.interview_location_or_link || "";
+
+
+    interviewInstructions.value =
+      application.interview_instructions || "";
+
+
+    toggleInterviewScheduling();
+
+  }
+
+
+
+  /* =========================================================
+     INTERVIEW VALIDATION
+  ========================================================= */
+
+  function validateInterviewSchedule() {
+
+    /*
+      Validation is only required when
+      applicant status is Interview.
+    */
+    if (
+      detailStatus.value !==
+      "interview"
+    ) {
+
+      return null;
+
+    }
+
+
+    if (!interviewDate.value) {
+
+      return "Choose an interview date.";
+
+    }
+
+
+    if (!interviewTime.value) {
+
+      return "Choose an interview time.";
+
+    }
+
+
+    if (!interviewMethod.value) {
+
+      return "Choose an interview method.";
+
+    }
+
+
+    /*
+      Meeting links / locations are required
+      when PIWS needs to tell the candidate
+      where to go or what online room to use.
+    */
+    const locationRequiredMethods = [
+
+      "google_meet",
+      "zoom",
+      "in_person",
+      "other"
+
+    ];
+
+
+    if (
+      locationRequiredMethods.includes(
+        interviewMethod.value
+      ) &&
+      !interviewLocationLink
+        .value
+        .trim()
+    ) {
+
+      return "Enter the meeting link or interview location.";
+
+    }
+
+
+    const interviewAt =
+      buildNigeriaInterviewISOString(
+        interviewDate.value,
+        interviewTime.value
+      );
+
+
+    if (!interviewAt) {
+
+      return "The interview date or time is invalid.";
+
+    }
+
+
+    /*
+      Prevent accidentally scheduling a
+      new interview in the past.
+    */
+    if (
+      new Date(interviewAt).getTime() <=
+      Date.now()
+    ) {
+
+      return "Choose an interview date and time in the future.";
+
+    }
+
+
+    return null;
+
+  }
+
+
+
+  /* =========================================================
+     INITIALIZE DASHBOARD
   ========================================================= */
 
   async function initialize() {
 
-    /*
-      If Supabase configuration is missing,
-      return to Admin Sign In.
-    */
     if (!configured()) {
 
       location.replace("./");
@@ -486,10 +782,7 @@
     }
 
 
-    /* -------------------------
-       Create Supabase client
-    ------------------------- */
-
+    /* Create Supabase client */
     client =
       window.supabase.createClient(
         window.PIWS_SUPABASE_URL,
@@ -503,10 +796,7 @@
       );
 
 
-    /* -------------------------
-       Confirm active login
-    ------------------------- */
-
+    /* Confirm active Supabase session */
     const {
       data: {
         session
@@ -515,10 +805,6 @@
       await client.auth.getSession();
 
 
-    /*
-      If there is no authenticated Supabase
-      user, return to the login page.
-    */
     if (!session?.user) {
 
       location.replace("./");
@@ -532,18 +818,11 @@
       session.user;
 
 
-    /*
-      Display the signed-in administrator's
-      email in the dashboard header.
-    */
     adminEmail.textContent =
       currentUser.email || "";
 
 
-    /* -------------------------
-       Confirm PIWS authorization
-    ------------------------- */
-
+    /* Verify that this authenticated user is a PIWS admin */
     const {
       data: adminRecord,
       error: adminError
@@ -560,13 +839,6 @@
         .maybeSingle();
 
 
-    /*
-      Being authenticated with Supabase is
-      not enough.
-
-      The user must ALSO exist inside the
-      piws_admins authorization table.
-    */
     if (
       adminError ||
       !adminRecord
@@ -585,21 +857,11 @@
     }
 
 
-    /*
-      Save the administrator's display name.
-
-      This is later used inside the
-      Status History timeline.
-    */
     currentAdminDisplayName =
       adminRecord.display_name ||
       currentUser.email ||
       "PIWS Administrator";
 
-
-    /* -------------------------
-       Start dashboard
-    ------------------------- */
 
     wireEvents();
 
@@ -617,7 +879,9 @@
 
   async function loadApplications() {
 
-    refreshButton.disabled = true;
+    refreshButton.disabled =
+      true;
+
 
     refreshButton.textContent =
       "Refreshing…";
@@ -630,6 +894,17 @@
 
     try {
 
+      /*
+        select("*") now also retrieves:
+
+        interview_at
+        interview_method
+        interview_location_or_link
+        interview_instructions
+        interview_timezone
+        interview_scheduled_by
+        interview_scheduled_at
+      */
       const {
         data,
         error
@@ -656,9 +931,6 @@
         data || [];
 
 
-      /*
-        Refresh dashboard information.
-      */
       populateStateFilter();
 
       updateStats();
@@ -688,6 +960,7 @@
       refreshButton.disabled =
         false;
 
+
       refreshButton.textContent =
         "Refresh Applications";
 
@@ -698,7 +971,7 @@
 
 
   /* =========================================================
-     DASHBOARD STATISTICS
+     STATISTICS
   ========================================================= */
 
   function updateStats() {
@@ -738,27 +1011,25 @@
 
   function populateStateFilter() {
 
-    /*
-      Remember currently selected state
-      before rebuilding the list.
-    */
     const currentState =
       stateFilter.value;
 
 
-    /*
-      Extract unique states from
-      applicant records.
-    */
     const states = [
+
       ...new Set(
+
         applications
+
           .map(
             (application) =>
               application.state
           )
+
           .filter(Boolean)
+
       )
+
     ].sort(
       (a, b) =>
         a.localeCompare(b)
@@ -777,10 +1048,6 @@
         .join("");
 
 
-    /*
-      Restore the previous selected state
-      if it still exists.
-    */
     if (
       states.includes(
         currentState
@@ -797,7 +1064,7 @@
 
 
   /* =========================================================
-     SEARCH AND FILTER APPLICATIONS
+     APPLICANT SEARCH / FILTERING
   ========================================================= */
 
   function filtered() {
@@ -820,10 +1087,6 @@
     return applications.filter(
       (application) => {
 
-        /*
-          Combine searchable applicant fields
-          into one searchable string.
-        */
         const searchableText = [
 
           application.full_name,
@@ -884,9 +1147,6 @@
       filtered();
 
 
-    /*
-      No matching applicants.
-    */
     if (!rows.length) {
 
       applicantsBody.innerHTML = `
@@ -905,9 +1165,6 @@
     }
 
 
-    /*
-      Build applicant rows.
-    */
     applicantsBody.innerHTML =
       rows
         .map(
@@ -1047,17 +1304,9 @@
       selectedApplication;
 
 
-    /* -------------------------
-       Applicant heading
-    ------------------------- */
-
     detailName.textContent =
       application.full_name;
 
-
-    /* -------------------------
-       Current management values
-    ------------------------- */
 
     detailStatus.value =
       application.status;
@@ -1067,10 +1316,13 @@
       application.admin_notes || "";
 
 
-    /* -------------------------
-       Applicant information
-    ------------------------- */
+    /* Load any existing interview schedule */
+    populateInterviewFields(
+      application
+    );
 
+
+    /* Applicant information */
     applicantDetailContent.innerHTML = [
 
       detailItem(
@@ -1167,18 +1419,12 @@
     ].join("");
 
 
-    /*
-      Remove previous success/error message.
-    */
     clearMessage(
       detailMessage
     );
 
 
-    /*
-      Show a temporary message while
-      Status History is loading.
-    */
+    /* Show history loading message */
     if (statusHistoryList) {
 
       statusHistoryList.innerHTML = `
@@ -1192,19 +1438,10 @@
     }
 
 
-    /*
-      Open the dialog immediately.
-
-      Status history will load below without
-      making the administrator wait for the
-      entire dialog to appear.
-    */
     applicantDialog.showModal();
 
 
-    /*
-      Load the permanent audit trail.
-    */
+    /* Load applicant audit trail */
     await loadStatusHistory(
       application.id
     );
@@ -1214,17 +1451,7 @@
 
 
   /* =========================================================
-     LOAD APPLICANT STATUS HISTORY
-
-     Reads:
-
-     public.recruitment_status_history
-
-     Example:
-
-     Reviewing → Shortlisted
-     Dec 16, 2026 at 1:06 PM
-     Changed by Paul Ikeifun
+     LOAD STATUS HISTORY
   ========================================================= */
 
   async function loadStatusHistory(
@@ -1287,10 +1514,6 @@
         data || [];
 
 
-      /* -------------------------
-         No history exists yet
-      ------------------------- */
-
       if (!history.length) {
 
         statusHistoryList.innerHTML = `
@@ -1306,30 +1529,17 @@
       }
 
 
-      /* -------------------------
-         Render history records
-      ------------------------- */
-
       statusHistoryList.innerHTML =
         history
           .map(
             (entry) => {
 
-              /*
-                Determine status transition.
-
-                For a normal change:
-
-                Reviewing → Shortlisted
-
-                For an initial application:
-
-                Application created → New
-              */
               let statusChange;
 
 
-              if (entry.old_status) {
+              if (
+                entry.old_status
+              ) {
 
                 statusChange =
                   `${formatStatus(entry.old_status)} → ${formatStatus(entry.new_status)}`;
@@ -1342,22 +1552,13 @@
               }
 
 
-              /*
-                Determine who made the change.
-
-                If the UUID matches the currently
-                signed-in administrator, show the
-                administrator's display name.
-
-                NULL normally means the change was
-                generated by the public application
-                submission/system.
-              */
               let changedBy =
                 "System";
 
 
-              if (entry.changed_by) {
+              if (
+                entry.changed_by
+              ) {
 
                 if (
                   currentUser &&
@@ -1370,15 +1571,6 @@
 
                 } else {
 
-                  /*
-                    We intentionally do not expose
-                    another administrator's private
-                    account information here.
-
-                    Later, if PIWS adds multiple
-                    administrators, we can create a
-                    secure admin-name lookup.
-                  */
                   changedBy =
                     "PIWS Administrator";
 
@@ -1447,17 +1639,37 @@
     }
 
 
+    clearMessage(
+      detailMessage
+    );
+
+
+    /* Validate interview information first */
+    const interviewValidationError =
+      validateInterviewSchedule();
+
+
+    if (
+      interviewValidationError
+    ) {
+
+      showMessage(
+        detailMessage,
+        interviewValidationError,
+        "error"
+      );
+
+      return;
+
+    }
+
+
     saveApplicationButton.disabled =
       true;
 
 
     saveApplicationButton.textContent =
       "Saving…";
-
-
-    clearMessage(
-      detailMessage
-    );
 
 
     try {
@@ -1472,29 +1684,151 @@
           .trim();
 
 
-      /*
-        Update applicant record.
+      /* Basic update fields */
+      const updateData = {
 
-        The database trigger automatically
-        writes a status-history entry when
-        the status actually changes.
-      */
+        status:
+          newStatus,
+
+        admin_notes:
+          notes || null
+
+      };
+
+
+      /* =====================================================
+         INTERVIEW INFORMATION
+
+         Only update these fields when status
+         is currently Interview.
+      ===================================================== */
+
+      if (
+        newStatus ===
+        "interview"
+      ) {
+
+        const interviewAt =
+          buildNigeriaInterviewISOString(
+            interviewDate.value,
+            interviewTime.value
+          );
+
+
+        const locationOrLink =
+          interviewLocationLink
+            .value
+            .trim();
+
+
+        const instructions =
+          interviewInstructions
+            .value
+            .trim();
+
+
+        /*
+          Determine whether the schedule itself
+          changed.
+
+          If so, update who scheduled it and when.
+        */
+        const oldInterviewAt =
+          selectedApplication.interview_at
+            ? new Date(
+                selectedApplication.interview_at
+              ).toISOString()
+            : null;
+
+
+        const scheduleChanged =
+
+          oldInterviewAt !==
+            interviewAt ||
+
+          (
+            selectedApplication.interview_method ||
+            ""
+          ) !==
+            interviewMethod.value ||
+
+          (
+            selectedApplication.interview_location_or_link ||
+            ""
+          ) !==
+            locationOrLink ||
+
+          (
+            selectedApplication.interview_instructions ||
+            ""
+          ) !==
+            instructions;
+
+
+        updateData.interview_at =
+          interviewAt;
+
+
+        updateData.interview_method =
+          interviewMethod.value;
+
+
+        updateData.interview_location_or_link =
+          locationOrLink || null;
+
+
+        updateData.interview_instructions =
+          instructions || null;
+
+
+        updateData.interview_timezone =
+          "Africa/Lagos";
+
+
+        /*
+          Store the administrator who created
+          or changed the interview schedule.
+        */
+        if (
+          selectedApplication.status !==
+            "interview" ||
+          scheduleChanged
+        ) {
+
+          updateData.interview_scheduled_by =
+            currentUser.id;
+
+
+          updateData.interview_scheduled_at =
+            new Date().toISOString();
+
+        }
+
+      }
+
+
+
+      /* =====================================================
+         SAVE TO SUPABASE
+      ===================================================== */
+
       const {
+        data: updatedApplication,
         error
       } =
         await client
           .from(
             "recruitment_applications"
           )
-          .update({
-            status: newStatus,
-            admin_notes:
-              notes || null
-          })
+          .update(
+            updateData
+          )
           .eq(
             "id",
             selectedApplication.id
-          );
+          )
+          .select("*")
+          .single();
 
 
       if (error) {
@@ -1503,31 +1837,50 @@
 
 
       /*
-        Update our local copy so we do not
-        need another full database request.
+        Replace our local record with the
+        latest database version.
       */
-      selectedApplication.status =
-        newStatus;
-
-
-      selectedApplication.admin_notes =
-        notes || null;
+      Object.assign(
+        selectedApplication,
+        updatedApplication
+      );
 
 
       /*
-        Refresh statistics and applicant list.
+        Also update the application in the
+        main applications array.
       */
+      const applicationIndex =
+        applications.findIndex(
+          (application) =>
+            application.id ===
+            selectedApplication.id
+        );
+
+
+      if (
+        applicationIndex !== -1
+      ) {
+
+        applications[
+          applicationIndex
+        ] =
+          selectedApplication;
+
+      }
+
+
+      /* Refresh dashboard */
       updateStats();
 
       renderApplications();
 
 
       /*
-        Reload Status History.
+        Reload audit history.
 
-        Because the database trigger has already
-        recorded the status change, it should
-        immediately appear in the timeline.
+        The database trigger automatically
+        records any status transition.
       */
       await loadStatusHistory(
         selectedApplication.id
@@ -1536,7 +1889,11 @@
 
       showMessage(
         detailMessage,
-        "Applicant record updated successfully.",
+
+        newStatus === "interview"
+          ? "Applicant and interview schedule updated successfully."
+          : "Applicant record updated successfully.",
+
         "success"
       );
 
@@ -1579,7 +1936,9 @@
     application
   ) {
 
-    if (!application?.cv_path) {
+    if (
+      !application?.cv_path
+    ) {
 
       showMessage(
         dashboardMessage,
@@ -1595,9 +1954,9 @@
     try {
 
       /*
-        CV bucket is private.
+        CVs are private.
 
-        Generate a temporary signed URL that
+        Generate a temporary URL that
         expires after 120 seconds.
       */
       const {
@@ -1620,9 +1979,6 @@
       }
 
 
-      /*
-        Open CV in a new browser tab.
-      */
       window.open(
         data.signedUrl,
         "_blank",
@@ -1678,10 +2034,6 @@
       ).value;
 
 
-    /* -------------------------
-       Minimum password length
-    ------------------------- */
-
     if (
       newPassword.length < 10
     ) {
@@ -1696,10 +2048,6 @@
 
     }
 
-
-    /* -------------------------
-       Password confirmation
-    ------------------------- */
 
     if (
       newPassword !==
@@ -1769,9 +2117,6 @@
 
   async function logout() {
 
-    /*
-      Stop inactivity timers first.
-    */
     stopIdleTimers();
 
 
@@ -1784,9 +2129,6 @@
 
     } finally {
 
-      /*
-        Always return to Admin Sign In.
-      */
       location.replace("./");
 
     }
@@ -1796,13 +2138,9 @@
 
 
   /* =========================================================
-     INACTIVITY / SESSION PROTECTION
+     SESSION INACTIVITY PROTECTION
   ========================================================= */
 
-
-  /*
-    Start monitoring administrator activity.
-  */
   function startIdleSessionProtection() {
 
     resetIdleTimers();
@@ -1831,20 +2169,12 @@
 
 
 
-  /*
-    Reset timer when administrator
-    interacts with the page.
-  */
   function handleActivity() {
 
     const now =
       Date.now();
 
 
-    /*
-      Avoid resetting timers constantly while
-      scrolling or moving around quickly.
-    */
     if (
       now -
       lastActivityReset <
@@ -1858,11 +2188,6 @@
       now;
 
 
-    /*
-      Once the timeout warning is already open,
-      administrator must explicitly click
-      Stay Signed In.
-    */
     if (
       idleWarningDialog.open
     ) {
@@ -1876,9 +2201,6 @@
 
 
 
-  /*
-    Start warning and logout timers.
-  */
   function resetIdleTimers() {
 
     stopIdleTimers();
@@ -1901,9 +2223,6 @@
 
 
 
-  /*
-    Display the 2-minute warning.
-  */
   function showIdleWarning() {
 
     let secondsRemaining =
@@ -1959,9 +2278,6 @@
 
 
 
-  /*
-    Administrator chooses to remain logged in.
-  */
   function staySignedIn() {
 
     if (
@@ -1979,9 +2295,6 @@
 
 
 
-  /*
-    Stop all session timers.
-  */
   function stopIdleTimers() {
 
     if (warningTimer) {
@@ -2020,14 +2333,6 @@
 
 
 
-  /*
-    Convert seconds into:
-
-    2:00
-    1:59
-    1:58
-    etc.
-  */
   function formatCountdown(
     seconds
   ) {
@@ -2048,58 +2353,47 @@
   function wireEvents() {
 
 
-    /* -------------------------
-       Refresh applications
-    ------------------------- */
-
+    /* Refresh applicant database */
     refreshButton.addEventListener(
       "click",
       loadApplications
     );
 
 
-
-    /* -------------------------
-       Applicant search
-    ------------------------- */
-
+    /* Search */
     applicantSearch.addEventListener(
       "input",
       renderApplications
     );
 
 
-
-    /* -------------------------
-       Status filter
-    ------------------------- */
-
+    /* Dashboard status filter */
     statusFilter.addEventListener(
       "change",
       renderApplications
     );
 
 
-
-    /* -------------------------
-       State filter
-    ------------------------- */
-
+    /* State filter */
     stateFilter.addEventListener(
       "change",
       renderApplications
     );
 
 
+    /* ---------------------------------------------------------
+       IMPORTANT:
+       Show/hide interview scheduling fields whenever
+       administrator changes applicant status.
+    --------------------------------------------------------- */
 
-    /* -------------------------
-       Applicant table buttons
+    detailStatus.addEventListener(
+      "change",
+      toggleInterviewScheduling
+    );
 
-       Handles:
-       - Open CV
-       - View Details
-    ------------------------- */
 
+    /* Applicant table actions */
     applicantsBody.addEventListener(
       "click",
       (event) => {
@@ -2128,9 +2422,6 @@
         }
 
 
-        /*
-          Open applicant details.
-        */
         if (
           button.dataset.action ===
           "details"
@@ -2143,9 +2434,6 @@
         }
 
 
-        /*
-          Open CV.
-        */
         if (
           button.dataset.action ===
           "cv"
@@ -2161,11 +2449,7 @@
     );
 
 
-
-    /* -------------------------
-       Applicant Details CV button
-    ------------------------- */
-
+    /* Applicant details CV */
     detailCvButton.addEventListener(
       "click",
       () =>
@@ -2175,33 +2459,21 @@
     );
 
 
-
-    /* -------------------------
-       Save applicant changes
-    ------------------------- */
-
+    /* Save applicant */
     saveApplicationButton.addEventListener(
       "click",
       saveChanges
     );
 
 
-
-    /* -------------------------
-       Log out
-    ------------------------- */
-
+    /* Manual logout */
     logoutButton.addEventListener(
       "click",
       logout
     );
 
 
-
-    /* -------------------------
-       Open Change Password
-    ------------------------- */
-
+    /* Open Change Password */
     changePasswordButton.addEventListener(
       "click",
       () => {
@@ -2218,11 +2490,7 @@
     );
 
 
-
-    /* -------------------------
-       Close Change Password
-    ------------------------- */
-
+    /* Close password dialog */
     closePasswordDialog.addEventListener(
       "click",
       () =>
@@ -2230,48 +2498,28 @@
     );
 
 
-
-    /* -------------------------
-       Submit password change
-    ------------------------- */
-
+    /* Submit password change */
     changePasswordForm.addEventListener(
       "submit",
       changePassword
     );
 
 
-
-    /* -------------------------
-       Stay signed in
-    ------------------------- */
-
+    /* Stay logged in */
     idleStaySignedIn.addEventListener(
       "click",
       staySignedIn
     );
 
 
-
-    /* -------------------------
-       Immediate inactivity logout
-    ------------------------- */
-
+    /* Logout immediately */
     idleLogoutNow.addEventListener(
       "click",
       logout
     );
 
 
-
-    /* -------------------------
-       Supabase authentication changes
-
-       If the session disappears or the
-       administrator logs out elsewhere,
-       return to Admin Sign In.
-    ------------------------- */
-
+    /* Authentication/session monitoring */
     client.auth.onAuthStateChange(
       (event, session) => {
 
