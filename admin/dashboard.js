@@ -1,7 +1,6 @@
 (() => {
   "use strict";
 
-
   /* =========================================================
      PIWS ADMIN RECRUITMENT DASHBOARD
 
@@ -9,19 +8,19 @@
      - Administrator authentication
      - PIWS administrator authorization
      - Applicant loading
-     - Applicant search and filters
+     - Search and filtering
      - Recruitment statistics
      - Applicant details
      - Private CV access
      - Recruitment status updates
-     - Private management notes
+     - Private admin notes
      - Interview scheduling
      - Status history / audit trail
+     - Employee onboarding management
      - Password changes
      - Manual logout
-     - Automatic inactivity logout
+     - Inactivity logout
   ========================================================= */
-
 
 
   /* =========================================================
@@ -33,15 +32,9 @@
   const WARNING_SECONDS = 120;
 
 
-
   /* =========================================================
-     PAGE ELEMENTS
+     HEADER ELEMENTS
   ========================================================= */
-
-
-  /* -------------------------
-     Header
-  ------------------------- */
 
   const adminEmail =
     document.getElementById("admin-email");
@@ -53,10 +46,9 @@
     document.getElementById("refresh-button");
 
 
-
-  /* -------------------------
-     Dashboard statistics
-  ------------------------- */
+  /* =========================================================
+     DASHBOARD STATISTICS
+  ========================================================= */
 
   const totalCount =
     document.getElementById("total-count");
@@ -71,10 +63,9 @@
     document.getElementById("hired-count");
 
 
-
-  /* -------------------------
-     Search and filters
-  ------------------------- */
+  /* =========================================================
+     SEARCH AND FILTER ELEMENTS
+  ========================================================= */
 
   const applicantSearch =
     document.getElementById("applicant-search");
@@ -92,10 +83,9 @@
     document.getElementById("dashboard-message");
 
 
-
-  /* -------------------------
-     Applicant details
-  ------------------------- */
+  /* =========================================================
+     APPLICANT DETAILS ELEMENTS
+  ========================================================= */
 
   const applicantDialog =
     document.getElementById("applicant-dialog");
@@ -104,9 +94,7 @@
     document.getElementById("detail-name");
 
   const applicantDetailContent =
-    document.getElementById(
-      "applicant-detail-content"
-    );
+    document.getElementById("applicant-detail-content");
 
   const detailStatus =
     document.getElementById("detail-status");
@@ -121,10 +109,7 @@
     document.getElementById("detail-cv-button");
 
   const saveApplicationButton =
-    document.getElementById(
-      "save-application-button"
-    );
-
+    document.getElementById("save-application-button");
 
 
   /* =========================================================
@@ -132,46 +117,80 @@
   ========================================================= */
 
   const interviewSchedulingSection =
-    document.getElementById(
-      "interview-scheduling-section"
-    );
+    document.getElementById("interview-scheduling-section");
 
   const interviewDate =
-    document.getElementById(
-      "interview-date"
-    );
+    document.getElementById("interview-date");
 
   const interviewTime =
-    document.getElementById(
-      "interview-time"
-    );
+    document.getElementById("interview-time");
 
   const interviewMethod =
-    document.getElementById(
-      "interview-method"
-    );
+    document.getElementById("interview-method");
 
   const interviewLocationLink =
-    document.getElementById(
-      "interview-location-link"
-    );
+    document.getElementById("interview-location-link");
 
   const interviewInstructions =
-    document.getElementById(
-      "interview-instructions"
-    );
-
+    document.getElementById("interview-instructions");
 
 
   /* =========================================================
-     STATUS HISTORY ELEMENT
+     ONBOARDING ELEMENTS
+  ========================================================= */
+
+  const onboardingSection =
+    document.getElementById("onboarding-section");
+
+  const onboardingProgressText =
+    document.getElementById("onboarding-progress-text");
+
+  const onboardingProgressFill =
+    document.getElementById("onboarding-progress-fill");
+
+  const onboardingStatus =
+    document.getElementById("onboarding-status");
+
+  const onboardingStartDate =
+    document.getElementById("onboarding-start-date");
+
+  const onboardingSupervisor =
+    document.getElementById("onboarding-supervisor");
+
+  const onboardingDocuments =
+    document.getElementById("onboarding-documents");
+
+  const onboardingAgreement =
+    document.getElementById("onboarding-agreement");
+
+  const onboardingOrientation =
+    document.getElementById("onboarding-orientation");
+
+  const onboardingCompanyEmail =
+    document.getElementById("onboarding-company-email");
+
+  const onboardingToolsAccess =
+    document.getElementById("onboarding-tools-access");
+
+  const onboardingPaymentSetup =
+    document.getElementById("onboarding-payment-setup");
+
+  const onboardingNotes =
+    document.getElementById("onboarding-notes");
+
+  const onboardingMessage =
+    document.getElementById("onboarding-message");
+
+  const saveOnboardingButton =
+    document.getElementById("save-onboarding-button");
+
+
+  /* =========================================================
+     STATUS HISTORY
   ========================================================= */
 
   const statusHistoryList =
-    document.getElementById(
-      "status-history-list"
-    );
-
+    document.getElementById("status-history-list");
 
 
   /* =========================================================
@@ -179,56 +198,36 @@
   ========================================================= */
 
   const passwordDialog =
-    document.getElementById(
-      "password-dialog"
-    );
+    document.getElementById("password-dialog");
 
   const changePasswordButton =
-    document.getElementById(
-      "change-password-button"
-    );
+    document.getElementById("change-password-button");
 
   const closePasswordDialog =
-    document.getElementById(
-      "close-password-dialog"
-    );
+    document.getElementById("close-password-dialog");
 
   const changePasswordForm =
-    document.getElementById(
-      "change-password-form"
-    );
+    document.getElementById("change-password-form");
 
   const changePasswordMessage =
-    document.getElementById(
-      "change-password-message"
-    );
-
+    document.getElementById("change-password-message");
 
 
   /* =========================================================
-     INACTIVITY WARNING
+     INACTIVITY DIALOG
   ========================================================= */
 
   const idleWarningDialog =
-    document.getElementById(
-      "idle-warning-dialog"
-    );
+    document.getElementById("idle-warning-dialog");
 
   const idleCountdown =
-    document.getElementById(
-      "idle-countdown"
-    );
+    document.getElementById("idle-countdown");
 
   const idleLogoutNow =
-    document.getElementById(
-      "idle-logout-now"
-    );
+    document.getElementById("idle-logout-now");
 
   const idleStaySignedIn =
-    document.getElementById(
-      "idle-stay-signed-in"
-    );
-
+    document.getElementById("idle-stay-signed-in");
 
 
   /* =========================================================
@@ -236,7 +235,6 @@
   ========================================================= */
 
   let client;
-
   let currentUser;
 
   let currentAdminDisplayName = "";
@@ -245,30 +243,30 @@
 
   let selectedApplication = null;
 
+  /*
+    Stores the onboarding record belonging
+    to the currently selected hired employee.
+  */
+  let selectedOnboarding = null;
 
-  /* Session timers */
   let warningTimer = null;
   let logoutTimer = null;
   let countdownTimer = null;
   let lastActivityReset = 0;
 
 
-
   /* =========================================================
-     CONFIGURATION CHECK
+     SUPABASE CONFIGURATION CHECK
   ========================================================= */
 
   function configured() {
-
     return Boolean(
       window.PIWS_SUPABASE_URL &&
       window.PIWS_SUPABASE_PUBLISHABLE_KEY &&
       !window.PIWS_SUPABASE_URL.includes("YOUR_") &&
       !window.PIWS_SUPABASE_PUBLISHABLE_KEY.includes("YOUR_")
     );
-
   }
-
 
 
   /* =========================================================
@@ -280,54 +278,35 @@
     text,
     type = "info"
   ) {
-
     if (!element) {
       return;
     }
 
     element.textContent = text;
-
-    element.className =
-      `admin-message show ${type}`;
-
+    element.className = `admin-message show ${type}`;
   }
 
 
   function clearMessage(element) {
-
     if (!element) {
       return;
     }
 
     element.textContent = "";
-
-    element.className =
-      "admin-message";
-
+    element.className = "admin-message";
   }
 
 
-
   /* =========================================================
-     DATE / TIME HELPERS
+     DATE HELPERS
   ========================================================= */
 
-
-  /* -------------------------
-     Normal date display
-
-     Example:
-     Dec 16, 2026
-  ------------------------- */
-
   function formatDate(value) {
-
     if (!value) {
       return "—";
     }
 
-    const date =
-      new Date(value);
+    const date = new Date(value);
 
     if (Number.isNaN(date.getTime())) {
       return "—";
@@ -341,26 +320,15 @@
         day: "numeric"
       }
     ).format(date);
-
   }
 
 
-
-  /* -------------------------
-     Audit-history date/time
-
-     Displayed in administrator's
-     local browser timezone.
-  ------------------------- */
-
   function formatDateTime(value) {
-
     if (!value) {
       return "Unknown date";
     }
 
-    const date =
-      new Date(value);
+    const date = new Date(value);
 
     if (Number.isNaN(date.getTime())) {
       return "Unknown date";
@@ -377,64 +345,29 @@
         timeZoneName: "short"
       }
     ).format(date);
-
   }
-
 
 
   /* =========================================================
      NIGERIA INTERVIEW TIME HELPERS
   ========================================================= */
 
-
-  /*
-    PIWS recruitment interviews are currently
-    scheduled in Nigeria time.
-
-    Nigeria uses:
-    Africa/Lagos
-    West Africa Time (WAT)
-    UTC +1
-  */
-
-
-  /* ---------------------------------------------------------
-     Convert a stored Supabase timestamp into the date/time
-     values required by the HTML form.
-
-     Example database value:
-     2027-01-08T13:00:00Z
-
-     Nigeria display:
-     Date: 2027-01-08
-     Time: 14:00
-  --------------------------------------------------------- */
-
   function getNigeriaDateTimeParts(value) {
-
     if (!value) {
-
       return {
         date: "",
         time: ""
       };
-
     }
 
-
-    const date =
-      new Date(value);
-
+    const date = new Date(value);
 
     if (Number.isNaN(date.getTime())) {
-
       return {
         date: "",
         time: ""
       };
-
     }
-
 
     const formatter =
       new Intl.DateTimeFormat(
@@ -449,7 +382,6 @@
           hourCycle: "h23"
         }
       );
-
 
     const parts =
       Object.fromEntries(
@@ -467,39 +399,24 @@
           )
       );
 
-
     return {
-
       date:
         `${parts.year}-${parts.month}-${parts.day}`,
 
       time:
         `${parts.hour}:${parts.minute}`
-
     };
-
   }
 
 
-
-  /* ---------------------------------------------------------
-     Convert date/time entered as Nigeria WAT
-     into a proper UTC ISO timestamp for Supabase.
-
-     Example:
-
-     Admin enters:
-     Jan 8, 2027 at 2:00 PM WAT
-
-     Stored as:
-     2027-01-08T13:00:00.000Z
-  --------------------------------------------------------- */
-
+  /*
+    Converts Nigeria/WAT form time to UTC
+    before storing it in Supabase.
+  */
   function buildNigeriaInterviewISOString(
     dateValue,
     timeValue
   ) {
-
     if (
       !dateValue ||
       !timeValue
@@ -507,18 +424,11 @@
       return null;
     }
 
-
-    /*
-      Nigeria currently uses UTC+01:00
-      throughout the year.
-    */
     const nigeriaDateTime =
       `${dateValue}T${timeValue}:00+01:00`;
 
-
     const date =
       new Date(nigeriaDateTime);
-
 
     if (
       Number.isNaN(
@@ -528,62 +438,49 @@
       return null;
     }
 
-
     return date.toISOString();
-
   }
-
 
 
   /* =========================================================
-     GENERAL TEXT HELPERS
+     TEXT HELPERS
   ========================================================= */
 
   function booleanText(value) {
-
     return value
       ? "Yes"
       : "No";
-
   }
 
 
-
   function textOrDash(value) {
-
     if (
       value === null ||
       value === undefined ||
       String(value).trim() === ""
     ) {
-
       return "—";
-
     }
 
     return String(value);
-
   }
 
 
-
-  /* Escape applicant content before placing it into HTML */
+  /*
+    Escape user-provided information before
+    inserting it into dashboard HTML.
+  */
   function esc(value) {
-
     return String(value ?? "")
       .replaceAll("&", "&amp;")
       .replaceAll("<", "&lt;")
       .replaceAll(">", "&gt;")
       .replaceAll('"', "&quot;")
       .replaceAll("'", "&#039;");
-
   }
 
 
-
-  /* Convert database status to readable text */
   function formatStatus(status) {
-
     if (!status) {
       return "Unknown";
     }
@@ -595,143 +492,82 @@
         (letter) =>
           letter.toUpperCase()
       );
-
   }
 
 
-
   /* =========================================================
-     INTERVIEW FORM VISIBILITY
+     INTERVIEW SECTION
   ========================================================= */
 
   function toggleInterviewScheduling() {
-
     if (!interviewSchedulingSection) {
       return;
     }
 
-
-    const shouldShow =
-      detailStatus.value ===
-      "interview";
-
-
     interviewSchedulingSection.hidden =
-      !shouldShow;
-
+      detailStatus.value !== "interview";
   }
 
 
-
-  /* =========================================================
-     LOAD EXISTING INTERVIEW INFORMATION
-  ========================================================= */
-
-  function populateInterviewFields(
-    application
-  ) {
-
+  function populateInterviewFields(application) {
     const parts =
       getNigeriaDateTimeParts(
         application.interview_at
       );
 
-
     interviewDate.value =
       parts.date;
-
 
     interviewTime.value =
       parts.time;
 
-
     interviewMethod.value =
       application.interview_method || "";
-
 
     interviewLocationLink.value =
       application.interview_location_or_link || "";
 
-
     interviewInstructions.value =
       application.interview_instructions || "";
 
-
     toggleInterviewScheduling();
-
   }
 
 
-
-  /* =========================================================
-     INTERVIEW VALIDATION
-  ========================================================= */
-
   function validateInterviewSchedule() {
-
-    /*
-      Validation is only required when
-      applicant status is Interview.
-    */
     if (
-      detailStatus.value !==
-      "interview"
+      detailStatus.value !== "interview"
     ) {
-
       return null;
-
     }
-
 
     if (!interviewDate.value) {
-
       return "Choose an interview date.";
-
     }
-
 
     if (!interviewTime.value) {
-
       return "Choose an interview time.";
-
     }
-
 
     if (!interviewMethod.value) {
-
       return "Choose an interview method.";
-
     }
 
-
-    /*
-      Meeting links / locations are required
-      when PIWS needs to tell the candidate
-      where to go or what online room to use.
-    */
     const locationRequiredMethods = [
-
       "google_meet",
       "zoom",
       "in_person",
       "other"
-
     ];
-
 
     if (
       locationRequiredMethods.includes(
         interviewMethod.value
       ) &&
-      !interviewLocationLink
-        .value
-        .trim()
+      !interviewLocationLink.value.trim()
     ) {
-
       return "Enter the meeting link or interview location.";
-
     }
-
 
     const interviewAt =
       buildNigeriaInterviewISOString(
@@ -739,32 +575,458 @@
         interviewTime.value
       );
 
-
     if (!interviewAt) {
-
       return "The interview date or time is invalid.";
-
     }
 
-
-    /*
-      Prevent accidentally scheduling a
-      new interview in the past.
-    */
     if (
       new Date(interviewAt).getTime() <=
       Date.now()
     ) {
-
       return "Choose an interview date and time in the future.";
+    }
 
+    return null;
+  }
+
+
+  /* =========================================================
+     ONBOARDING HELPERS
+  ========================================================= */
+
+
+  /*
+    Clear the onboarding form before loading
+    another hired employee.
+  */
+  function resetOnboardingForm() {
+    selectedOnboarding = null;
+
+    onboardingStatus.value =
+      "pending";
+
+    onboardingStartDate.value =
+      "";
+
+    onboardingSupervisor.value =
+      "";
+
+    onboardingDocuments.checked =
+      false;
+
+    onboardingAgreement.checked =
+      false;
+
+    onboardingOrientation.checked =
+      false;
+
+    onboardingCompanyEmail.checked =
+      false;
+
+    onboardingToolsAccess.checked =
+      false;
+
+    onboardingPaymentSetup.checked =
+      false;
+
+    onboardingNotes.value =
+      "";
+
+    clearMessage(
+      onboardingMessage
+    );
+
+    updateOnboardingProgress();
+  }
+
+
+  /*
+    Return the six onboarding checklist values.
+  */
+  function getOnboardingChecklist() {
+    return [
+      onboardingDocuments.checked,
+      onboardingAgreement.checked,
+      onboardingOrientation.checked,
+      onboardingCompanyEmail.checked,
+      onboardingToolsAccess.checked,
+      onboardingPaymentSetup.checked
+    ];
+  }
+
+
+  /*
+    Calculate onboarding completion progress.
+
+    Examples:
+
+    0 of 6 completed
+    3 of 6 completed
+    6 of 6 completed
+  */
+  function updateOnboardingProgress() {
+    const checklist =
+      getOnboardingChecklist();
+
+    const completed =
+      checklist.filter(Boolean).length;
+
+    const total =
+      checklist.length;
+
+    const percentage =
+      total
+        ? (completed / total) * 100
+        : 0;
+
+    onboardingProgressText.textContent =
+      `${completed} of ${total} completed`;
+
+    onboardingProgressFill.style.width =
+      `${percentage}%`;
+
+
+    /*
+      Green completed styling when all
+      six onboarding tasks are finished.
+    */
+    onboardingSection.classList.toggle(
+      "is-complete",
+      completed === total
+    );
+  }
+
+
+  /*
+    Hide onboarding unless the applicant's
+    SAVED database status is Hired.
+
+    We do not show onboarding merely because
+    the dropdown was changed to Hired.
+    The applicant must first be successfully saved.
+  */
+  function toggleOnboardingVisibility() {
+    if (!selectedApplication) {
+      onboardingSection.hidden = true;
+      return;
+    }
+
+    onboardingSection.hidden =
+      selectedApplication.status !== "hired";
+  }
+
+
+  /* =========================================================
+     LOAD ONBOARDING RECORD
+  ========================================================= */
+
+  async function loadOnboarding(
+    applicationId
+  ) {
+    resetOnboardingForm();
+
+    /*
+      Do not request onboarding information
+      for applicants who are not hired.
+    */
+    if (
+      !selectedApplication ||
+      selectedApplication.status !== "hired"
+    ) {
+      onboardingSection.hidden = true;
+      return;
+    }
+
+    onboardingSection.hidden = false;
+
+    showMessage(
+      onboardingMessage,
+      "Loading onboarding record…",
+      "info"
+    );
+
+    try {
+      const {
+        data,
+        error
+      } =
+        await client
+          .from("employee_onboarding")
+          .select("*")
+          .eq(
+            "application_id",
+            applicationId
+          )
+          .maybeSingle();
+
+
+      if (error) {
+        throw error;
+      }
+
+
+      /*
+        The database trigger should automatically
+        create this record when someone becomes Hired.
+
+        If it is missing, do NOT create one from the
+        public browser.
+      */
+      if (!data) {
+        showMessage(
+          onboardingMessage,
+          "No onboarding record was found for this hired applicant. Check the employee_onboarding trigger in Supabase.",
+          "error"
+        );
+
+        return;
+      }
+
+
+      selectedOnboarding =
+        data;
+
+
+      onboardingStatus.value =
+        data.onboarding_status ||
+        "pending";
+
+
+      onboardingStartDate.value =
+        data.start_date ||
+        "";
+
+
+      onboardingSupervisor.value =
+        data.supervisor_name ||
+        "";
+
+
+      onboardingDocuments.checked =
+        Boolean(
+          data.required_documents_completed
+        );
+
+
+      onboardingAgreement.checked =
+        Boolean(
+          data.agreement_completed
+        );
+
+
+      onboardingOrientation.checked =
+        Boolean(
+          data.orientation_completed
+        );
+
+
+      onboardingCompanyEmail.checked =
+        Boolean(
+          data.company_email_created
+        );
+
+
+      onboardingToolsAccess.checked =
+        Boolean(
+          data.tools_access_completed
+        );
+
+
+      onboardingPaymentSetup.checked =
+        Boolean(
+          data.payment_setup_completed
+        );
+
+
+      onboardingNotes.value =
+        data.onboarding_notes ||
+        "";
+
+
+      clearMessage(
+        onboardingMessage
+      );
+
+
+      updateOnboardingProgress();
+
+
+    } catch (error) {
+      console.error(
+        "Unable to load onboarding:",
+        error
+      );
+
+      showMessage(
+        onboardingMessage,
+        "The onboarding record could not be loaded.",
+        "error"
+      );
+    }
+  }
+
+
+  /* =========================================================
+     SAVE ONBOARDING
+  ========================================================= */
+
+  async function saveOnboarding() {
+    clearMessage(
+      onboardingMessage
+    );
+
+
+    if (
+      !selectedApplication ||
+      selectedApplication.status !== "hired"
+    ) {
+      showMessage(
+        onboardingMessage,
+        "Onboarding can only be managed for a hired applicant.",
+        "error"
+      );
+
+      return;
     }
 
 
-    return null;
+    if (!selectedOnboarding) {
+      showMessage(
+        onboardingMessage,
+        "The onboarding record is not available.",
+        "error"
+      );
 
+      return;
+    }
+
+
+    const checklist =
+      getOnboardingChecklist();
+
+    const completedCount =
+      checklist.filter(Boolean).length;
+
+
+    /*
+      Do not allow the administrator to mark
+      onboarding Completed when checklist tasks
+      are still unfinished.
+    */
+    if (
+      onboardingStatus.value ===
+        "completed" &&
+      completedCount < 6
+    ) {
+      showMessage(
+        onboardingMessage,
+        "Complete all 6 onboarding checklist items before marking onboarding as Completed.",
+        "error"
+      );
+
+      return;
+    }
+
+
+    saveOnboardingButton.disabled =
+      true;
+
+    saveOnboardingButton.textContent =
+      "Saving…";
+
+
+    try {
+      const updateData = {
+        onboarding_status:
+          onboardingStatus.value,
+
+        start_date:
+          onboardingStartDate.value ||
+          null,
+
+        supervisor_name:
+          onboardingSupervisor.value.trim() ||
+          null,
+
+        required_documents_completed:
+          onboardingDocuments.checked,
+
+        agreement_completed:
+          onboardingAgreement.checked,
+
+        orientation_completed:
+          onboardingOrientation.checked,
+
+        company_email_created:
+          onboardingCompanyEmail.checked,
+
+        tools_access_completed:
+          onboardingToolsAccess.checked,
+
+        payment_setup_completed:
+          onboardingPaymentSetup.checked,
+
+        onboarding_notes:
+          onboardingNotes.value.trim() ||
+          null
+      };
+
+
+      const {
+        data,
+        error
+      } =
+        await client
+          .from("employee_onboarding")
+          .update(updateData)
+          .eq(
+            "id",
+            selectedOnboarding.id
+          )
+          .select("*")
+          .single();
+
+
+      if (error) {
+        throw error;
+      }
+
+
+      selectedOnboarding =
+        data;
+
+
+      updateOnboardingProgress();
+
+
+      showMessage(
+        onboardingMessage,
+        "Onboarding record updated successfully.",
+        "success"
+      );
+
+
+    } catch (error) {
+      console.error(
+        "Unable to save onboarding:",
+        error
+      );
+
+      showMessage(
+        onboardingMessage,
+        "The onboarding record could not be updated.",
+        "error"
+      );
+
+
+    } finally {
+      saveOnboardingButton.disabled =
+        false;
+
+      saveOnboardingButton.textContent =
+        "Save Onboarding";
+    }
   }
-
 
 
   /* =========================================================
@@ -772,17 +1034,12 @@
   ========================================================= */
 
   async function initialize() {
-
     if (!configured()) {
-
       location.replace("./");
-
       return;
-
     }
 
 
-    /* Create Supabase client */
     client =
       window.supabase.createClient(
         window.PIWS_SUPABASE_URL,
@@ -796,7 +1053,6 @@
       );
 
 
-    /* Confirm active Supabase session */
     const {
       data: {
         session
@@ -806,11 +1062,8 @@
 
 
     if (!session?.user) {
-
       location.replace("./");
-
       return;
-
     }
 
 
@@ -822,7 +1075,10 @@
       currentUser.email || "";
 
 
-    /* Verify that this authenticated user is a PIWS admin */
+    /*
+      Confirm the authenticated user is also
+      an authorized PIWS administrator.
+    */
     const {
       data: adminRecord,
       error: adminError
@@ -843,7 +1099,6 @@
       adminError ||
       !adminRecord
     ) {
-
       await client.auth.signOut({
         scope: "local"
       });
@@ -853,7 +1108,6 @@
       );
 
       return;
-
     }
 
 
@@ -868,9 +1122,7 @@
     startIdleSessionProtection();
 
     await loadApplications();
-
   }
-
 
 
   /* =========================================================
@@ -878,14 +1130,11 @@
   ========================================================= */
 
   async function loadApplications() {
-
     refreshButton.disabled =
       true;
 
-
     refreshButton.textContent =
       "Refreshing…";
-
 
     clearMessage(
       dashboardMessage
@@ -893,18 +1142,6 @@
 
 
     try {
-
-      /*
-        select("*") now also retrieves:
-
-        interview_at
-        interview_method
-        interview_location_or_link
-        interview_instructions
-        interview_timezone
-        interview_scheduled_by
-        interview_scheduled_at
-      */
       const {
         data,
         error
@@ -932,50 +1169,38 @@
 
 
       populateStateFilter();
-
       updateStats();
-
       renderApplications();
 
 
     } catch (error) {
-
       console.error(
         "Unable to load applications:",
         error
       );
 
-
       showMessage(
         dashboardMessage,
-
         "Applications could not be loaded. Confirm that this account is authorized in piws_admins and try again.",
-
         "error"
       );
 
 
     } finally {
-
       refreshButton.disabled =
         false;
 
-
       refreshButton.textContent =
         "Refresh Applications";
-
     }
-
   }
 
 
-
   /* =========================================================
-     STATISTICS
+     DASHBOARD STATISTICS
   ========================================================= */
 
   function updateStats() {
-
     totalCount.textContent =
       applications.length;
 
@@ -1000,9 +1225,7 @@
         (application) =>
           application.status === "hired"
       ).length;
-
   }
-
 
 
   /* =========================================================
@@ -1010,26 +1233,19 @@
   ========================================================= */
 
   function populateStateFilter() {
-
     const currentState =
       stateFilter.value;
 
 
     const states = [
-
       ...new Set(
-
         applications
-
           .map(
             (application) =>
               application.state
           )
-
           .filter(Boolean)
-
       )
-
     ].sort(
       (a, b) =>
         a.localeCompare(b)
@@ -1037,9 +1253,7 @@
 
 
     stateFilter.innerHTML =
-
       '<option value="">All states</option>' +
-
       states
         .map(
           (state) =>
@@ -1053,22 +1267,17 @@
         currentState
       )
     ) {
-
       stateFilter.value =
         currentState;
-
     }
-
   }
 
 
-
   /* =========================================================
-     APPLICANT SEARCH / FILTERING
+     SEARCH AND FILTER
   ========================================================= */
 
   function filtered() {
-
     const searchText =
       applicantSearch
         .value
@@ -1086,19 +1295,12 @@
 
     return applications.filter(
       (application) => {
-
         const searchableText = [
-
           application.full_name,
-
           application.email,
-
           application.phone_whatsapp,
-
           application.city,
-
           application.state
-
         ]
           .filter(Boolean)
           .join(" ")
@@ -1129,12 +1331,9 @@
           matchesStatus &&
           matchesState
         );
-
       }
     );
-
   }
-
 
 
   /* =========================================================
@@ -1142,13 +1341,11 @@
   ========================================================= */
 
   function renderApplications() {
-
     const rows =
       filtered();
 
 
     if (!rows.length) {
-
       applicantsBody.innerHTML = `
         <tr>
           <td
@@ -1161,7 +1358,6 @@
       `;
 
       return;
-
     }
 
 
@@ -1169,11 +1365,9 @@
       rows
         .map(
           (application) => `
-
             <tr>
 
               <td>
-
                 <span class="admin-applicant-name">
                   ${esc(application.full_name)}
                 </span>
@@ -1181,7 +1375,6 @@
                 <span class="admin-applicant-email">
                   ${esc(application.email)}
                 </span>
-
               </td>
 
 
@@ -1201,7 +1394,6 @@
 
 
               <td>
-
                 <span class="admin-status-badge">
                   ${esc(
                     formatStatus(
@@ -1209,12 +1401,10 @@
                     )
                   )}
                 </span>
-
               </td>
 
 
               <td>
-
                 <button
                   type="button"
                   class="admin-table-button"
@@ -1223,12 +1413,10 @@
                 >
                   Open CV
                 </button>
-
               </td>
 
 
               <td>
-
                 <button
                   type="button"
                   class="admin-table-button"
@@ -1237,17 +1425,13 @@
                 >
                   View
                 </button>
-
               </td>
 
             </tr>
-
           `
         )
         .join("");
-
   }
-
 
 
   /* =========================================================
@@ -1259,11 +1443,10 @@
     value,
     wide = false
   ) {
-
     return `
-
-      <div class="admin-detail-item ${wide ? "wide" : ""}">
-
+      <div
+        class="admin-detail-item ${wide ? "wide" : ""}"
+      >
         <strong>
           ${esc(label)}
         </strong>
@@ -1273,13 +1456,9 @@
             textOrDash(value)
           )}
         </span>
-
       </div>
-
     `;
-
   }
-
 
 
   /* =========================================================
@@ -1287,7 +1466,6 @@
   ========================================================= */
 
   async function openDetails(id) {
-
     selectedApplication =
       applications.find(
         (application) =>
@@ -1316,15 +1494,12 @@
       application.admin_notes || "";
 
 
-    /* Load any existing interview schedule */
     populateInterviewFields(
       application
     );
 
 
-    /* Applicant information */
     applicantDetailContent.innerHTML = [
-
       detailItem(
         "Email",
         application.email
@@ -1424,40 +1599,50 @@
     );
 
 
-    /* Show history loading message */
+    /*
+      Reset onboarding before loading the
+      currently selected person.
+    */
+    resetOnboardingForm();
+
+    toggleOnboardingVisibility();
+
+
     if (statusHistoryList) {
-
       statusHistoryList.innerHTML = `
-
         <p class="admin-status-history-empty">
           Loading status history…
         </p>
-
       `;
-
     }
 
 
     applicantDialog.showModal();
 
 
-    /* Load applicant audit trail */
-    await loadStatusHistory(
-      application.id
-    );
+    /*
+      Load audit history and onboarding
+      independently.
+    */
+    await Promise.all([
+      loadStatusHistory(
+        application.id
+      ),
 
+      loadOnboarding(
+        application.id
+      )
+    ]);
   }
 
 
-
   /* =========================================================
-     LOAD STATUS HISTORY
+     STATUS HISTORY
   ========================================================= */
 
   async function loadStatusHistory(
     applicationId
   ) {
-
     if (
       !statusHistoryList ||
       !applicationId
@@ -1467,16 +1652,13 @@
 
 
     statusHistoryList.innerHTML = `
-
       <p class="admin-status-history-empty">
         Loading status history…
       </p>
-
     `;
 
 
     try {
-
       const {
         data,
         error
@@ -1515,17 +1697,13 @@
 
 
       if (!history.length) {
-
         statusHistoryList.innerHTML = `
-
           <p class="admin-status-history-empty">
             No status changes have been recorded yet.
           </p>
-
         `;
 
         return;
-
       }
 
 
@@ -1533,22 +1711,15 @@
         history
           .map(
             (entry) => {
-
               let statusChange;
 
 
-              if (
-                entry.old_status
-              ) {
-
+              if (entry.old_status) {
                 statusChange =
                   `${formatStatus(entry.old_status)} → ${formatStatus(entry.new_status)}`;
-
               } else {
-
                 statusChange =
                   `Application created → ${formatStatus(entry.new_status)}`;
-
               }
 
 
@@ -1556,38 +1727,35 @@
                 "System";
 
 
-              if (
-                entry.changed_by
-              ) {
-
+              if (entry.changed_by) {
                 if (
                   currentUser &&
                   entry.changed_by ===
                     currentUser.id
                 ) {
-
                   changedBy =
                     currentAdminDisplayName;
-
                 } else {
-
                   changedBy =
                     "PIWS Administrator";
-
                 }
-
               }
 
 
               return `
+                <article
+                  class="admin-status-history-item"
+                >
 
-                <article class="admin-status-history-item">
-
-                  <p class="admin-status-history-change">
+                  <p
+                    class="admin-status-history-change"
+                  >
                     ${esc(statusChange)}
                   </p>
 
-                  <p class="admin-status-history-meta">
+                  <p
+                    class="admin-status-history-meta"
+                  >
                     ${esc(
                       formatDateTime(
                         entry.changed_at
@@ -1598,16 +1766,13 @@
                   </p>
 
                 </article>
-
               `;
-
             }
           )
           .join("");
 
 
     } catch (error) {
-
       console.error(
         "Unable to load status history:",
         error
@@ -1615,17 +1780,12 @@
 
 
       statusHistoryList.innerHTML = `
-
         <p class="admin-status-history-empty">
           Status history could not be loaded.
         </p>
-
       `;
-
     }
-
   }
-
 
 
   /* =========================================================
@@ -1633,7 +1793,6 @@
   ========================================================= */
 
   async function saveChanges() {
-
     if (!selectedApplication) {
       return;
     }
@@ -1644,7 +1803,6 @@
     );
 
 
-    /* Validate interview information first */
     const interviewValidationError =
       validateInterviewSchedule();
 
@@ -1652,7 +1810,6 @@
     if (
       interviewValidationError
     ) {
-
       showMessage(
         detailMessage,
         interviewValidationError,
@@ -1660,20 +1817,17 @@
       );
 
       return;
-
     }
 
 
     saveApplicationButton.disabled =
       true;
 
-
     saveApplicationButton.textContent =
       "Saving…";
 
 
     try {
-
       const newStatus =
         detailStatus.value;
 
@@ -1684,30 +1838,22 @@
           .trim();
 
 
-      /* Basic update fields */
       const updateData = {
-
         status:
           newStatus,
 
         admin_notes:
           notes || null
-
       };
 
 
-      /* =====================================================
+      /* -----------------------------------------------------
          INTERVIEW INFORMATION
-
-         Only update these fields when status
-         is currently Interview.
-      ===================================================== */
+      ----------------------------------------------------- */
 
       if (
-        newStatus ===
-        "interview"
+        newStatus === "interview"
       ) {
-
         const interviewAt =
           buildNigeriaInterviewISOString(
             interviewDate.value,
@@ -1727,12 +1873,6 @@
             .trim();
 
 
-        /*
-          Determine whether the schedule itself
-          changed.
-
-          If so, update who scheduled it and when.
-        */
         const oldInterviewAt =
           selectedApplication.interview_at
             ? new Date(
@@ -1742,7 +1882,6 @@
 
 
         const scheduleChanged =
-
           oldInterviewAt !==
             interviewAt ||
 
@@ -1768,49 +1907,36 @@
         updateData.interview_at =
           interviewAt;
 
-
         updateData.interview_method =
           interviewMethod.value;
-
 
         updateData.interview_location_or_link =
           locationOrLink || null;
 
-
         updateData.interview_instructions =
           instructions || null;
-
 
         updateData.interview_timezone =
           "Africa/Lagos";
 
 
-        /*
-          Store the administrator who created
-          or changed the interview schedule.
-        */
         if (
           selectedApplication.status !==
             "interview" ||
           scheduleChanged
         ) {
-
           updateData.interview_scheduled_by =
             currentUser.id;
 
-
           updateData.interview_scheduled_at =
             new Date().toISOString();
-
         }
-
       }
 
 
-
-      /* =====================================================
-         SAVE TO SUPABASE
-      ===================================================== */
+      /* -----------------------------------------------------
+         SAVE APPLICATION
+      ----------------------------------------------------- */
 
       const {
         data: updatedApplication,
@@ -1836,20 +1962,12 @@
       }
 
 
-      /*
-        Replace our local record with the
-        latest database version.
-      */
       Object.assign(
         selectedApplication,
         updatedApplication
       );
 
 
-      /*
-        Also update the application in the
-        main applications array.
-      */
       const applicationIndex =
         applications.findIndex(
           (application) =>
@@ -1861,27 +1979,31 @@
       if (
         applicationIndex !== -1
       ) {
-
         applications[
           applicationIndex
         ] =
           selectedApplication;
-
       }
 
 
-      /* Refresh dashboard */
       updateStats();
-
       renderApplications();
+
+      toggleInterviewScheduling();
 
 
       /*
-        Reload audit history.
+        If this save changed the applicant
+        to Hired, the database trigger has
+        now created the onboarding record.
 
-        The database trigger automatically
-        records any status transition.
+        Load it immediately.
       */
+      await loadOnboarding(
+        selectedApplication.id
+      );
+
+
       await loadStatusHistory(
         selectedApplication.id
       );
@@ -1899,7 +2021,6 @@
 
 
     } catch (error) {
-
       console.error(
         "Unable to save applicant:",
         error
@@ -1914,32 +2035,21 @@
 
 
     } finally {
-
       saveApplicationButton.disabled =
         false;
 
-
       saveApplicationButton.textContent =
         "Save Changes";
-
     }
-
   }
 
 
-
   /* =========================================================
-     OPEN APPLICANT CV
+     OPEN CV
   ========================================================= */
 
-  async function openCv(
-    application
-  ) {
-
-    if (
-      !application?.cv_path
-    ) {
-
+  async function openCv(application) {
+    if (!application?.cv_path) {
       showMessage(
         dashboardMessage,
         "This applicant does not have a CV path.",
@@ -1947,27 +2057,17 @@
       );
 
       return;
-
     }
 
 
     try {
-
-      /*
-        CVs are private.
-
-        Generate a temporary URL that
-        expires after 120 seconds.
-      */
       const {
         data,
         error
       } =
         await client
           .storage
-          .from(
-            "applicant-cvs"
-          )
+          .from("applicant-cvs")
           .createSignedUrl(
             application.cv_path,
             120
@@ -1987,7 +2087,6 @@
 
 
     } catch (error) {
-
       console.error(
         "Unable to open CV:",
         error
@@ -1999,21 +2098,17 @@
         "The CV could not be opened. Confirm your admin authorization and try again.",
         "error"
       );
-
     }
-
   }
 
 
-
   /* =========================================================
-     CHANGE ADMIN PASSWORD
+     PASSWORD CHANGE
   ========================================================= */
 
   async function changePassword(
     event
   ) {
-
     event.preventDefault();
 
 
@@ -2037,7 +2132,6 @@
     if (
       newPassword.length < 10
     ) {
-
       showMessage(
         changePasswordMessage,
         "Use a password with at least 10 characters.",
@@ -2045,7 +2139,6 @@
       );
 
       return;
-
     }
 
 
@@ -2053,7 +2146,6 @@
       newPassword !==
       confirmPassword
     ) {
-
       showMessage(
         changePasswordMessage,
         "The two passwords do not match.",
@@ -2061,12 +2153,10 @@
       );
 
       return;
-
     }
 
 
     try {
-
       const {
         error
       } =
@@ -2092,7 +2182,6 @@
 
 
     } catch (error) {
-
       console.error(
         "Unable to change password:",
         error
@@ -2104,45 +2193,33 @@
         "The password could not be changed. Please try again.",
         "error"
       );
-
     }
-
   }
 
 
-
   /* =========================================================
-     LOG OUT
+     LOGOUT
   ========================================================= */
 
   async function logout() {
-
     stopIdleTimers();
 
 
     try {
-
       await client.auth.signOut({
         scope: "local"
       });
-
-
     } finally {
-
       location.replace("./");
-
     }
-
   }
 
 
-
   /* =========================================================
-     SESSION INACTIVITY PROTECTION
+     INACTIVITY PROTECTION
   ========================================================= */
 
   function startIdleSessionProtection() {
-
     resetIdleTimers();
 
 
@@ -2153,7 +2230,6 @@
       "touchstart"
     ].forEach(
       (eventName) => {
-
         window.addEventListener(
           eventName,
           handleActivity,
@@ -2161,16 +2237,12 @@
             passive: true
           }
         );
-
       }
     );
-
   }
 
 
-
   function handleActivity() {
-
     const now =
       Date.now();
 
@@ -2196,13 +2268,10 @@
 
 
     resetIdleTimers();
-
   }
 
 
-
   function resetIdleTimers() {
-
     stopIdleTimers();
 
 
@@ -2218,13 +2287,10 @@
         logout,
         IDLE_LIMIT_MS
       );
-
   }
 
 
-
   function showIdleWarning() {
-
     let secondsRemaining =
       WARNING_SECONDS;
 
@@ -2238,16 +2304,13 @@
     if (
       !idleWarningDialog.open
     ) {
-
       idleWarningDialog.showModal();
-
     }
 
 
     countdownTimer =
       setInterval(
         () => {
-
           secondsRemaining -= 1;
 
 
@@ -2263,87 +2326,62 @@
           if (
             secondsRemaining <= 0
           ) {
-
             clearInterval(
               countdownTimer
             );
-
           }
-
         },
         1000
       );
-
   }
-
 
 
   function staySignedIn() {
-
     if (
       idleWarningDialog.open
     ) {
-
       idleWarningDialog.close();
-
     }
 
-
     resetIdleTimers();
-
   }
 
 
-
   function stopIdleTimers() {
-
     if (warningTimer) {
-
       clearTimeout(
         warningTimer
       );
 
       warningTimer = null;
-
     }
 
 
     if (logoutTimer) {
-
       clearTimeout(
         logoutTimer
       );
 
       logoutTimer = null;
-
     }
 
 
     if (countdownTimer) {
-
       clearInterval(
         countdownTimer
       );
 
       countdownTimer = null;
-
     }
-
   }
 
 
-
-  function formatCountdown(
-    seconds
-  ) {
-
+  function formatCountdown(seconds) {
     return (
       `${Math.floor(seconds / 60)}:` +
       `${String(seconds % 60).padStart(2, "0")}`
     );
-
   }
-
 
 
   /* =========================================================
@@ -2352,8 +2390,7 @@
 
   function wireEvents() {
 
-
-    /* Refresh applicant database */
+    /* Refresh applications */
     refreshButton.addEventListener(
       "click",
       loadApplications
@@ -2381,23 +2418,46 @@
     );
 
 
-    /* ---------------------------------------------------------
-       IMPORTANT:
-       Show/hide interview scheduling fields whenever
-       administrator changes applicant status.
-    --------------------------------------------------------- */
+    /* -----------------------------------------------------
+       Application status dropdown
+    ----------------------------------------------------- */
 
     detailStatus.addEventListener(
       "change",
-      toggleInterviewScheduling
+      () => {
+        toggleInterviewScheduling();
+
+
+        /*
+          If administrator moves away from
+          Hired before saving, hide onboarding.
+
+          If the person is already saved as Hired,
+          keep onboarding visible.
+        */
+        if (
+          detailStatus.value !== "hired"
+        ) {
+          onboardingSection.hidden =
+            true;
+        } else if (
+          selectedApplication?.status ===
+            "hired"
+        ) {
+          onboardingSection.hidden =
+            false;
+        }
+      }
     );
 
 
-    /* Applicant table actions */
+    /* -----------------------------------------------------
+       Applicant table actions
+    ----------------------------------------------------- */
+
     applicantsBody.addEventListener(
       "click",
       (event) => {
-
         const button =
           event.target.closest(
             "button[data-action]"
@@ -2426,11 +2486,9 @@
           button.dataset.action ===
           "details"
         ) {
-
           openDetails(
             application.id
           );
-
         }
 
 
@@ -2438,18 +2496,15 @@
           button.dataset.action ===
           "cv"
         ) {
-
           openCv(
             application
           );
-
         }
-
       }
     );
 
 
-    /* Applicant details CV */
+    /* Applicant detail CV */
     detailCvButton.addEventListener(
       "click",
       () =>
@@ -2459,25 +2514,53 @@
     );
 
 
-    /* Save applicant */
+    /* Save recruitment status/notes */
     saveApplicationButton.addEventListener(
       "click",
       saveChanges
     );
 
 
-    /* Manual logout */
+    /* Save onboarding information */
+    saveOnboardingButton.addEventListener(
+      "click",
+      saveOnboarding
+    );
+
+
+    /* -----------------------------------------------------
+       Update onboarding progress instantly when
+       checkboxes are clicked.
+    ----------------------------------------------------- */
+
+    [
+      onboardingDocuments,
+      onboardingAgreement,
+      onboardingOrientation,
+      onboardingCompanyEmail,
+      onboardingToolsAccess,
+      onboardingPaymentSetup
+    ].forEach(
+      (checkbox) => {
+        checkbox.addEventListener(
+          "change",
+          updateOnboardingProgress
+        );
+      }
+    );
+
+
+    /* Logout */
     logoutButton.addEventListener(
       "click",
       logout
     );
 
 
-    /* Open Change Password */
+    /* Open password dialog */
     changePasswordButton.addEventListener(
       "click",
       () => {
-
         changePasswordForm.reset();
 
         clearMessage(
@@ -2485,7 +2568,6 @@
         );
 
         passwordDialog.showModal();
-
       }
     );
 
@@ -2498,45 +2580,39 @@
     );
 
 
-    /* Submit password change */
+    /* Password form */
     changePasswordForm.addEventListener(
       "submit",
       changePassword
     );
 
 
-    /* Stay logged in */
+    /* Stay signed in */
     idleStaySignedIn.addEventListener(
       "click",
       staySignedIn
     );
 
 
-    /* Logout immediately */
+    /* Immediate logout */
     idleLogoutNow.addEventListener(
       "click",
       logout
     );
 
 
-    /* Authentication/session monitoring */
+    /* Monitor Supabase login session */
     client.auth.onAuthStateChange(
       (event, session) => {
-
         if (
           event === "SIGNED_OUT" ||
           !session
         ) {
-
           location.replace("./");
-
         }
-
       }
     );
-
   }
-
 
 
   /* =========================================================

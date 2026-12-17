@@ -8,7 +8,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-  <!-- Keep the private admin area out of search engines -->
+  <!-- Prevent private admin pages from being indexed -->
   <meta name="robots" content="noindex, nofollow" />
 
   <title>PIWS Admin | Recruitment Dashboard</title>
@@ -21,7 +21,7 @@
   <!-- Main PIWS website styles -->
   <link rel="stylesheet" href="../css/style.css" />
 
-  <!-- PIWS Admin-specific styles -->
+  <!-- Admin dashboard styles -->
   <link rel="stylesheet" href="admin.css" />
 
 
@@ -32,12 +32,12 @@
   <!-- Supabase JavaScript library -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
-  <!-- Public PIWS Supabase configuration -->
+  <!-- PIWS Supabase public configuration -->
   <script src="../join-us/supabase-config.js"></script>
 
 
   <!-- ========================================
-       ADMIN DASHBOARD JAVASCRIPT
+       ADMIN JAVASCRIPT
   ========================================= -->
 
   <script src="dashboard.js" defer></script>
@@ -54,7 +54,7 @@
 
     <div class="admin-header-inner">
 
-      <!-- PIWS Admin logo -->
+      <!-- PIWS logo -->
       <a href="../" class="admin-logo-link">
 
         <img
@@ -68,17 +68,15 @@
       </a>
 
 
-      <!-- Administrator account controls -->
+      <!-- Administrator controls -->
       <div class="admin-header-actions">
 
-        <!-- Logged-in administrator email -->
         <span
           id="admin-email"
           class="admin-user-email"
         ></span>
 
 
-        <!-- Change administrator password -->
         <button
           id="change-password-button"
           type="button"
@@ -88,7 +86,6 @@
         </button>
 
 
-        <!-- Sign out -->
         <button
           id="logout-button"
           type="button"
@@ -106,13 +103,13 @@
 
 
   <!-- ========================================
-       MAIN ADMIN DASHBOARD
+       MAIN DASHBOARD
   ========================================= -->
   <main class="admin-dashboard">
 
 
     <!-- ========================================
-         PAGE HEADING
+         DASHBOARD HEADING
     ========================================= -->
     <section class="admin-dashboard-heading">
 
@@ -128,13 +125,13 @@
 
         <p>
           Review applicants, open CVs, update hiring status,
-          schedule interviews, and keep private management notes.
+          schedule interviews, manage onboarding, and keep
+          private management notes.
         </p>
 
       </div>
 
 
-      <!-- Reload applicant records -->
       <button
         id="refresh-button"
         type="button"
@@ -190,7 +187,7 @@
       <div class="admin-filter-grid">
 
 
-        <!-- Applicant search -->
+        <!-- Search -->
         <div class="admin-field">
 
           <label for="applicant-search">
@@ -206,7 +203,7 @@
         </div>
 
 
-        <!-- Recruitment status filter -->
+        <!-- Status filter -->
         <div class="admin-field">
 
           <label for="status-filter">
@@ -256,7 +253,7 @@
         </div>
 
 
-        <!-- Applicant state filter -->
+        <!-- State filter -->
         <div class="admin-field">
 
           <label for="state-filter">
@@ -282,7 +279,6 @@
     <!-- ========================================
          DASHBOARD MESSAGE
     ========================================= -->
-
     <div
       id="dashboard-message"
       class="admin-message admin-dashboard-message"
@@ -315,7 +311,6 @@
           </thead>
 
 
-          <!-- Applicant rows are loaded by dashboard.js -->
           <tbody id="applicants-body">
 
             <tr>
@@ -373,7 +368,6 @@
         </div>
 
 
-        <!-- Close applicant details -->
         <button
           type="submit"
           class="admin-dialog-close"
@@ -390,9 +384,7 @@
            APPLICANT INFORMATION
       ========================================= -->
 
-      <!--
-        Applicant information is inserted here by dashboard.js
-      -->
+      <!-- Loaded dynamically by dashboard.js -->
       <div
         id="applicant-detail-content"
         class="admin-detail-grid"
@@ -460,11 +452,8 @@
         ========================================= -->
 
         <!--
-          This section will only be shown when the
-          administrator selects "Interview".
-
-          dashboard.js will control whether this
-          section is visible or hidden.
+          Visible only when application status
+          is Interview.
         -->
         <section
           id="interview-scheduling-section"
@@ -472,7 +461,6 @@
           hidden
         >
 
-          <!-- Interview section heading -->
           <div class="admin-interview-heading">
 
             <p class="admin-section-label">
@@ -492,13 +480,10 @@
 
 
 
-          <!-- ========================================
-               INTERVIEW DATE AND TIME
-          ========================================= -->
+          <!-- Date and time -->
           <div class="admin-interview-grid">
 
 
-            <!-- Interview date -->
             <div class="admin-field">
 
               <label for="interview-date">
@@ -513,7 +498,6 @@
             </div>
 
 
-            <!-- Interview time -->
             <div class="admin-field">
 
               <label for="interview-time">
@@ -535,9 +519,7 @@
 
 
 
-          <!-- ========================================
-               INTERVIEW METHOD
-          ========================================= -->
+          <!-- Interview method -->
           <div class="admin-field">
 
             <label for="interview-method">
@@ -580,9 +562,7 @@
 
 
 
-          <!-- ========================================
-               MEETING LINK / LOCATION
-          ========================================= -->
+          <!-- Meeting link or location -->
           <div class="admin-field">
 
             <label for="interview-location-link">
@@ -600,9 +580,7 @@
 
 
 
-          <!-- ========================================
-               INTERVIEW INSTRUCTIONS
-          ========================================= -->
+          <!-- Candidate instructions -->
           <div class="admin-field">
 
             <label for="interview-instructions">
@@ -620,17 +598,7 @@
 
 
 
-          <!-- ========================================
-               TIMEZONE
-          ========================================= -->
-
-          <!--
-            PIWS is currently scheduling Nigerian
-            recruitment interviews using Africa/Lagos.
-
-            This value is not editable here because
-            Nigeria currently uses one national timezone.
-          -->
+          <!-- Timezone display -->
           <div class="admin-interview-timezone">
 
             <strong>
@@ -648,7 +616,329 @@
 
 
         <!-- ========================================
-             PRIVATE ADMIN NOTES
+             ONBOARDING MANAGEMENT
+        ========================================= -->
+
+        <!--
+          This section is for applicants who have
+          reached Hired status.
+
+          dashboard.js will load the record from:
+
+          public.employee_onboarding
+        -->
+        <section
+          id="onboarding-section"
+          class="admin-onboarding-section"
+          hidden
+        >
+
+
+          <!-- ====================================
+               ONBOARDING HEADING
+          ===================================== -->
+          <div class="admin-onboarding-heading">
+
+            <p class="admin-section-label">
+              Employee Onboarding
+            </p>
+
+            <h3>
+              Onboarding Management
+            </h3>
+
+            <p class="admin-onboarding-help">
+              Track the new hire's preparation before
+              they begin working with PIWS.
+            </p>
+
+          </div>
+
+
+
+          <!-- ====================================
+               ONBOARDING PROGRESS
+          ===================================== -->
+          <div class="admin-onboarding-progress">
+
+            <div class="admin-onboarding-progress-heading">
+
+              <strong>
+                Onboarding Progress
+              </strong>
+
+              <span id="onboarding-progress-text">
+                0 of 6 completed
+              </span>
+
+            </div>
+
+
+            <div
+              class="admin-onboarding-progress-bar"
+              aria-hidden="true"
+            >
+
+              <div
+                id="onboarding-progress-fill"
+                class="admin-onboarding-progress-fill"
+              ></div>
+
+            </div>
+
+          </div>
+
+
+
+          <!-- ====================================
+               STATUS + START DATE
+          ===================================== -->
+          <div class="admin-onboarding-grid">
+
+
+            <!-- Onboarding status -->
+            <div class="admin-field">
+
+              <label for="onboarding-status">
+                Onboarding status
+              </label>
+
+              <select id="onboarding-status">
+
+                <option value="pending">
+                  Pending
+                </option>
+
+                <option value="in_progress">
+                  In Progress
+                </option>
+
+                <option value="completed">
+                  Completed
+                </option>
+
+                <option value="on_hold">
+                  On Hold
+                </option>
+
+              </select>
+
+            </div>
+
+
+            <!-- Employee start date -->
+            <div class="admin-field">
+
+              <label for="onboarding-start-date">
+                Start date
+              </label>
+
+              <input
+                id="onboarding-start-date"
+                type="date"
+              />
+
+            </div>
+
+          </div>
+
+
+
+          <!-- ====================================
+               SUPERVISOR
+          ===================================== -->
+          <div class="admin-field">
+
+            <label for="onboarding-supervisor">
+              Supervisor
+            </label>
+
+            <input
+              id="onboarding-supervisor"
+              type="text"
+              maxlength="200"
+              placeholder="Example: Paul Ikeifun"
+            />
+
+          </div>
+
+
+
+          <!-- ====================================
+               ONBOARDING CHECKLIST
+          ===================================== -->
+          <div class="admin-onboarding-checklist">
+
+            <h4>
+              Onboarding Checklist
+            </h4>
+
+
+            <!-- Required documents -->
+            <label class="admin-onboarding-check">
+
+              <input
+                id="onboarding-documents"
+                type="checkbox"
+              />
+
+              <span>
+                Required documents completed
+              </span>
+
+            </label>
+
+
+            <!-- Agreement -->
+            <label class="admin-onboarding-check">
+
+              <input
+                id="onboarding-agreement"
+                type="checkbox"
+              />
+
+              <span>
+                Employment / contractor agreement completed
+              </span>
+
+            </label>
+
+
+            <!-- Orientation -->
+            <label class="admin-onboarding-check">
+
+              <input
+                id="onboarding-orientation"
+                type="checkbox"
+              />
+
+              <span>
+                Orientation completed
+              </span>
+
+            </label>
+
+
+            <!-- Company email -->
+            <label class="admin-onboarding-check">
+
+              <input
+                id="onboarding-company-email"
+                type="checkbox"
+              />
+
+              <span>
+                Company email created
+              </span>
+
+            </label>
+
+
+            <!-- Tools access -->
+            <label class="admin-onboarding-check">
+
+              <input
+                id="onboarding-tools-access"
+                type="checkbox"
+              />
+
+              <span>
+                Required tools and access provided
+              </span>
+
+            </label>
+
+
+            <!-- Payment setup -->
+            <label class="admin-onboarding-check">
+
+              <input
+                id="onboarding-payment-setup"
+                type="checkbox"
+              />
+
+              <span>
+                Payment setup completed
+              </span>
+
+            </label>
+
+          </div>
+
+
+
+          <!-- ====================================
+               SECURITY NOTICE
+          ===================================== -->
+          <div class="admin-onboarding-security">
+
+            <strong>
+              Security reminder
+            </strong>
+
+            <p>
+              Record completion only. Do not enter passwords,
+              NIN numbers, bank account numbers, or unnecessary
+              sensitive information in onboarding notes.
+            </p>
+
+          </div>
+
+
+
+          <!-- ====================================
+               PRIVATE ONBOARDING NOTES
+          ===================================== -->
+          <div class="admin-field">
+
+            <label for="onboarding-notes">
+              Private onboarding notes
+            </label>
+
+            <textarea
+              id="onboarding-notes"
+              rows="5"
+              maxlength="5000"
+              placeholder="Internal PIWS onboarding notes"
+            ></textarea>
+
+          </div>
+
+
+
+          <!-- ====================================
+               ONBOARDING MESSAGE
+          ===================================== -->
+          <div
+            id="onboarding-message"
+            class="admin-message"
+            role="status"
+            aria-live="polite"
+          ></div>
+
+
+
+          <!-- ====================================
+               SAVE ONBOARDING
+          ===================================== -->
+          <div class="admin-onboarding-actions">
+
+            <button
+              id="save-onboarding-button"
+              type="button"
+              class="admin-primary-button"
+            >
+              Save Onboarding
+            </button>
+
+          </div>
+
+        </section>
+
+
+
+        <!-- ========================================
+             PRIVATE RECRUITMENT NOTES
         ========================================= -->
         <div class="admin-field">
 
@@ -692,7 +982,6 @@
           </div>
 
 
-          <!-- Status history is loaded by dashboard.js -->
           <div
             id="status-history-list"
             class="admin-status-history-list"
@@ -710,7 +999,7 @@
 
 
         <!-- ========================================
-             SAVE RESULT MESSAGE
+             RECRUITMENT SAVE MESSAGE
         ========================================= -->
         <div
           id="detail-message"
@@ -722,12 +1011,10 @@
 
 
         <!-- ========================================
-             APPLICANT ACTION BUTTONS
+             APPLICANT ACTIONS
         ========================================= -->
         <div class="admin-dialog-actions">
 
-
-          <!-- Open applicant CV -->
           <button
             id="detail-cv-button"
             type="button"
@@ -737,7 +1024,6 @@
           </button>
 
 
-          <!-- Save status, interview information and notes -->
           <button
             id="save-application-button"
             type="button"
@@ -801,7 +1087,6 @@
       >
 
 
-        <!-- New password -->
         <div class="admin-field">
 
           <label for="dashboard-new-password">
@@ -819,7 +1104,6 @@
         </div>
 
 
-        <!-- Confirm password -->
         <div class="admin-field">
 
           <label for="dashboard-confirm-password">
@@ -837,7 +1121,6 @@
         </div>
 
 
-        <!-- Password update message -->
         <div
           id="change-password-message"
           class="admin-message"
@@ -871,7 +1154,6 @@
 
     <div class="admin-dialog-shell">
 
-
       <p class="admin-section-label">
         Security Timeout
       </p>
@@ -892,11 +1174,8 @@
       </p>
 
 
-
       <div class="admin-dialog-actions">
 
-
-        <!-- Log out immediately -->
         <button
           id="idle-logout-now"
           type="button"
@@ -906,7 +1185,6 @@
         </button>
 
 
-        <!-- Continue administrator session -->
         <button
           id="idle-stay-signed-in"
           type="button"

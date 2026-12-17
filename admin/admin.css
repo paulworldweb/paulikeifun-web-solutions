@@ -192,3 +192,320 @@
   }
 
 }
+
+
+/* =========================================================
+   PIWS EMPLOYEE ONBOARDING MANAGEMENT
+   ========================================================= */
+
+
+/* ---------------------------------------------------------
+   MAIN ONBOARDING CONTAINER
+--------------------------------------------------------- */
+
+.admin-onboarding-section {
+    margin-top: 28px;
+    padding: 24px;
+
+    background: #f8fafc;
+
+    border: 1px solid #d9e0e7;
+    border-radius: 12px;
+}
+
+
+/*
+   The HTML uses the hidden attribute until the applicant
+   has reached Hired status.
+*/
+.admin-onboarding-section[hidden] {
+    display: none;
+}
+
+
+
+/* ---------------------------------------------------------
+   ONBOARDING HEADING
+--------------------------------------------------------- */
+
+.admin-onboarding-heading {
+    margin-bottom: 22px;
+}
+
+
+.admin-onboarding-heading h3 {
+    margin: 4px 0 8px;
+
+    color: #173153;
+
+    font-size: 1.3rem;
+}
+
+
+.admin-onboarding-help {
+    margin: 0;
+
+    color: #697586;
+
+    line-height: 1.5;
+}
+
+
+
+/* ---------------------------------------------------------
+   ONBOARDING PROGRESS AREA
+--------------------------------------------------------- */
+
+.admin-onboarding-progress {
+    margin-bottom: 24px;
+    padding: 18px;
+
+    background: #ffffff;
+
+    border: 1px solid #d9e0e7;
+    border-radius: 10px;
+}
+
+
+.admin-onboarding-progress-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+
+    margin-bottom: 12px;
+}
+
+
+.admin-onboarding-progress-heading strong {
+    color: #173153;
+}
+
+
+#onboarding-progress-text {
+    color: #697586;
+    font-size: 0.9rem;
+}
+
+
+
+/* ---------------------------------------------------------
+   PROGRESS BAR
+--------------------------------------------------------- */
+
+.admin-onboarding-progress-bar {
+    width: 100%;
+    height: 10px;
+
+    overflow: hidden;
+
+    background: #e5eaf0;
+
+    border-radius: 999px;
+}
+
+
+.admin-onboarding-progress-fill {
+    width: 0%;
+    height: 100%;
+
+    background: #c79a4a;
+
+    border-radius: inherit;
+
+    transition: width 0.25s ease;
+}
+
+
+
+/* ---------------------------------------------------------
+   STATUS + START DATE GRID
+--------------------------------------------------------- */
+
+.admin-onboarding-grid {
+    display: grid;
+
+    grid-template-columns:
+        repeat(2, minmax(0, 1fr));
+
+    gap: 18px;
+}
+
+
+
+/* ---------------------------------------------------------
+   ONBOARDING CHECKLIST
+--------------------------------------------------------- */
+
+.admin-onboarding-checklist {
+    margin: 24px 0;
+
+    padding: 20px;
+
+    background: #ffffff;
+
+    border: 1px solid #d9e0e7;
+    border-radius: 10px;
+}
+
+
+.admin-onboarding-checklist h4 {
+    margin: 0 0 16px;
+
+    color: #173153;
+
+    font-size: 1.05rem;
+}
+
+
+
+/* Individual checklist item */
+.admin-onboarding-check {
+    display: flex;
+    align-items: flex-start;
+
+    gap: 12px;
+
+    padding: 12px 0;
+
+    color: #27364a;
+
+    cursor: pointer;
+
+    border-bottom: 1px solid #edf0f3;
+}
+
+
+
+/* Remove divider from last item */
+.admin-onboarding-check:last-child {
+    border-bottom: 0;
+}
+
+
+
+/* Checkbox */
+.admin-onboarding-check input[type="checkbox"] {
+    width: 19px;
+    height: 19px;
+
+    margin-top: 1px;
+
+    flex: 0 0 auto;
+
+    accent-color: #173153;
+
+    cursor: pointer;
+}
+
+
+
+/* Checklist text */
+.admin-onboarding-check span {
+    line-height: 1.45;
+}
+
+
+
+/* ---------------------------------------------------------
+   SECURITY REMINDER
+--------------------------------------------------------- */
+
+.admin-onboarding-security {
+    margin: 22px 0;
+
+    padding: 16px 18px;
+
+    background: #fff8e8;
+
+    border-left: 4px solid #c79a4a;
+
+    border-radius: 6px;
+}
+
+
+.admin-onboarding-security strong {
+    color: #173153;
+}
+
+
+.admin-onboarding-security p {
+    margin: 7px 0 0;
+
+    color: #5d6570;
+
+    line-height: 1.55;
+}
+
+
+
+/* ---------------------------------------------------------
+   SAVE ONBOARDING BUTTON AREA
+--------------------------------------------------------- */
+
+.admin-onboarding-actions {
+    display: flex;
+
+    justify-content: flex-end;
+
+    margin-top: 18px;
+}
+
+
+
+/* ---------------------------------------------------------
+   OPTIONAL COMPLETED APPEARANCE
+
+   dashboard.js will be able to add this class when all
+   onboarding checklist items are completed.
+--------------------------------------------------------- */
+
+.admin-onboarding-section.is-complete {
+    border-color: #8dc9a6;
+
+    background: #f5fbf7;
+}
+
+
+.admin-onboarding-section.is-complete
+.admin-onboarding-progress-fill {
+    background: #2f8f55;
+}
+
+
+
+/* =========================================================
+   MOBILE ONBOARDING LAYOUT
+========================================================= */
+
+@media (max-width: 700px) {
+
+    .admin-onboarding-section {
+        padding: 18px;
+    }
+
+
+    .admin-onboarding-grid {
+        grid-template-columns: 1fr;
+    }
+
+
+    .admin-onboarding-progress-heading {
+        align-items: flex-start;
+        flex-direction: column;
+
+        gap: 6px;
+    }
+
+
+    .admin-onboarding-actions {
+        justify-content: stretch;
+    }
+
+
+    .admin-onboarding-actions
+    .admin-primary-button {
+        width: 100%;
+    }
+
+}
