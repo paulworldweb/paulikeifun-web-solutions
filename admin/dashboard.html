@@ -8,7 +8,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-  <!-- Prevent search engines from indexing the private admin portal -->
+  <!-- Keep the private admin area out of search engines -->
   <meta name="robots" content="noindex, nofollow" />
 
   <title>PIWS Admin | Recruitment Dashboard</title>
@@ -21,7 +21,7 @@
   <!-- Main PIWS website styles -->
   <link rel="stylesheet" href="../css/style.css" />
 
-  <!-- Admin dashboard-specific styles -->
+  <!-- PIWS Admin-specific styles -->
   <link rel="stylesheet" href="admin.css" />
 
 
@@ -29,15 +29,10 @@
        SUPABASE
   ========================================= -->
 
-  <!-- Official Supabase JavaScript library -->
+  <!-- Supabase JavaScript library -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
-  <!--
-    PIWS Supabase configuration.
-
-    This contains the PUBLIC/PUBLISHABLE Supabase key.
-    Never place the Supabase secret key here.
-  -->
+  <!-- Public PIWS Supabase configuration -->
   <script src="../join-us/supabase-config.js"></script>
 
 
@@ -45,25 +40,12 @@
        ADMIN DASHBOARD JAVASCRIPT
   ========================================= -->
 
-  <!--
-    Handles:
-    - Authentication verification
-    - Loading applicants
-    - Search and filtering
-    - Applicant details
-    - CV access
-    - Status updates
-    - Private admin notes
-    - Status history
-    - Password changes
-    - Logout
-    - Inactivity timeout
-  -->
   <script src="dashboard.js" defer></script>
 </head>
 
 
 <body class="admin-dashboard-page">
+
 
   <!-- ========================================
        ADMIN HEADER
@@ -72,7 +54,7 @@
 
     <div class="admin-header-inner">
 
-      <!-- PIWS Admin logo / home link -->
+      <!-- PIWS Admin logo -->
       <a href="../" class="admin-logo-link">
 
         <img
@@ -86,20 +68,17 @@
       </a>
 
 
-      <!-- Logged-in administrator controls -->
+      <!-- Administrator account controls -->
       <div class="admin-header-actions">
 
-        <!--
-          The signed-in administrator's email
-          is inserted here by dashboard.js.
-        -->
+        <!-- Logged-in administrator email -->
         <span
           id="admin-email"
           class="admin-user-email"
         ></span>
 
 
-        <!-- Change password -->
+        <!-- Change administrator password -->
         <button
           id="change-password-button"
           type="button"
@@ -109,7 +88,7 @@
         </button>
 
 
-        <!-- Log out -->
+        <!-- Sign out -->
         <button
           id="logout-button"
           type="button"
@@ -133,7 +112,7 @@
 
 
     <!-- ========================================
-         DASHBOARD HEADING
+         PAGE HEADING
     ========================================= -->
     <section class="admin-dashboard-heading">
 
@@ -149,13 +128,13 @@
 
         <p>
           Review applicants, open CVs, update hiring status,
-          and keep private management notes.
+          schedule interviews, and keep private management notes.
         </p>
 
       </div>
 
 
-      <!-- Reload applicant information from Supabase -->
+      <!-- Reload applicant records -->
       <button
         id="refresh-button"
         type="button"
@@ -176,28 +155,24 @@
       aria-label="Recruitment summary"
     >
 
-      <!-- Total applicants -->
       <article class="admin-stat-card">
         <span>Total Applicants</span>
         <strong id="total-count">0</strong>
       </article>
 
 
-      <!-- New applications -->
       <article class="admin-stat-card">
         <span>New</span>
         <strong id="new-count">0</strong>
       </article>
 
 
-      <!-- Shortlisted applications -->
       <article class="admin-stat-card">
         <span>Shortlisted</span>
         <strong id="shortlisted-count">0</strong>
       </article>
 
 
-      <!-- Hired applicants -->
       <article class="admin-stat-card">
         <span>Hired</span>
         <strong id="hired-count">0</strong>
@@ -215,7 +190,7 @@
       <div class="admin-filter-grid">
 
 
-        <!-- Search applicants -->
+        <!-- Applicant search -->
         <div class="admin-field">
 
           <label for="applicant-search">
@@ -231,7 +206,7 @@
         </div>
 
 
-        <!-- Filter by recruitment status -->
+        <!-- Recruitment status filter -->
         <div class="admin-field">
 
           <label for="status-filter">
@@ -281,7 +256,7 @@
         </div>
 
 
-        <!-- Filter applicants by Nigerian state -->
+        <!-- Applicant state filter -->
         <div class="admin-field">
 
           <label for="state-filter">
@@ -305,16 +280,9 @@
 
 
     <!-- ========================================
-         DASHBOARD SUCCESS / ERROR MESSAGE
+         DASHBOARD MESSAGE
     ========================================= -->
 
-    <!--
-      General dashboard messages appear here.
-
-      Examples:
-      - Applications refreshed successfully
-      - Unable to load applications
-    -->
     <div
       id="dashboard-message"
       class="admin-message admin-dashboard-message"
@@ -333,7 +301,6 @@
 
         <table class="admin-table">
 
-          <!-- Applicant table headings -->
           <thead>
 
             <tr>
@@ -348,10 +315,7 @@
           </thead>
 
 
-          <!--
-            Applicant rows are created dynamically
-            by dashboard.js.
-          -->
+          <!-- Applicant rows are loaded by dashboard.js -->
           <tbody id="applicants-body">
 
             <tr>
@@ -380,11 +344,6 @@
   <!-- ========================================
        APPLICANT DETAILS DIALOG
   ========================================= -->
-
-  <!--
-    Opens when an administrator clicks
-    "View" beside an applicant.
-  -->
   <dialog
     id="applicant-dialog"
     class="admin-dialog"
@@ -407,7 +366,6 @@
             Applicant Details
           </p>
 
-          <!-- Applicant name inserted by JavaScript -->
           <h2 id="detail-name">
             Applicant
           </h2>
@@ -415,7 +373,7 @@
         </div>
 
 
-        <!-- Close applicant dialog -->
+        <!-- Close applicant details -->
         <button
           type="submit"
           class="admin-dialog-close"
@@ -433,16 +391,7 @@
       ========================================= -->
 
       <!--
-        dashboard.js inserts applicant information here.
-
-        Examples:
-        - Email
-        - Phone
-        - Location
-        - Education
-        - Experience
-        - Why PIWS
-        - Availability
+        Applicant information is inserted here by dashboard.js
       -->
       <div
         id="applicant-detail-content"
@@ -452,7 +401,7 @@
 
 
       <!-- ========================================
-           APPLICANT MANAGEMENT AREA
+           APPLICANT MANAGEMENT
       ========================================= -->
       <div class="admin-dialog-management">
 
@@ -507,16 +456,200 @@
 
 
         <!-- ========================================
-             PRIVATE ADMIN NOTES
+             INTERVIEW SCHEDULING
         ========================================= -->
 
         <!--
-          These notes are private.
+          This section will only be shown when the
+          administrator selects "Interview".
 
-          Applicants cannot see these notes.
-          Only authorized PIWS administrators
-          should have database permission to read them.
+          dashboard.js will control whether this
+          section is visible or hidden.
         -->
+        <section
+          id="interview-scheduling-section"
+          class="admin-interview-section"
+          hidden
+        >
+
+          <!-- Interview section heading -->
+          <div class="admin-interview-heading">
+
+            <p class="admin-section-label">
+              Interview Scheduling
+            </p>
+
+            <h3>
+              Schedule Candidate Interview
+            </h3>
+
+            <p class="admin-interview-help">
+              Interview times are scheduled using
+              Nigeria time (West Africa Time).
+            </p>
+
+          </div>
+
+
+
+          <!-- ========================================
+               INTERVIEW DATE AND TIME
+          ========================================= -->
+          <div class="admin-interview-grid">
+
+
+            <!-- Interview date -->
+            <div class="admin-field">
+
+              <label for="interview-date">
+                Interview date
+              </label>
+
+              <input
+                id="interview-date"
+                type="date"
+              />
+
+            </div>
+
+
+            <!-- Interview time -->
+            <div class="admin-field">
+
+              <label for="interview-time">
+                Interview time
+              </label>
+
+              <input
+                id="interview-time"
+                type="time"
+              />
+
+              <small class="admin-field-help">
+                West Africa Time (WAT)
+              </small>
+
+            </div>
+
+          </div>
+
+
+
+          <!-- ========================================
+               INTERVIEW METHOD
+          ========================================= -->
+          <div class="admin-field">
+
+            <label for="interview-method">
+              Interview method
+            </label>
+
+            <select id="interview-method">
+
+              <option value="">
+                Select interview method
+              </option>
+
+              <option value="google_meet">
+                Google Meet
+              </option>
+
+              <option value="zoom">
+                Zoom
+              </option>
+
+              <option value="whatsapp">
+                WhatsApp Call
+              </option>
+
+              <option value="phone">
+                Phone Call
+              </option>
+
+              <option value="in_person">
+                In Person
+              </option>
+
+              <option value="other">
+                Other
+              </option>
+
+            </select>
+
+          </div>
+
+
+
+          <!-- ========================================
+               MEETING LINK / LOCATION
+          ========================================= -->
+          <div class="admin-field">
+
+            <label for="interview-location-link">
+              Meeting link or location
+            </label>
+
+            <input
+              id="interview-location-link"
+              type="text"
+              maxlength="1000"
+              placeholder="Google Meet link, Zoom link, phone instructions, or physical location"
+            />
+
+          </div>
+
+
+
+          <!-- ========================================
+               INTERVIEW INSTRUCTIONS
+          ========================================= -->
+          <div class="admin-field">
+
+            <label for="interview-instructions">
+              Candidate instructions
+            </label>
+
+            <textarea
+              id="interview-instructions"
+              rows="4"
+              maxlength="3000"
+              placeholder="Example: Please join 5 minutes early and have a copy of your CV available."
+            ></textarea>
+
+          </div>
+
+
+
+          <!-- ========================================
+               TIMEZONE
+          ========================================= -->
+
+          <!--
+            PIWS is currently scheduling Nigerian
+            recruitment interviews using Africa/Lagos.
+
+            This value is not editable here because
+            Nigeria currently uses one national timezone.
+          -->
+          <div class="admin-interview-timezone">
+
+            <strong>
+              Time zone
+            </strong>
+
+            <span>
+              Africa/Lagos — West Africa Time (WAT)
+            </span>
+
+          </div>
+
+        </section>
+
+
+
+        <!-- ========================================
+             PRIVATE ADMIN NOTES
+        ========================================= -->
         <div class="admin-field">
 
           <label for="detail-notes">
@@ -537,26 +670,11 @@
         <!-- ========================================
              STATUS HISTORY / AUDIT TRAIL
         ========================================= -->
-
-        <!--
-          This section will display the permanent history
-          stored in:
-
-          public.recruitment_status_history
-
-          Example:
-
-          Reviewing → Shortlisted
-          Dec 16, 2026 at 1:06 PM
-          Changed by Paul Ikeifun
-        -->
         <section
           class="admin-status-history"
           aria-labelledby="status-history-heading"
         >
 
-
-          <!-- Status history heading -->
           <div class="admin-status-history-header">
 
             <div>
@@ -574,11 +692,7 @@
           </div>
 
 
-
-          <!--
-            dashboard.js will replace this placeholder
-            with the applicant's actual status history.
-          -->
+          <!-- Status history is loaded by dashboard.js -->
           <div
             id="status-history-list"
             class="admin-status-history-list"
@@ -596,16 +710,8 @@
 
 
         <!-- ========================================
-             APPLICANT UPDATE MESSAGE
+             SAVE RESULT MESSAGE
         ========================================= -->
-
-        <!--
-          Messages after saving an applicant appear here.
-
-          Examples:
-          - Applicant record updated successfully.
-          - Unable to update applicant.
-        -->
         <div
           id="detail-message"
           class="admin-message"
@@ -616,12 +722,12 @@
 
 
         <!-- ========================================
-             APPLICANT MANAGEMENT BUTTONS
+             APPLICANT ACTION BUTTONS
         ========================================= -->
         <div class="admin-dialog-actions">
 
 
-          <!-- Open applicant CV securely -->
+          <!-- Open applicant CV -->
           <button
             id="detail-cv-button"
             type="button"
@@ -631,7 +737,7 @@
           </button>
 
 
-          <!-- Save status and private admin notes -->
+          <!-- Save status, interview information and notes -->
           <button
             id="save-application-button"
             type="button"
@@ -661,7 +767,6 @@
     <div class="admin-dialog-shell">
 
 
-      <!-- Password dialog heading -->
       <div class="admin-dialog-header">
 
         <div>
@@ -677,7 +782,6 @@
         </div>
 
 
-        <!-- Close password dialog -->
         <button
           id="close-password-dialog"
           type="button"
@@ -691,7 +795,6 @@
 
 
 
-      <!-- Password change form -->
       <form
         id="change-password-form"
         class="admin-form"
@@ -734,7 +837,7 @@
         </div>
 
 
-        <!-- Password change status message -->
+        <!-- Password update message -->
         <div
           id="change-password-message"
           class="admin-message"
@@ -743,7 +846,6 @@
         ></div>
 
 
-        <!-- Save new password -->
         <button
           type="submit"
           class="admin-primary-button"
@@ -760,13 +862,8 @@
 
 
   <!-- ========================================
-       INACTIVITY / SESSION TIMEOUT DIALOG
+       SESSION TIMEOUT WARNING
   ========================================= -->
-
-  <!--
-    This dialog warns the administrator before
-    automatic logout caused by inactivity.
-  -->
   <dialog
     id="idle-warning-dialog"
     class="admin-dialog admin-small-dialog"
@@ -796,11 +893,10 @@
 
 
 
-      <!-- Timeout actions -->
       <div class="admin-dialog-actions">
 
 
-        <!-- Immediately log out -->
+        <!-- Log out immediately -->
         <button
           id="idle-logout-now"
           type="button"
@@ -810,7 +906,7 @@
         </button>
 
 
-        <!-- Reset inactivity timer -->
+        <!-- Continue administrator session -->
         <button
           id="idle-stay-signed-in"
           type="button"
@@ -824,6 +920,7 @@
     </div>
 
   </dialog>
+
 
 </body>
 
