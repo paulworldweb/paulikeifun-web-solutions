@@ -4,42 +4,22 @@
   /* =========================================================
      PIWS EMPLOYEE MANAGEMENT
 
-     This page handles employees AFTER:
-
-     Recruitment
-        ↓
-     Hired
-        ↓
-     Onboarding
-        ↓
-     Onboarding Completed
-        ↓
-     Active Employee
-
-     Features:
-     - Verify PIWS administrator
-     - Load employees from Supabase
+     Handles:
+     - Admin authentication
+     - Admin authorization
+     - Employee loading
      - Employee statistics
-     - Search employees
-     - Filter by status
-     - Filter by job title
-     - View employee information
-     - Update employment status
-     - Update work email
-     - Update job title
-     - Update start date
-     - Update supervisor
-     - Update private employee notes
-     - Secure logout
-     - Automatic inactivity logout
+     - Search and filters
+     - Employee details
+     - Employee record updates
+     - Employment Status History
+     - Global manual logout
+     - Local inactivity logout
   ========================================================= */
 
 
   /* =========================================================
      SESSION SECURITY
-
-     Automatically log the administrator out after
-     30 minutes of inactivity.
   ========================================================= */
 
   const IDLE_LIMIT_MS =
@@ -51,16 +31,10 @@
   ========================================================= */
 
   const adminEmail =
-    document.getElementById(
-      "admin-email"
-    );
-
+    document.getElementById("admin-email");
 
   const logoutButton =
-    document.getElementById(
-      "logout-button"
-    );
-
+    document.getElementById("logout-button");
 
   const refreshEmployeesButton =
     document.getElementById(
@@ -69,7 +43,7 @@
 
 
   /* =========================================================
-     STATISTIC ELEMENTS
+     STATISTICS
   ========================================================= */
 
   const employeeTotalCount =
@@ -77,18 +51,15 @@
       "employee-total-count"
     );
 
-
   const employeeActiveCount =
     document.getElementById(
       "employee-active-count"
     );
 
-
   const employeeLeaveCount =
     document.getElementById(
       "employee-leave-count"
     );
-
 
   const employeeInactiveCount =
     document.getElementById(
@@ -97,7 +68,7 @@
 
 
   /* =========================================================
-     SEARCH / FILTER ELEMENTS
+     SEARCH / FILTERS
   ========================================================= */
 
   const employeeSearch =
@@ -105,12 +76,10 @@
       "employee-search"
     );
 
-
   const employeeStatusFilter =
     document.getElementById(
       "employee-status-filter"
     );
-
 
   const employeeRoleFilter =
     document.getElementById(
@@ -127,7 +96,6 @@
       "employees-body"
     );
 
-
   const employeeDashboardMessage =
     document.getElementById(
       "employee-dashboard-message"
@@ -135,7 +103,7 @@
 
 
   /* =========================================================
-     EMPLOYEE DETAILS DIALOG
+     EMPLOYEE DETAILS
   ========================================================= */
 
   const employeeDialog =
@@ -143,70 +111,69 @@
       "employee-dialog"
     );
 
-
   const closeEmployeeDialog =
     document.getElementById(
       "close-employee-dialog"
     );
-
 
   const employeeDetailName =
     document.getElementById(
       "employee-detail-name"
     );
 
-
   const employeeDetailContent =
     document.getElementById(
       "employee-detail-content"
     );
-
 
   const employeeStatus =
     document.getElementById(
       "employee-status"
     );
 
-
   const employeeWorkEmail =
     document.getElementById(
       "employee-work-email"
     );
-
 
   const employeeJobTitle =
     document.getElementById(
       "employee-job-title"
     );
 
-
   const employeeStartDate =
     document.getElementById(
       "employee-start-date"
     );
-
 
   const employeeSupervisor =
     document.getElementById(
       "employee-supervisor"
     );
 
-
   const employeeNotes =
     document.getElementById(
       "employee-notes"
     );
-
 
   const employeeDetailMessage =
     document.getElementById(
       "employee-detail-message"
     );
 
-
   const saveEmployeeButton =
     document.getElementById(
       "save-employee-button"
+    );
+
+
+  /* =========================================================
+     EMPLOYMENT STATUS HISTORY
+  ========================================================= */
+
+  const employeeStatusHistoryList =
+    document.getElementById(
+      "employee-status-history-list"
     );
 
 
@@ -218,38 +185,33 @@
 
   let currentUser = null;
 
+  let currentAdminDisplayName =
+    "PIWS Administrator";
+
   let employees = [];
 
   let selectedEmployee = null;
 
   let idleTimer = null;
 
-  let lastActivityReset =
-    0;
+  let lastActivityReset = 0;
 
 
   /* =========================================================
-     SUPABASE CONFIGURATION CHECK
+     SUPABASE CONFIGURATION
   ========================================================= */
 
   function configured() {
-
     return Boolean(
-
       window.PIWS_SUPABASE_URL &&
-
       window.PIWS_SUPABASE_PUBLISHABLE_KEY &&
-
       !window.PIWS_SUPABASE_URL.includes(
         "YOUR_"
       ) &&
-
       !window.PIWS_SUPABASE_PUBLISHABLE_KEY.includes(
         "YOUR_"
       )
-
     );
-
   }
 
 
@@ -262,156 +224,120 @@
     text,
     type = "info"
   ) {
-
     if (!element) {
       return;
     }
 
-
     element.textContent =
       text;
 
-
     element.className =
       `admin-message show ${type}`;
-
   }
 
 
   function clearMessage(
     element
   ) {
-
     if (!element) {
       return;
     }
 
-
-    element.textContent =
-      "";
-
+    element.textContent = "";
 
     element.className =
       "admin-message";
-
   }
 
 
   /* =========================================================
      HTML SECURITY
-
-     Employee names, emails and notes are database values.
-
-     Escape them before placing them inside HTML.
   ========================================================= */
 
   function esc(
     value
   ) {
-
     return String(
       value ?? ""
     )
-
       .replaceAll(
         "&",
         "&amp;"
       )
-
       .replaceAll(
         "<",
         "&lt;"
       )
-
       .replaceAll(
         ">",
         "&gt;"
       )
-
       .replaceAll(
         '"',
         "&quot;"
       )
-
       .replaceAll(
         "'",
         "&#039;"
       );
-
   }
 
 
   /* =========================================================
-     BASIC TEXT HELPERS
+     TEXT HELPERS
   ========================================================= */
 
   function textOrDash(
     value
   ) {
-
     if (
       value === null ||
       value === undefined ||
       String(value).trim() === ""
     ) {
-
       return "—";
-
     }
 
-
     return String(value);
-
   }
 
 
   function formatStatus(
     value
   ) {
-
     if (!value) {
-
       return "Unknown";
-
     }
 
-
     return String(value)
-
       .replaceAll(
         "_",
         " "
       )
-
       .replace(
         /\b\w/g,
         (letter) =>
           letter.toUpperCase()
       );
-
   }
 
 
   /* =========================================================
-     DATE FORMATTER
+     DATE HELPERS
   ========================================================= */
 
   function formatDate(
     value
   ) {
-
     if (!value) {
-
       return "—";
-
     }
 
-
     /*
-      Start dates come from PostgreSQL DATE fields.
+      PostgreSQL DATE values do not contain a time.
 
-      Add a neutral time so browser timezone differences
-      do not accidentally display the previous day.
+      Noon is added to prevent timezone conversion
+      from accidentally displaying the previous day.
     */
     const date =
       new Date(
@@ -424,9 +350,7 @@
         date.getTime()
       )
     ) {
-
       return value;
-
     }
 
 
@@ -442,33 +366,67 @@
         day:
           "numeric"
       }
-    ).format(
-      date
-    );
+    ).format(date);
+  }
 
+
+  function formatDateTime(
+    value
+  ) {
+    if (!value) {
+      return "Unknown date";
+    }
+
+
+    const date =
+      new Date(value);
+
+
+    if (
+      Number.isNaN(
+        date.getTime()
+      )
+    ) {
+      return "Unknown date";
+    }
+
+
+    return new Intl.DateTimeFormat(
+      "en-US",
+      {
+        year:
+          "numeric",
+
+        month:
+          "short",
+
+        day:
+          "numeric",
+
+        hour:
+          "numeric",
+
+        minute:
+          "2-digit",
+
+        timeZoneName:
+          "short"
+      }
+    ).format(date);
   }
 
 
   /* =========================================================
-     INITIALIZE EMPLOYEE MANAGEMENT PAGE
+     INITIALIZE EMPLOYEE MANAGEMENT
   ========================================================= */
 
   async function initialize() {
 
-    /*
-      If Supabase configuration is missing,
-      return to the admin login page.
-    */
     if (
       !configured()
     ) {
-
-      location.replace(
-        "./"
-      );
-
+      location.replace("./");
       return;
-
     }
 
 
@@ -478,68 +436,61 @@
 
     client =
       window.supabase.createClient(
-
         window.PIWS_SUPABASE_URL,
-
         window.PIWS_SUPABASE_PUBLISHABLE_KEY,
-
         {
           auth: {
-
             persistSession:
               true,
 
             autoRefreshToken:
               true
-
           }
         }
-
       );
 
 
     /* -----------------------------------------------------
-       VERIFY LOGGED-IN USER
+       VERIFY SESSION WITH SUPABASE
+
+       This forces the browser to verify its refresh token.
+
+       If another browser performed a GLOBAL logout,
+       this browser's revoked session will fail here.
     ----------------------------------------------------- */
 
-    /* =========================================================
-        VERIFY THE SESSION WITH SUPABASE
+    const {
+      data:
+        refreshedSessionData,
 
-        If another browser performed a GLOBAL logout,
-        its refresh token has been revoked.
-
-        Refreshing this page will therefore force
-        Supabase to verify whether this browser is
-        still allowed to remain signed in.
-        ========================================================= */
-
-        const {
-            data: refreshedSessionData,
-            error: refreshError
-            } =
-            await client.auth.refreshSession();
+      error:
+        refreshError
+    } =
+      await client.auth.refreshSession();
 
 
-            const session =
-            refreshedSessionData?.session;
+    const session =
+      refreshedSessionData?.session;
 
 
-            if (
-            refreshError ||
-            !session?.user
-            ) {
+    if (
+      refreshError ||
+      !session?.user
+    ) {
 
-            // Clear any old local session information
-            // remaining in this browser.
-            await client.auth.signOut({
-                scope: "local"
-            });
+      /*
+        Clear any stale local session information.
+      */
+      await client.auth.signOut({
+        scope:
+          "local"
+      });
 
 
-            location.replace("./");
+      location.replace("./");
 
-            return;
-        }
+      return;
+    }
 
 
     currentUser =
@@ -547,35 +498,31 @@
 
 
     adminEmail.textContent =
-      currentUser.email ||
-      "";
+      currentUser.email || "";
 
 
     /* -----------------------------------------------------
-       VERIFY THIS USER IS ACTUALLY A PIWS ADMIN
-
-       Being logged into Supabase alone is NOT enough.
+       VERIFY PIWS ADMIN AUTHORIZATION
     ----------------------------------------------------- */
 
     const {
-      data: adminRecord,
-      error: adminError
+      data:
+        adminRecord,
+
+      error:
+        adminError
     } =
       await client
-
         .from(
           "piws_admins"
         )
-
         .select(
-          "user_id"
+          "user_id, display_name"
         )
-
         .eq(
           "user_id",
           currentUser.id
         )
-
         .maybeSingle();
 
 
@@ -594,27 +541,26 @@
         "./?reason=unauthorized"
       );
 
-
       return;
-
     }
 
 
-    /* -----------------------------------------------------
-       START THE PAGE
-    ----------------------------------------------------- */
+    currentAdminDisplayName =
+      adminRecord.display_name ||
+      currentUser.email ||
+      "PIWS Administrator";
+
 
     wireEvents();
 
     startIdleProtection();
 
     await loadEmployees();
-
   }
 
 
   /* =========================================================
-     LOAD EMPLOYEES FROM SUPABASE
+     LOAD EMPLOYEES
   ========================================================= */
 
   async function loadEmployees() {
@@ -633,20 +579,16 @@
 
 
     employeesBody.innerHTML = `
-
       <tr>
 
         <td
           colspan="6"
           class="admin-empty-cell"
         >
-
           Loading employees…
-
         </td>
 
       </tr>
-
     `;
 
 
@@ -657,15 +599,10 @@
         error
       } =
         await client
-
           .from(
             "piws_employees"
           )
-
-          .select(
-            "*"
-          )
-
+          .select("*")
           .order(
             "created_at",
             {
@@ -676,9 +613,7 @@
 
 
       if (error) {
-
         throw error;
-
       }
 
 
@@ -702,31 +637,23 @@
 
 
       employeesBody.innerHTML = `
-
         <tr>
 
           <td
             colspan="6"
             class="admin-empty-cell"
           >
-
             Employees could not be loaded.
-
           </td>
 
         </tr>
-
       `;
 
 
       showMessage(
-
         employeeDashboardMessage,
-
-        "Employees could not be loaded. Confirm that your account is authorized and the piws_employees RLS policies are active.",
-
+        "Employees could not be loaded.",
         "error"
-
       );
 
 
@@ -738,9 +665,7 @@
 
       refreshEmployeesButton.textContent =
         "Refresh Employees";
-
     }
-
   }
 
 
@@ -750,12 +675,10 @@
 
   function updateEmployeeStats() {
 
-    /* Total employee records */
     employeeTotalCount.textContent =
       employees.length;
 
 
-    /* Active employees */
     employeeActiveCount.textContent =
       employees.filter(
         (employee) =>
@@ -764,7 +687,6 @@
       ).length;
 
 
-    /* Employees currently on leave */
     employeeLeaveCount.textContent =
       employees.filter(
         (employee) =>
@@ -774,12 +696,7 @@
 
 
     /*
-      Inactive card combines:
-
-      - inactive
-      - terminated
-
-      because both are no longer active workers.
+      Inactive card includes both inactive and terminated.
     */
     employeeInactiveCount.textContent =
       employees.filter(
@@ -790,7 +707,6 @@
           employee.employment_status ===
             "terminated"
       ).length;
-
   }
 
 
@@ -804,65 +720,40 @@
       employeeRoleFilter.value;
 
 
-    /*
-      Get unique job titles.
-    */
     const roles = [
-
       ...new Set(
-
         employees
-
           .map(
             (employee) =>
               employee.job_title
           )
-
-          .filter(
-            Boolean
-          )
-
+          .filter(Boolean)
       )
-
     ].sort(
       (a, b) =>
-        a.localeCompare(
-          b
-        )
+        a.localeCompare(b)
     );
 
 
     employeeRoleFilter.innerHTML =
-
       '<option value="">All positions</option>' +
 
       roles
-
         .map(
           (role) =>
-
             `<option value="${esc(role)}">${esc(role)}</option>`
-
         )
-
         .join("");
 
 
-    /*
-      Preserve the user's current selection
-      when refreshing employees.
-    */
     if (
       roles.includes(
         currentValue
       )
     ) {
-
       employeeRoleFilter.value =
         currentValue;
-
     }
-
   }
 
 
@@ -874,11 +765,8 @@
 
     const searchText =
       employeeSearch
-
         .value
-
         .trim()
-
         .toLowerCase();
 
 
@@ -893,76 +781,45 @@
     return employees.filter(
       (employee) => {
 
-
         const searchableText = [
-
           employee.full_name,
-
           employee.personal_email,
-
           employee.work_email,
-
           employee.phone_whatsapp,
-
           employee.job_title,
-
           employee.supervisor_name
-
         ]
-
-          .filter(
-            Boolean
-          )
-
-          .join(
-            " "
-          )
-
+          .filter(Boolean)
+          .join(" ")
           .toLowerCase();
 
 
-
         const matchesSearch =
-
           !searchText ||
-
           searchableText.includes(
             searchText
           );
 
 
-
         const matchesStatus =
-
           !selectedStatus ||
-
           employee.employment_status ===
             selectedStatus;
 
 
-
         const matchesRole =
-
           !selectedRole ||
-
           employee.job_title ===
             selectedRole;
 
 
-
         return (
-
           matchesSearch &&
-
           matchesStatus &&
-
           matchesRole
-
         );
-
       }
     );
-
   }
 
 
@@ -981,141 +838,84 @@
     ) {
 
       employeesBody.innerHTML = `
-
         <tr>
 
           <td
             colspan="6"
             class="admin-empty-cell"
           >
-
             No employees match the current filters.
-
           </td>
 
         </tr>
-
       `;
 
-
       return;
-
     }
 
 
     employeesBody.innerHTML =
-
       rows
-
         .map(
           (employee) => `
-
             <tr>
-
-
-              <!-- =========================================
-                   EMPLOYEE
-              ========================================== -->
 
               <td>
 
                 <span class="admin-applicant-name">
-
                   ${esc(
                     employee.full_name
                   )}
-
                 </span>
 
-
                 <span class="admin-applicant-email">
-
                   ${esc(
                     employee.work_email ||
                     employee.personal_email ||
                     "No email"
                   )}
-
                 </span>
 
               </td>
 
 
-
-              <!-- =========================================
-                   POSITION
-              ========================================== -->
-
               <td>
-
                 ${esc(
                   employee.job_title
                 )}
-
               </td>
 
 
-
-              <!-- =========================================
-                   START DATE
-              ========================================== -->
-
               <td>
-
                 ${esc(
                   formatDate(
                     employee.start_date
                   )
                 )}
-
               </td>
 
 
-
-              <!-- =========================================
-                   SUPERVISOR
-              ========================================== -->
-
               <td>
-
                 ${esc(
                   textOrDash(
                     employee.supervisor_name
                   )
                 )}
-
               </td>
 
 
-
-              <!-- =========================================
-                   STATUS
-              ========================================== -->
-
               <td>
 
-                <span
-                  class="admin-status-badge"
-                  data-status="${esc(
-                    employee.employment_status
-                  )}"
-                >
-
+                <span class="admin-status-badge">
                   ${esc(
                     formatStatus(
                       employee.employment_status
                     )
                   )}
-
                 </span>
 
               </td>
 
-
-
-              <!-- =========================================
-                   DETAILS
-              ========================================== -->
 
               <td>
 
@@ -1127,26 +927,20 @@
                     employee.id
                   )}"
                 >
-
                   View
-
                 </button>
 
               </td>
 
-
             </tr>
-
           `
         )
-
         .join("");
-
   }
 
 
   /* =========================================================
-     EMPLOYEE DETAIL ITEM
+     DETAIL ITEM
   ========================================================= */
 
   function detailItem(
@@ -1156,32 +950,22 @@
   ) {
 
     return `
-
       <div
         class="admin-detail-item ${wide ? "wide" : ""}"
       >
 
         <strong>
-
           ${esc(label)}
-
         </strong>
 
-
         <span>
-
           ${esc(
-            textOrDash(
-              value
-            )
+            textOrDash(value)
           )}
-
         </span>
 
       </div>
-
     `;
-
   }
 
 
@@ -1189,7 +973,7 @@
      OPEN EMPLOYEE DETAILS
   ========================================================= */
 
-  function openEmployeeDetails(
+  async function openEmployeeDetails(
     employeeId
   ) {
 
@@ -1204,9 +988,7 @@
     if (
       !selectedEmployee
     ) {
-
       return;
-
     }
 
 
@@ -1215,17 +997,82 @@
     );
 
 
-    /* -----------------------------------------------------
-       EMPLOYEE NAME
-    ----------------------------------------------------- */
-
     employeeDetailName.textContent =
       selectedEmployee.full_name;
 
 
-    /* -----------------------------------------------------
-       SUMMARY INFORMATION
-    ----------------------------------------------------- */
+    refreshEmployeeSummary();
+
+
+    employeeStatus.value =
+      selectedEmployee.employment_status ||
+      "active";
+
+
+    employeeWorkEmail.value =
+      selectedEmployee.work_email ||
+      "";
+
+
+    employeeJobTitle.value =
+      selectedEmployee.job_title ||
+      "";
+
+
+    employeeStartDate.value =
+      selectedEmployee.start_date ||
+      "";
+
+
+    employeeSupervisor.value =
+      selectedEmployee.supervisor_name ||
+      "";
+
+
+    employeeNotes.value =
+      selectedEmployee.employee_notes ||
+      "";
+
+
+    /*
+      Show loading message before opening.
+    */
+    if (
+      employeeStatusHistoryList
+    ) {
+
+      employeeStatusHistoryList.innerHTML = `
+        <p class="admin-status-history-empty">
+          Loading employment status history…
+        </p>
+      `;
+    }
+
+
+    employeeDialog.showModal();
+
+
+    /*
+      Load status history after dialog opens.
+    */
+    await loadEmployeeStatusHistory(
+      selectedEmployee.id
+    );
+  }
+
+
+  /* =========================================================
+     REFRESH EMPLOYEE SUMMARY
+  ========================================================= */
+
+  function refreshEmployeeSummary() {
+
+    if (
+      !selectedEmployee
+    ) {
+      return;
+    }
+
 
     employeeDetailContent.innerHTML = [
 
@@ -1271,53 +1118,194 @@
       detailItem(
         "Onboarding Completed",
         selectedEmployee.onboarding_completed_at
-          ? "Yes"
+          ? formatDateTime(
+              selectedEmployee.onboarding_completed_at
+            )
           : "—"
       )
 
     ].join("");
+  }
 
 
-    /* -----------------------------------------------------
-       FORM VALUES
-    ----------------------------------------------------- */
+  /* =========================================================
+     LOAD EMPLOYEE STATUS HISTORY
+  ========================================================= */
 
-    employeeStatus.value =
-      selectedEmployee.employment_status ||
-      "active";
+  async function loadEmployeeStatusHistory(
+    employeeId
+  ) {
 
-
-    employeeWorkEmail.value =
-      selectedEmployee.work_email ||
-      "";
-
-
-    employeeJobTitle.value =
-      selectedEmployee.job_title ||
-      "";
+    if (
+      !employeeStatusHistoryList ||
+      !employeeId
+    ) {
+      return;
+    }
 
 
-    employeeStartDate.value =
-      selectedEmployee.start_date ||
-      "";
+    employeeStatusHistoryList.innerHTML = `
+      <p class="admin-status-history-empty">
+        Loading employment status history…
+      </p>
+    `;
 
 
-    employeeSupervisor.value =
-      selectedEmployee.supervisor_name ||
-      "";
+    try {
+
+      const {
+        data,
+        error
+      } =
+        await client
+          .from(
+            "employee_status_history"
+          )
+          .select(`
+            id,
+            employee_id,
+            old_status,
+            new_status,
+            changed_by,
+            changed_at
+          `)
+          .eq(
+            "employee_id",
+            employeeId
+          )
+          .order(
+            "changed_at",
+            {
+              ascending:
+                false
+            }
+          );
 
 
-    employeeNotes.value =
-      selectedEmployee.employee_notes ||
-      "";
+      if (error) {
+        throw error;
+      }
 
 
-    /* -----------------------------------------------------
-       OPEN DIALOG
-    ----------------------------------------------------- */
+      const history =
+        data || [];
 
-    employeeDialog.showModal();
 
+      if (
+        !history.length
+      ) {
+
+        employeeStatusHistoryList.innerHTML = `
+          <p class="admin-status-history-empty">
+            No employment status history has been recorded yet.
+          </p>
+        `;
+
+        return;
+      }
+
+
+      employeeStatusHistoryList.innerHTML =
+        history
+          .map(
+            (entry) => {
+
+              let statusChange;
+
+
+              /*
+                old_status = null means this is the
+                employee's starting status.
+              */
+              if (
+                entry.old_status
+              ) {
+
+                statusChange =
+                  `${formatStatus(entry.old_status)} → ${formatStatus(entry.new_status)}`;
+
+              } else {
+
+                statusChange =
+                  `Employee created → ${formatStatus(entry.new_status)}`;
+
+              }
+
+
+              /*
+                Determine who changed the status.
+              */
+              let changedBy =
+                "System";
+
+
+              if (
+                entry.changed_by
+              ) {
+
+                if (
+                  currentUser &&
+                  entry.changed_by ===
+                    currentUser.id
+                ) {
+
+                  changedBy =
+                    currentAdminDisplayName;
+
+                } else {
+
+                  changedBy =
+                    "PIWS Administrator";
+
+                }
+              }
+
+
+              return `
+                <article
+                  class="admin-status-history-item"
+                >
+
+                  <p
+                    class="admin-status-history-change"
+                  >
+                    ${esc(statusChange)}
+                  </p>
+
+
+                  <p
+                    class="admin-status-history-meta"
+                  >
+                    ${esc(
+                      formatDateTime(
+                        entry.changed_at
+                      )
+                    )}
+                    • Changed by
+                    ${esc(changedBy)}
+                  </p>
+
+                </article>
+              `;
+            }
+          )
+          .join("");
+
+
+    } catch (error) {
+
+      console.error(
+        "Unable to load employee status history:",
+        error
+      );
+
+
+      employeeStatusHistoryList.innerHTML = `
+        <p class="admin-status-history-empty">
+          Employment status history could not be loaded.
+        </p>
+      `;
+    }
   }
 
 
@@ -1330,9 +1318,7 @@
     if (
       !selectedEmployee
     ) {
-
       return;
-
     }
 
 
@@ -1340,10 +1326,6 @@
       employeeDetailMessage
     );
 
-
-    /* -----------------------------------------------------
-       BASIC VALIDATION
-    ----------------------------------------------------- */
 
     const jobTitle =
       employeeJobTitle
@@ -1356,24 +1338,14 @@
     ) {
 
       showMessage(
-
         employeeDetailMessage,
-
         "Job title is required.",
-
         "error"
-
       );
 
-
       return;
-
     }
 
-
-    /* -----------------------------------------------------
-       VALIDATE OPTIONAL WORK EMAIL
-    ----------------------------------------------------- */
 
     const workEmail =
       employeeWorkEmail
@@ -1387,18 +1359,12 @@
     ) {
 
       showMessage(
-
         employeeDetailMessage,
-
         "Enter a valid PIWS work email address.",
-
         "error"
-
       );
 
-
       return;
-
     }
 
 
@@ -1448,47 +1414,31 @@
         error
       } =
         await client
-
           .from(
             "piws_employees"
           )
-
           .update(
             updateData
           )
-
           .eq(
             "id",
             selectedEmployee.id
           )
-
-          .select(
-            "*"
-          )
-
+          .select("*")
           .single();
 
 
       if (
         error
       ) {
-
         throw error;
-
       }
 
 
-      /*
-        Replace the selected employee with
-        the fresh database version.
-      */
       selectedEmployee =
         data;
 
 
-      /*
-        Update employee inside the local employee array.
-      */
       const employeeIndex =
         employees.findIndex(
           (employee) =>
@@ -1505,7 +1455,6 @@
           employeeIndex
         ] =
           selectedEmployee;
-
       }
 
 
@@ -1515,69 +1464,25 @@
 
       renderEmployees();
 
+      refreshEmployeeSummary();
+
 
       /*
-        Refresh the visible employee summary.
+        Reload audit history.
+
+        If employment status changed,
+        the database trigger has already created
+        the new history row.
       */
-      employeeDetailContent.innerHTML = [
-
-        detailItem(
-          "Personal Email",
-          selectedEmployee.personal_email
-        ),
-
-        detailItem(
-          "Phone / WhatsApp",
-          selectedEmployee.phone_whatsapp
-        ),
-
-        detailItem(
-          "Current Position",
-          selectedEmployee.job_title
-        ),
-
-        detailItem(
-          "Employment Status",
-          formatStatus(
-            selectedEmployee.employment_status
-          )
-        ),
-
-        detailItem(
-          "Start Date",
-          formatDate(
-            selectedEmployee.start_date
-          )
-        ),
-
-        detailItem(
-          "Supervisor",
-          selectedEmployee.supervisor_name
-        ),
-
-        detailItem(
-          "PIWS Work Email",
-          selectedEmployee.work_email
-        ),
-
-        detailItem(
-          "Onboarding Completed",
-          selectedEmployee.onboarding_completed_at
-            ? "Yes"
-            : "—"
-        )
-
-      ].join("");
+      await loadEmployeeStatusHistory(
+        selectedEmployee.id
+      );
 
 
       showMessage(
-
         employeeDetailMessage,
-
         "Employee record updated successfully.",
-
         "success"
-
       );
 
 
@@ -1590,13 +1495,9 @@
 
 
       showMessage(
-
         employeeDetailMessage,
-
         "The employee record could not be updated.",
-
         "error"
-
       );
 
 
@@ -1608,33 +1509,68 @@
 
       saveEmployeeButton.textContent =
         "Save Employee";
-
     }
-
   }
 
 
   /* =========================================================
-     LOGOUT
+     MANUAL LOGOUT
+
+     Clicking the Log Out button intentionally
+     revokes sessions across browsers/devices.
   ========================================================= */
 
-    async function logout() {
-        stopIdleProtection();
+  async function manualLogout() {
 
-        try {
-            // Global logout:
-            // revoke this PIWS admin session across browsers/devices.
-            await client.auth.signOut({
-            scope: "global"
-            });
-        } finally {
-            location.replace("./");
-        }
+    stopIdleProtection();
+
+
+    try {
+
+      await client.auth.signOut({
+        scope:
+          "global"
+      });
+
+
+    } finally {
+
+      location.replace("./");
     }
+  }
 
 
   /* =========================================================
-     AUTOMATIC INACTIVITY LOGOUT
+     INACTIVITY LOGOUT
+
+     An inactive browser should log out only itself.
+
+     It should NOT log out an administrator who is actively
+     working in another browser.
+  ========================================================= */
+
+  async function idleLogout() {
+
+    stopIdleProtection();
+
+
+    try {
+
+      await client.auth.signOut({
+        scope:
+          "local"
+      });
+
+
+    } finally {
+
+      location.replace("./");
+    }
+  }
+
+
+  /* =========================================================
+     INACTIVITY PROTECTION
   ========================================================= */
 
   function startIdleProtection() {
@@ -1651,21 +1587,15 @@
       (eventName) => {
 
         window.addEventListener(
-
           eventName,
-
           handleActivity,
-
           {
             passive:
               true
           }
-
         );
-
       }
     );
-
   }
 
 
@@ -1675,18 +1605,12 @@
       Date.now();
 
 
-    /*
-      Avoid resetting timers many times per second
-      while scrolling or moving around the page.
-    */
     if (
       now -
       lastActivityReset <
       5000
     ) {
-
       return;
-
     }
 
 
@@ -1695,7 +1619,6 @@
 
 
     resetIdleTimer();
-
   }
 
 
@@ -1708,16 +1631,14 @@
       clearTimeout(
         idleTimer
       );
-
     }
 
 
     idleTimer =
       setTimeout(
-        logout,
+        idleLogout,
         IDLE_LIMIT_MS
       );
-
   }
 
 
@@ -1734,9 +1655,7 @@
 
       idleTimer =
         null;
-
     }
-
   }
 
 
@@ -1746,67 +1665,40 @@
 
   function wireEvents() {
 
-
-    /* -----------------------------------------------------
-       REFRESH EMPLOYEES
-    ----------------------------------------------------- */
-
+    /* Refresh employees */
     refreshEmployeesButton.addEventListener(
-
       "click",
-
       loadEmployees
-
     );
 
 
-    /* -----------------------------------------------------
-       SEARCH
-    ----------------------------------------------------- */
-
+    /* Employee search */
     employeeSearch.addEventListener(
-
       "input",
-
       renderEmployees
-
     );
 
 
-    /* -----------------------------------------------------
-       STATUS FILTER
-    ----------------------------------------------------- */
-
+    /* Status filter */
     employeeStatusFilter.addEventListener(
-
       "change",
-
       renderEmployees
-
     );
 
 
-    /* -----------------------------------------------------
-       POSITION FILTER
-    ----------------------------------------------------- */
-
+    /* Position filter */
     employeeRoleFilter.addEventListener(
-
       "change",
-
       renderEmployees
-
     );
 
 
     /* -----------------------------------------------------
-       EMPLOYEE TABLE
+       EMPLOYEE TABLE VIEW BUTTON
     ----------------------------------------------------- */
 
     employeesBody.addEventListener(
-
       "click",
-
       (event) => {
 
         const button =
@@ -1818,73 +1710,45 @@
         if (
           !button
         ) {
-
           return;
-
         }
 
 
         openEmployeeDetails(
           button.dataset.id
         );
-
       }
-
     );
 
 
-    /* -----------------------------------------------------
-       CLOSE EMPLOYEE DIALOG
-    ----------------------------------------------------- */
-
+    /* Close employee dialog */
     closeEmployeeDialog.addEventListener(
-
       "click",
-
       () => {
-
         employeeDialog.close();
-
       }
-
     );
 
 
-    /* -----------------------------------------------------
-       SAVE EMPLOYEE
-    ----------------------------------------------------- */
-
+    /* Save employee */
     saveEmployeeButton.addEventListener(
-
       "click",
-
       saveEmployee
-
     );
 
 
-    /* -----------------------------------------------------
-       LOGOUT
-    ----------------------------------------------------- */
-
+    /* Manual global logout */
     logoutButton.addEventListener(
-
       "click",
-
-      logout
-
+      manualLogout
     );
 
 
     /* -----------------------------------------------------
        WATCH SUPABASE AUTHENTICATION
-
-       If the session disappears, immediately return
-       to the login page.
     ----------------------------------------------------- */
 
     client.auth.onAuthStateChange(
-
       (
         event,
         session
@@ -1895,16 +1759,10 @@
           !session
         ) {
 
-          location.replace(
-            "./"
-          );
-
+          location.replace("./");
         }
-
       }
-
     );
-
   }
 
 

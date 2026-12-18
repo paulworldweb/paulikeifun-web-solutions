@@ -657,6 +657,62 @@
 
         </div>
 
+        <!-- =====================================================
+            EMPLOYEE STATUS HISTORY
+            
+            Shows the employment-status audit trail.
+            
+            Examples:
+            
+            Employee created → Active
+            
+            Active → On Leave
+            
+            On Leave → Active
+            
+            Active → Terminated
+        ====================================================== -->
+
+        <section
+        class="admin-status-history"
+        aria-labelledby="employee-status-history-heading"
+        >
+
+        <div class="admin-status-history-header">
+
+            <div>
+
+            <p class="admin-section-label">
+                Audit Trail
+            </p>
+
+            <h3 id="employee-status-history-heading">
+                Employment Status History
+            </h3>
+
+            </div>
+
+        </div>
+
+
+        <!--
+            employees.js will load the history records
+            from public.employee_status_history.
+        -->
+        <div
+            id="employee-status-history-list"
+            class="admin-status-history-list"
+            aria-live="polite"
+        >
+
+            <p class="admin-status-history-empty">
+            Employment status history will appear here.
+            </p>
+
+        </div>
+
+        </section>
+
 
 
         <!-- =================================================
