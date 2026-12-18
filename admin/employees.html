@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+  <!-- =====================================================
+       BASIC PAGE SETTINGS
+  ====================================================== -->
+
+  <meta charset="UTF-8">
+
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0"
+  >
+
+  <!--
+    This is a private PIWS administration page.
+    Search engines should not index it.
+  -->
+  <meta
+    name="robots"
+    content="noindex, nofollow"
+  >
+
+
+  <title>
+    PIWS Admin | Employee Management
+  </title>
+
+
+
+  <!-- =====================================================
+       PIWS STYLES
+  ====================================================== -->
+
+  <link
+    rel="stylesheet"
+    href="../css/style.css"
+  >
+
+  <link
+    rel="stylesheet"
+    href="admin.css"
+  >
+
+
+
+  <!-- =====================================================
+       SUPABASE
+  ====================================================== -->
+
+  <script
+    src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"
+  ></script>
+
+
+  <!-- Existing PIWS Supabase configuration -->
+  <script
+    src="../join-us/supabase-config.js"
+  ></script>
+
+
+
+  <!-- =====================================================
+       EMPLOYEE MANAGEMENT JAVASCRIPT
+
+       We will create this file in the next step.
+  ====================================================== -->
+
+  <script
+    src="employees.js"
+    defer
+  ></script>
+
+</head>
+
+
+
+<body class="admin-dashboard-page">
+
+
+  <!-- =====================================================
+       ADMIN HEADER
+  ====================================================== -->
+
+  <header class="admin-header">
+
+    <div class="admin-header-inner">
+
+
+      <!-- PIWS branding -->
+      <a
+        href="../"
+        class="admin-logo-link"
+      >
+
+        <img
+          src="../images/logo.png"
+          alt="PIWS logo"
+          class="admin-logo"
+        >
+
+        <span>
+          PIWS Admin
+        </span>
+
+      </a>
+
+
+
+      <!-- Navigation / account controls -->
+      <div class="admin-header-actions">
+
+
+        <!-- Logged-in administrator -->
+        <span
+          id="admin-email"
+          class="admin-user-email"
+        ></span>
+
+
+
+        <!-- Return to recruitment -->
+        <a
+          href="dashboard.html"
+          class="admin-secondary-button"
+        >
+          Applicants
+        </a>
+
+
+
+        <!-- Logout -->
+        <button
+          id="logout-button"
+          type="button"
+          class="admin-danger-button"
+        >
+          Log Out
+        </button>
+
+
+      </div>
+
+    </div>
+
+  </header>
+
+
+
+  <!-- =====================================================
+       MAIN EMPLOYEE DASHBOARD
+  ====================================================== -->
+
+  <main class="admin-dashboard">
+
+
+    <!-- ===================================================
+         PAGE HEADING
+    ==================================================== -->
+
+    <section class="admin-dashboard-heading">
+
+      <div>
+
+        <p class="admin-eyebrow">
+          Staff Management
+        </p>
+
+
+        <h1>
+          Employee Management
+        </h1>
+
+
+        <p>
+          Manage PIWS employees after recruitment and
+          onboarding have been completed.
+        </p>
+
+      </div>
+
+
+
+      <button
+        id="refresh-employees-button"
+        type="button"
+        class="admin-primary-button admin-inline-button"
+      >
+        Refresh Employees
+      </button>
+
+    </section>
+
+
+
+    <!-- ===================================================
+         EMPLOYEE STATISTICS
+    ==================================================== -->
+
+    <section
+      class="admin-stat-grid"
+      aria-label="Employee summary"
+    >
+
+
+      <!-- Total employees -->
+      <article class="admin-stat-card">
+
+        <span>
+          Total Employees
+        </span>
+
+        <strong id="employee-total-count">
+          0
+        </strong>
+
+      </article>
+
+
+
+      <!-- Active -->
+      <article class="admin-stat-card">
+
+        <span>
+          Active
+        </span>
+
+        <strong id="employee-active-count">
+          0
+        </strong>
+
+      </article>
+
+
+
+      <!-- On Leave -->
+      <article class="admin-stat-card">
+
+        <span>
+          On Leave
+        </span>
+
+        <strong id="employee-leave-count">
+          0
+        </strong>
+
+      </article>
+
+
+
+      <!-- Inactive / terminated -->
+      <article class="admin-stat-card">
+
+        <span>
+          Inactive
+        </span>
+
+        <strong id="employee-inactive-count">
+          0
+        </strong>
+
+      </article>
+
+
+    </section>
+
+
+
+    <!-- ===================================================
+         SEARCH / FILTERS
+    ==================================================== -->
+
+    <section class="admin-panel">
+
+      <div class="admin-filter-grid">
+
+
+        <!-- Employee search -->
+        <div class="admin-field">
+
+          <label for="employee-search">
+            Search employees
+          </label>
+
+
+          <input
+            id="employee-search"
+            type="search"
+            placeholder="Name, email, position, or supervisor"
+          >
+
+        </div>
+
+
+
+        <!-- Employment status filter -->
+        <div class="admin-field">
+
+          <label for="employee-status-filter">
+            Employment status
+          </label>
+
+
+          <select id="employee-status-filter">
+
+            <option value="">
+              All statuses
+            </option>
+
+            <option value="active">
+              Active
+            </option>
+
+            <option value="on_leave">
+              On Leave
+            </option>
+
+            <option value="inactive">
+              Inactive
+            </option>
+
+            <option value="terminated">
+              Terminated
+            </option>
+
+          </select>
+
+        </div>
+
+
+
+        <!-- Job title filter -->
+        <div class="admin-field">
+
+          <label for="employee-role-filter">
+            Position
+          </label>
+
+
+          <select id="employee-role-filter">
+
+            <option value="">
+              All positions
+            </option>
+
+          </select>
+
+        </div>
+
+
+      </div>
+
+    </section>
+
+
+
+    <!-- ===================================================
+         PAGE MESSAGE
+    ==================================================== -->
+
+    <div
+      id="employee-dashboard-message"
+      class="admin-message admin-dashboard-message"
+      role="status"
+      aria-live="polite"
+    ></div>
+
+
+
+    <!-- ===================================================
+         EMPLOYEE TABLE
+    ==================================================== -->
+
+    <section
+      class="admin-panel admin-table-panel"
+    >
+
+      <div class="admin-table-wrap">
+
+        <table class="admin-table">
+
+
+          <thead>
+
+            <tr>
+
+              <th>
+                Employee
+              </th>
+
+              <th>
+                Position
+              </th>
+
+              <th>
+                Start Date
+              </th>
+
+              <th>
+                Supervisor
+              </th>
+
+              <th>
+                Status
+              </th>
+
+              <th>
+                Details
+              </th>
+
+            </tr>
+
+          </thead>
+
+
+
+          <tbody id="employees-body">
+
+            <tr>
+
+              <td
+                colspan="6"
+                class="admin-empty-cell"
+              >
+                Loading employees…
+              </td>
+
+            </tr>
+
+          </tbody>
+
+
+        </table>
+
+      </div>
+
+    </section>
+
+
+  </main>
+
+
+
+  <!-- =====================================================
+       EMPLOYEE DETAILS DIALOG
+  ====================================================== -->
+
+  <dialog
+    id="employee-dialog"
+    class="admin-dialog"
+  >
+
+
+    <div class="admin-dialog-shell">
+
+
+      <!-- ===================================================
+           DIALOG HEADER
+      ==================================================== -->
+
+      <div class="admin-dialog-header">
+
+        <div>
+
+          <p class="admin-section-label">
+            PIWS Employee
+          </p>
+
+
+          <h2 id="employee-detail-name">
+            Employee
+          </h2>
+
+        </div>
+
+
+
+        <button
+          id="close-employee-dialog"
+          type="button"
+          class="admin-dialog-close"
+          aria-label="Close employee details"
+        >
+          ×
+        </button>
+
+
+      </div>
+
+
+
+      <!-- ===================================================
+           EMPLOYEE SUMMARY
+      ==================================================== -->
+
+      <div
+        id="employee-detail-content"
+        class="admin-detail-grid"
+      ></div>
+
+
+
+      <!-- ===================================================
+           EMPLOYEE MANAGEMENT FORM
+      ==================================================== -->
+
+      <div class="admin-dialog-management">
+
+
+
+        <!-- Employment status -->
+        <div class="admin-field">
+
+          <label for="employee-status">
+            Employment status
+          </label>
+
+
+          <select id="employee-status">
+
+            <option value="active">
+              Active
+            </option>
+
+            <option value="on_leave">
+              On Leave
+            </option>
+
+            <option value="inactive">
+              Inactive
+            </option>
+
+            <option value="terminated">
+              Terminated
+            </option>
+
+          </select>
+
+        </div>
+
+
+
+        <!-- =================================================
+             WORK EMAIL
+        ================================================== -->
+
+        <div class="admin-field">
+
+          <label for="employee-work-email">
+            PIWS work email
+          </label>
+
+
+          <input
+            id="employee-work-email"
+            type="email"
+            maxlength="320"
+            placeholder="Example: employee@paulikeifun.com"
+          >
+
+
+          <small class="admin-field-help">
+            Leave blank until a PIWS work email has been assigned.
+          </small>
+
+        </div>
+
+
+
+        <!-- =================================================
+             JOB TITLE
+        ================================================== -->
+
+        <div class="admin-field">
+
+          <label for="employee-job-title">
+            Job title
+          </label>
+
+
+          <input
+            id="employee-job-title"
+            type="text"
+            maxlength="300"
+          >
+
+        </div>
+
+
+
+        <!-- =================================================
+             START DATE
+        ================================================== -->
+
+        <div class="admin-field">
+
+          <label for="employee-start-date">
+            Start date
+          </label>
+
+
+          <input
+            id="employee-start-date"
+            type="date"
+          >
+
+        </div>
+
+
+
+        <!-- =================================================
+             SUPERVISOR
+        ================================================== -->
+
+        <div class="admin-field">
+
+          <label for="employee-supervisor">
+            Supervisor
+          </label>
+
+
+          <input
+            id="employee-supervisor"
+            type="text"
+            maxlength="200"
+          >
+
+        </div>
+
+
+
+        <!-- =================================================
+             PRIVATE EMPLOYEE NOTES
+        ================================================== -->
+
+        <div class="admin-field">
+
+          <label for="employee-notes">
+            Private employee notes
+          </label>
+
+
+          <textarea
+            id="employee-notes"
+            rows="6"
+            maxlength="5000"
+            placeholder="Internal PIWS employee management notes"
+          ></textarea>
+
+
+          <small class="admin-field-help">
+            Do not store passwords, bank account numbers,
+            NIN numbers, or unnecessary sensitive information.
+          </small>
+
+        </div>
+
+
+
+        <!-- =================================================
+             SAVE MESSAGE
+        ================================================== -->
+
+        <div
+          id="employee-detail-message"
+          class="admin-message"
+          role="status"
+          aria-live="polite"
+        ></div>
+
+
+
+        <!-- =================================================
+             SAVE BUTTON
+        ================================================== -->
+
+        <div class="admin-dialog-actions">
+
+          <button
+            id="save-employee-button"
+            type="button"
+            class="admin-primary-button"
+          >
+            Save Employee
+          </button>
+
+        </div>
+
+
+      </div>
+
+    </div>
+
+  </dialog>
+
+
+</body>
+
+</html>
