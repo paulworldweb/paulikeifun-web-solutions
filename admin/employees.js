@@ -1599,28 +1599,19 @@
      LOGOUT
   ========================================================= */
 
-  async function logout() {
+    async function logout() {
+        stopIdleProtection();
 
-    stopIdleProtection();
-
-
-    try {
-
-      await client.auth.signOut({
-        scope:
-          "local"
-      });
-
-
-    } finally {
-
-      location.replace(
-        "./"
-      );
-
+        try {
+            // Global logout:
+            // revoke this PIWS admin session across browsers/devices.
+            await client.auth.signOut({
+            scope: "global"
+            });
+        } finally {
+            location.replace("./");
+        }
     }
-
-  }
 
 
   /* =========================================================

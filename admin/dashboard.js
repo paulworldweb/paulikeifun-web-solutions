@@ -2204,10 +2204,11 @@
   async function logout() {
     stopIdleTimers();
 
-
     try {
+      // Global logout:
+      // revoke this PIWS admin session across browsers/devices.
       await client.auth.signOut({
-        scope: "local"
+        scope: "global"
       });
     } finally {
       location.replace("./");
