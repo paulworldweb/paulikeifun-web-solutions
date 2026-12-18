@@ -502,25 +502,44 @@
        VERIFY LOGGED-IN USER
     ----------------------------------------------------- */
 
-    const {
-      data: {
-        session
-      }
-    } =
-      await client.auth.getSession();
+    /* =========================================================
+        VERIFY THE SESSION WITH SUPABASE
+
+        If another browser performed a GLOBAL logout,
+        its refresh token has been revoked.
+
+        Refreshing this page will therefore force
+        Supabase to verify whether this browser is
+        still allowed to remain signed in.
+        ========================================================= */
+
+        const {
+            data: refreshedSessionData,
+            error: refreshError
+            } =
+            await client.auth.refreshSession();
 
 
-    if (
-      !session?.user
-    ) {
+            const session =
+            refreshedSessionData?.session;
 
-      location.replace(
-        "./"
-      );
 
-      return;
+            if (
+            refreshError ||
+            !session?.user
+            ) {
 
-    }
+            // Clear any old local session information
+            // remaining in this browser.
+            await client.auth.signOut({
+                scope: "local"
+            });
+
+
+            location.replace("./");
+
+            return;
+        }
 
 
     currentUser =

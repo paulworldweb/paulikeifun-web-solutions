@@ -1053,16 +1053,44 @@
       );
 
 
+    /* =========================================================
+      VERIFY THE SESSION WITH SUPABASE
+
+      refreshSession() forces this browser to use its
+      refresh token.
+
+      If another browser performed a GLOBAL logout,
+      that refresh token has been revoked and this
+      browser will immediately return to the login page.
+    ========================================================= */
+
     const {
-      data: {
-        session
-      }
+      data: refreshedSessionData,
+      error: refreshError
     } =
-      await client.auth.getSession();
+      await client.auth.refreshSession();
 
 
-    if (!session?.user) {
+    const session =
+      refreshedSessionData?.session;
+
+
+    if (
+      refreshError ||
+      !session?.user
+    ) {
+
+      /*
+        Clear any old local session information
+        remaining in this browser.
+      */
+      await client.auth.signOut({
+        scope: "local"
+      });
+
+
       location.replace("./");
+
       return;
     }
 
