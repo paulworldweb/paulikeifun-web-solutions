@@ -10,6 +10,7 @@
      - Employee details and updates
      - Employment status history
      - Private employee document upload/open/delete
+     - Employee activity / management journal
      - Global manual logout
      - Local inactivity logout
   ========================================================= */
@@ -38,6 +39,16 @@
     performance_review: "Performance Review",
     leave_document: "Leave Document",
     role_document: "Role / Position Document",
+    other: "Other"
+  };
+
+  const ACTIVITY_TYPE_LABELS = {
+    general_note: "General Note",
+    training: "Training",
+    performance: "Performance",
+    leave: "Leave",
+    recognition: "Recognition",
+    warning: "Warning",
     other: "Other"
   };
 
@@ -81,6 +92,13 @@
   const uploadEmployeeDocumentButton = document.getElementById("upload-employee-document-button");
   const employeeDocumentsList = document.getElementById("employee-documents-list");
 
+  const employeeActivityType = document.getElementById("employee-activity-type");
+  const employeeActivityTitle = document.getElementById("employee-activity-title");
+  const employeeActivityNotes = document.getElementById("employee-activity-notes");
+  const employeeActivityMessage = document.getElementById("employee-activity-message");
+  const addEmployeeActivityButton = document.getElementById("add-employee-activity-button");
+  const employeeActivityList = document.getElementById("employee-activity-list");
+
   const employeeStatusHistoryList = document.getElementById("employee-status-history-list");
 
   /* =========================================================
@@ -93,6 +111,7 @@
   let employees = [];
   let selectedEmployee = null;
   let selectedEmployeeDocuments = [];
+  let selectedEmployeeActivities = [];
   let idleTimer = null;
   let lastActivityReset = 0;
 
@@ -146,6 +165,10 @@
 
   function formatDocumentType(value) {
     return DOCUMENT_TYPE_LABELS[value] || formatStatus(value);
+  }
+
+  function formatActivityType(value) {
+    return ACTIVITY_TYPE_LABELS[value] || formatStatus(value);
   }
 
   function formatDate(value) {
@@ -462,6 +485,7 @@
 
     clearMessage(employeeDetailMessage);
     clearMessage(employeeDocumentMessage);
+    clearMessage(employeeActivityMessage);
 
     employeeDetailName.textContent = selectedEmployee.full_name;
     refreshEmployeeSummary();
@@ -474,6 +498,7 @@
     employeeNotes.value = selectedEmployee.employee_notes || "";
 
     resetEmployeeDocumentUploadForm();
+    resetEmployeeActivityForm();
 
     if (employeeStatusHistoryList) {
       employeeStatusHistoryList.innerHTML = `
@@ -491,11 +516,20 @@
       `;
     }
 
+    if (employeeActivityList) {
+      employeeActivityList.innerHTML = `
+        <p class="admin-status-history-empty">
+          Loading employee activity…
+        </p>
+      `;
+    }
+
     employeeDialog.showModal();
 
     await Promise.all([
       loadEmployeeStatusHistory(selectedEmployee.id),
-      loadEmployeeDocuments(selectedEmployee.id)
+      loadEmployeeDocuments(selectedEmployee.id),
+      loadEmployeeActivityHistory(selectedEmployee.id)
     ]);
   }
 
@@ -834,6 +868,188 @@
   }
 
   /* =========================================================
+     EMPLOYEE ACTIVITY / MANAGEMENT JOURNAL
+
+     Activity entries are append-only from the admin website.
+     New entries do not replace older entries.
+  ========================================================= */
+
+  function resetEmployeeActivityForm() {
+    if (employeeActivityType) employeeActivityType.value = "";
+    if (employeeActivityTitle) employeeActivityTitle.value = "";
+    if (employeeActivityNotes) employeeActivityNotes.value = "";
+    clearMessage(employeeActivityMessage);
+  }
+
+  async function loadEmployeeActivityHistory(employeeId) {
+    if (!employeeActivityList || !employeeId) return;
+
+    employeeActivityList.innerHTML = `
+      <p class="admin-status-history-empty">
+        Loading employee activity…
+      </p>
+    `;
+
+    try {
+      const { data, error } = await client
+        .from("employee_activity_history")
+        .select(`
+          id,
+          employee_id,
+          activity_type,
+          activity_title,
+          activity_notes,
+          created_by,
+          created_at
+        `)
+        .eq("employee_id", employeeId)
+        .order("created_at", { ascending: false });
+
+      if (error) throw error;
+
+      selectedEmployeeActivities = data || [];
+      renderEmployeeActivityHistory();
+    } catch (error) {
+      console.error("Unable to load employee activity history:", error);
+      selectedEmployeeActivities = [];
+
+      employeeActivityList.innerHTML = `
+        <p class="admin-status-history-empty">
+          Employee activity history could not be loaded.
+        </p>
+      `;
+    }
+  }
+
+  function renderEmployeeActivityHistory() {
+    if (!employeeActivityList) return;
+
+    if (!selectedEmployeeActivities.length) {
+      employeeActivityList.innerHTML = `
+        <p class="admin-status-history-empty">
+          No employee activity has been recorded yet.
+        </p>
+      `;
+      return;
+    }
+
+    employeeActivityList.innerHTML = selectedEmployeeActivities
+      .map((entry) => {
+        let createdBy = "PIWS Administrator";
+
+        if (!entry.created_by) {
+          createdBy = "System";
+        } else if (currentUser && entry.created_by === currentUser.id) {
+          createdBy = currentAdminDisplayName;
+        }
+
+        return `
+          <article class="admin-status-history-item">
+            <p class="admin-status-history-change">
+              ${esc(entry.activity_title)}
+            </p>
+
+            <p class="admin-status-history-meta">
+              ${esc(formatActivityType(entry.activity_type))}
+              • ${esc(formatDateTime(entry.created_at))}
+              • Added by ${esc(createdBy)}
+            </p>
+
+            <p style="margin:10px 0 0; line-height:1.55; white-space:pre-wrap;">
+              ${esc(entry.activity_notes)}
+            </p>
+          </article>
+        `;
+      })
+      .join("");
+  }
+
+  async function addEmployeeActivity() {
+    clearMessage(employeeActivityMessage);
+
+    if (!selectedEmployee) {
+      showMessage(
+        employeeActivityMessage,
+        "Open an employee before adding an activity.",
+        "error"
+      );
+      return;
+    }
+
+    const activityType = employeeActivityType.value;
+    const activityTitle = employeeActivityTitle.value.trim();
+    const activityNotes = employeeActivityNotes.value.trim();
+
+    if (!activityType) {
+      showMessage(
+        employeeActivityMessage,
+        "Choose an activity type.",
+        "error"
+      );
+      return;
+    }
+
+    if (!activityTitle) {
+      showMessage(
+        employeeActivityMessage,
+        "Enter an activity title.",
+        "error"
+      );
+      return;
+    }
+
+    if (!activityNotes) {
+      showMessage(
+        employeeActivityMessage,
+        "Enter activity details.",
+        "error"
+      );
+      return;
+    }
+
+    addEmployeeActivityButton.disabled = true;
+    addEmployeeActivityButton.textContent = "Adding…";
+
+    try {
+      const { data, error } = await client
+        .from("employee_activity_history")
+        .insert({
+          employee_id: selectedEmployee.id,
+          activity_type: activityType,
+          activity_title: activityTitle,
+          activity_notes: activityNotes,
+          created_by: currentUser.id
+        })
+        .select("*")
+        .single();
+
+      if (error) throw error;
+
+      selectedEmployeeActivities.unshift(data);
+      renderEmployeeActivityHistory();
+
+      resetEmployeeActivityForm();
+
+      showMessage(
+        employeeActivityMessage,
+        "Employee activity added successfully.",
+        "success"
+      );
+    } catch (error) {
+      console.error("Unable to add employee activity:", error);
+
+      showMessage(
+        employeeActivityMessage,
+        "The employee activity could not be added.",
+        "error"
+      );
+    } finally {
+      addEmployeeActivityButton.disabled = false;
+      addEmployeeActivityButton.textContent = "Add Activity";
+    }
+  }
+
+  /* =========================================================
      STATUS HISTORY
   ========================================================= */
 
@@ -1084,6 +1300,13 @@
       uploadEmployeeDocumentButton.addEventListener(
         "click",
         uploadEmployeeDocument
+      );
+    }
+
+    if (addEmployeeActivityButton) {
+      addEmployeeActivityButton.addEventListener(
+        "click",
+        addEmployeeActivity
       );
     }
 

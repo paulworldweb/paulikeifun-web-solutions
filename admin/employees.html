@@ -879,6 +879,230 @@
 
         </section>
 
+
+        <!-- =====================================================
+            EMPLOYEE ACTIVITY HISTORY
+
+            This is a permanent internal management journal.
+
+            Each entry is stored separately in:
+            public.employee_activity_history
+
+            Examples:
+            - Training completed
+            - Leave approved
+            - Performance discussion
+            - Recognition
+            - Warning
+            - General management note
+
+            Entries are append-only from the admin website.
+        ====================================================== -->
+
+        <section
+        id="employee-activity-section"
+        class="admin-employee-activity"
+        aria-labelledby="employee-activity-heading"
+        >
+
+
+        <!-- ===================================================
+            SECTION HEADING
+        ==================================================== -->
+
+        <div class="admin-employee-activity-heading">
+
+            <div>
+
+            <p class="admin-section-label">
+                Management Journal
+            </p>
+
+            <h3 id="employee-activity-heading">
+                Employee Activity
+            </h3>
+
+            <p class="admin-employee-activity-help">
+                Record important employee events and management
+                notes without replacing previous entries.
+            </p>
+
+            </div>
+
+        </div>
+
+
+
+        <!-- ===================================================
+            SECURITY / PRIVACY REMINDER
+        ==================================================== -->
+
+        <div class="admin-onboarding-security">
+
+            <strong>
+            Internal record
+            </strong>
+
+            <p>
+            Keep entries professional and work-related.
+            Do not record passwords, banking information,
+            NIN numbers, unnecessary medical information,
+            or other highly sensitive personal information.
+            </p>
+
+        </div>
+
+
+
+        <!-- ===================================================
+            NEW ACTIVITY FORM
+        ==================================================== -->
+
+        <div class="admin-employee-activity-form">
+
+
+            <!-- Activity type -->
+            <div class="admin-field">
+
+            <label for="employee-activity-type">
+                Activity type
+            </label>
+
+            <select id="employee-activity-type">
+
+                <option value="">
+                Select activity type
+                </option>
+
+                <option value="general_note">
+                General Note
+                </option>
+
+                <option value="training">
+                Training
+                </option>
+
+                <option value="performance">
+                Performance
+                </option>
+
+                <option value="leave">
+                Leave
+                </option>
+
+                <option value="recognition">
+                Recognition
+                </option>
+
+                <option value="warning">
+                Warning
+                </option>
+
+                <option value="other">
+                Other
+                </option>
+
+            </select>
+
+            </div>
+
+
+
+            <!-- Activity title -->
+            <div class="admin-field">
+
+            <label for="employee-activity-title">
+                Activity title
+            </label>
+
+            <input
+                id="employee-activity-title"
+                type="text"
+                maxlength="250"
+                placeholder="Example: Initial sales training completed"
+            >
+
+            </div>
+
+
+
+            <!-- Activity details -->
+            <div class="admin-field">
+
+            <label for="employee-activity-notes">
+                Activity details
+            </label>
+
+            <textarea
+                id="employee-activity-notes"
+                rows="5"
+                maxlength="5000"
+                placeholder="Example: Employee completed initial PIWS client-acquisition training."
+            ></textarea>
+
+            </div>
+
+
+
+            <!-- Activity message -->
+            <div
+            id="employee-activity-message"
+            class="admin-message"
+            role="status"
+            aria-live="polite"
+            ></div>
+
+
+
+            <!-- Save activity -->
+            <div class="admin-employee-activity-actions">
+
+            <button
+                id="add-employee-activity-button"
+                type="button"
+                class="admin-primary-button"
+            >
+                Add Activity
+            </button>
+
+            </div>
+
+        </div>
+
+
+
+        <!-- ===================================================
+            ACTIVITY HISTORY LIST
+        ==================================================== -->
+
+        <div class="admin-employee-activity-history">
+
+            <h4>
+            Activity History
+            </h4>
+
+
+            <!--
+            employees.js will populate this from:
+
+            public.employee_activity_history
+            -->
+            <div
+            id="employee-activity-list"
+            class="admin-status-history-list"
+            aria-live="polite"
+            >
+
+            <p class="admin-status-history-empty">
+                No employee activity has been loaded yet.
+            </p>
+
+            </div>
+
+        </div>
+
+        </section>
+
         <!-- =====================================================
             EMPLOYEE STATUS HISTORY
             
