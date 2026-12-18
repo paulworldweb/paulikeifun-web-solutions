@@ -5,1042 +5,477 @@
      PIWS EMPLOYEE MANAGEMENT
 
      Handles:
-     - Admin authentication
-     - Admin authorization
-     - Employee loading
-     - Employee statistics
-     - Search and filters
-     - Employee details
-     - Employee record updates
-     - Employment Status History
+     - Admin authentication and authorization
+     - Employee loading/search/filtering
+     - Employee details and updates
+     - Employment status history
+     - Private employee document upload/open/delete
      - Global manual logout
      - Local inactivity logout
   ========================================================= */
 
+  const IDLE_LIMIT_MS = 30 * 60 * 1000;
 
-  /* =========================================================
-     SESSION SECURITY
-  ========================================================= */
+  const EMPLOYEE_DOCUMENT_BUCKET = "employee-documents";
+  const MAX_DOCUMENT_SIZE_BYTES = 5 * 1024 * 1024;
 
-  const IDLE_LIMIT_MS =
-    30 * 60 * 1000;
+  const ALLOWED_DOCUMENT_EXTENSIONS = new Set([
+    "pdf",
+    "doc",
+    "docx"
+  ]);
 
+  const MIME_BY_EXTENSION = {
+    pdf: "application/pdf",
+    doc: "application/msword",
+    docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+  };
+
+  const DOCUMENT_TYPE_LABELS = {
+    employment_agreement: "Employment Agreement",
+    policy_acknowledgment: "Policy Acknowledgment",
+    training_certificate: "Training Certificate",
+    performance_review: "Performance Review",
+    leave_document: "Leave Document",
+    role_document: "Role / Position Document",
+    other: "Other"
+  };
 
   /* =========================================================
      PAGE ELEMENTS
   ========================================================= */
 
-  const adminEmail =
-    document.getElementById("admin-email");
+  const adminEmail = document.getElementById("admin-email");
+  const logoutButton = document.getElementById("logout-button");
+  const refreshEmployeesButton = document.getElementById("refresh-employees-button");
 
-  const logoutButton =
-    document.getElementById("logout-button");
+  const employeeTotalCount = document.getElementById("employee-total-count");
+  const employeeActiveCount = document.getElementById("employee-active-count");
+  const employeeLeaveCount = document.getElementById("employee-leave-count");
+  const employeeInactiveCount = document.getElementById("employee-inactive-count");
 
-  const refreshEmployeesButton =
-    document.getElementById(
-      "refresh-employees-button"
-    );
+  const employeeSearch = document.getElementById("employee-search");
+  const employeeStatusFilter = document.getElementById("employee-status-filter");
+  const employeeRoleFilter = document.getElementById("employee-role-filter");
 
+  const employeesBody = document.getElementById("employees-body");
+  const employeeDashboardMessage = document.getElementById("employee-dashboard-message");
 
-  /* =========================================================
-     STATISTICS
-  ========================================================= */
+  const employeeDialog = document.getElementById("employee-dialog");
+  const closeEmployeeDialog = document.getElementById("close-employee-dialog");
+  const employeeDetailName = document.getElementById("employee-detail-name");
+  const employeeDetailContent = document.getElementById("employee-detail-content");
+  const employeeStatus = document.getElementById("employee-status");
+  const employeeWorkEmail = document.getElementById("employee-work-email");
+  const employeeJobTitle = document.getElementById("employee-job-title");
+  const employeeStartDate = document.getElementById("employee-start-date");
+  const employeeSupervisor = document.getElementById("employee-supervisor");
+  const employeeNotes = document.getElementById("employee-notes");
+  const employeeDetailMessage = document.getElementById("employee-detail-message");
+  const saveEmployeeButton = document.getElementById("save-employee-button");
 
-  const employeeTotalCount =
-    document.getElementById(
-      "employee-total-count"
-    );
+  const employeeDocumentType = document.getElementById("employee-document-type");
+  const employeeDocumentTitle = document.getElementById("employee-document-title");
+  const employeeDocumentFile = document.getElementById("employee-document-file");
+  const employeeDocumentMessage = document.getElementById("employee-document-message");
+  const uploadEmployeeDocumentButton = document.getElementById("upload-employee-document-button");
+  const employeeDocumentsList = document.getElementById("employee-documents-list");
 
-  const employeeActiveCount =
-    document.getElementById(
-      "employee-active-count"
-    );
-
-  const employeeLeaveCount =
-    document.getElementById(
-      "employee-leave-count"
-    );
-
-  const employeeInactiveCount =
-    document.getElementById(
-      "employee-inactive-count"
-    );
-
-
-  /* =========================================================
-     SEARCH / FILTERS
-  ========================================================= */
-
-  const employeeSearch =
-    document.getElementById(
-      "employee-search"
-    );
-
-  const employeeStatusFilter =
-    document.getElementById(
-      "employee-status-filter"
-    );
-
-  const employeeRoleFilter =
-    document.getElementById(
-      "employee-role-filter"
-    );
-
+  const employeeStatusHistoryList = document.getElementById("employee-status-history-list");
 
   /* =========================================================
-     EMPLOYEE TABLE
-  ========================================================= */
-
-  const employeesBody =
-    document.getElementById(
-      "employees-body"
-    );
-
-  const employeeDashboardMessage =
-    document.getElementById(
-      "employee-dashboard-message"
-    );
-
-
-  /* =========================================================
-     EMPLOYEE DETAILS
-  ========================================================= */
-
-  const employeeDialog =
-    document.getElementById(
-      "employee-dialog"
-    );
-
-  const closeEmployeeDialog =
-    document.getElementById(
-      "close-employee-dialog"
-    );
-
-  const employeeDetailName =
-    document.getElementById(
-      "employee-detail-name"
-    );
-
-  const employeeDetailContent =
-    document.getElementById(
-      "employee-detail-content"
-    );
-
-  const employeeStatus =
-    document.getElementById(
-      "employee-status"
-    );
-
-  const employeeWorkEmail =
-    document.getElementById(
-      "employee-work-email"
-    );
-
-  const employeeJobTitle =
-    document.getElementById(
-      "employee-job-title"
-    );
-
-  const employeeStartDate =
-    document.getElementById(
-      "employee-start-date"
-    );
-
-  const employeeSupervisor =
-    document.getElementById(
-      "employee-supervisor"
-    );
-
-  const employeeNotes =
-    document.getElementById(
-      "employee-notes"
-    );
-
-  const employeeDetailMessage =
-    document.getElementById(
-      "employee-detail-message"
-    );
-
-  const saveEmployeeButton =
-    document.getElementById(
-      "save-employee-button"
-    );
-
-
-  /* =========================================================
-     EMPLOYMENT STATUS HISTORY
-  ========================================================= */
-
-  const employeeStatusHistoryList =
-    document.getElementById(
-      "employee-status-history-list"
-    );
-
-
-  /* =========================================================
-     APPLICATION STATE
+     STATE
   ========================================================= */
 
   let client = null;
-
   let currentUser = null;
-
-  let currentAdminDisplayName =
-    "PIWS Administrator";
-
+  let currentAdminDisplayName = "PIWS Administrator";
   let employees = [];
-
   let selectedEmployee = null;
-
+  let selectedEmployeeDocuments = [];
   let idleTimer = null;
-
   let lastActivityReset = 0;
 
-
   /* =========================================================
-     SUPABASE CONFIGURATION
+     HELPERS
   ========================================================= */
 
   function configured() {
     return Boolean(
       window.PIWS_SUPABASE_URL &&
       window.PIWS_SUPABASE_PUBLISHABLE_KEY &&
-      !window.PIWS_SUPABASE_URL.includes(
-        "YOUR_"
-      ) &&
-      !window.PIWS_SUPABASE_PUBLISHABLE_KEY.includes(
-        "YOUR_"
-      )
+      !window.PIWS_SUPABASE_URL.includes("YOUR_") &&
+      !window.PIWS_SUPABASE_PUBLISHABLE_KEY.includes("YOUR_")
     );
   }
 
-
-  /* =========================================================
-     MESSAGE HELPERS
-  ========================================================= */
-
-  function showMessage(
-    element,
-    text,
-    type = "info"
-  ) {
-    if (!element) {
-      return;
-    }
-
-    element.textContent =
-      text;
-
-    element.className =
-      `admin-message show ${type}`;
+  function showMessage(element, text, type = "info") {
+    if (!element) return;
+    element.textContent = text;
+    element.className = `admin-message show ${type}`;
   }
 
-
-  function clearMessage(
-    element
-  ) {
-    if (!element) {
-      return;
-    }
-
+  function clearMessage(element) {
+    if (!element) return;
     element.textContent = "";
-
-    element.className =
-      "admin-message";
+    element.className = "admin-message";
   }
 
-
-  /* =========================================================
-     HTML SECURITY
-  ========================================================= */
-
-  function esc(
-    value
-  ) {
-    return String(
-      value ?? ""
-    )
-      .replaceAll(
-        "&",
-        "&amp;"
-      )
-      .replaceAll(
-        "<",
-        "&lt;"
-      )
-      .replaceAll(
-        ">",
-        "&gt;"
-      )
-      .replaceAll(
-        '"',
-        "&quot;"
-      )
-      .replaceAll(
-        "'",
-        "&#039;"
-      );
+  function esc(value) {
+    return String(value ?? "")
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;")
+      .replaceAll('"', "&quot;")
+      .replaceAll("'", "&#039;");
   }
 
-
-  /* =========================================================
-     TEXT HELPERS
-  ========================================================= */
-
-  function textOrDash(
-    value
-  ) {
-    if (
-      value === null ||
-      value === undefined ||
-      String(value).trim() === ""
-    ) {
+  function textOrDash(value) {
+    if (value === null || value === undefined || String(value).trim() === "") {
       return "—";
     }
-
     return String(value);
   }
 
-
-  function formatStatus(
-    value
-  ) {
-    if (!value) {
-      return "Unknown";
-    }
-
+  function formatStatus(value) {
+    if (!value) return "Unknown";
     return String(value)
-      .replaceAll(
-        "_",
-        " "
-      )
-      .replace(
-        /\b\w/g,
-        (letter) =>
-          letter.toUpperCase()
-      );
+      .replaceAll("_", " ")
+      .replace(/\b\w/g, (letter) => letter.toUpperCase());
   }
 
+  function formatDocumentType(value) {
+    return DOCUMENT_TYPE_LABELS[value] || formatStatus(value);
+  }
+
+  function formatDate(value) {
+    if (!value) return "—";
+    const date = new Date(`${value}T12:00:00`);
+    if (Number.isNaN(date.getTime())) return value;
+    return new Intl.DateTimeFormat("en-US", {
+      year: "numeric",
+      month: "short",
+      day: "numeric"
+    }).format(date);
+  }
+
+  function formatDateTime(value) {
+    if (!value) return "Unknown date";
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return "Unknown date";
+    return new Intl.DateTimeFormat("en-US", {
+      year: "numeric",
+      month: "short",
+      day: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+      timeZoneName: "short"
+    }).format(date);
+  }
+
+  function getFileExtension(fileName) {
+    const parts = String(fileName || "").toLowerCase().split(".");
+    if (parts.length < 2) return "";
+    return parts.pop();
+  }
+
+  function getMimeTypeForFile(file) {
+    const extension = getFileExtension(file?.name);
+    return file?.type || MIME_BY_EXTENSION[extension] || "";
+  }
+
+  function sanitizeFileName(fileName) {
+    const cleaned = String(fileName || "document")
+      .trim()
+      .replace(/[^a-zA-Z0-9._-]+/g, "_")
+      .replace(/_+/g, "_");
+    return cleaned || "document";
+  }
+
+  function createDocumentId() {
+    if (window.crypto?.randomUUID) return window.crypto.randomUUID();
+    return `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+  }
+
+  function formatFileSize(bytes) {
+    const size = Number(bytes);
+    if (!Number.isFinite(size) || size < 0) return "Unknown size";
+    if (size < 1024) return `${size} B`;
+    if (size < 1024 * 1024) return `${(size / 1024).toFixed(1)} KB`;
+    return `${(size / (1024 * 1024)).toFixed(1)} MB`;
+  }
+
+  function validateDocumentFile(file) {
+    if (!file) return "Choose a document to upload.";
+    if (file.size > MAX_DOCUMENT_SIZE_BYTES) {
+      return "The document is larger than the 5 MB limit.";
+    }
+
+    const extension = getFileExtension(file.name);
+    if (!ALLOWED_DOCUMENT_EXTENSIONS.has(extension)) {
+      return "Only PDF, DOC, and DOCX files are allowed.";
+    }
+
+    const expectedMime = MIME_BY_EXTENSION[extension];
+    if (file.type && expectedMime && file.type !== expectedMime) {
+      return "The selected file type does not match its filename extension.";
+    }
+
+    return null;
+  }
 
   /* =========================================================
-     DATE HELPERS
-  ========================================================= */
-
-  function formatDate(
-    value
-  ) {
-    if (!value) {
-      return "—";
-    }
-
-    /*
-      PostgreSQL DATE values do not contain a time.
-
-      Noon is added to prevent timezone conversion
-      from accidentally displaying the previous day.
-    */
-    const date =
-      new Date(
-        `${value}T12:00:00`
-      );
-
-
-    if (
-      Number.isNaN(
-        date.getTime()
-      )
-    ) {
-      return value;
-    }
-
-
-    return new Intl.DateTimeFormat(
-      "en-US",
-      {
-        year:
-          "numeric",
-
-        month:
-          "short",
-
-        day:
-          "numeric"
-      }
-    ).format(date);
-  }
-
-
-  function formatDateTime(
-    value
-  ) {
-    if (!value) {
-      return "Unknown date";
-    }
-
-
-    const date =
-      new Date(value);
-
-
-    if (
-      Number.isNaN(
-        date.getTime()
-      )
-    ) {
-      return "Unknown date";
-    }
-
-
-    return new Intl.DateTimeFormat(
-      "en-US",
-      {
-        year:
-          "numeric",
-
-        month:
-          "short",
-
-        day:
-          "numeric",
-
-        hour:
-          "numeric",
-
-        minute:
-          "2-digit",
-
-        timeZoneName:
-          "short"
-      }
-    ).format(date);
-  }
-
-
-  /* =========================================================
-     INITIALIZE EMPLOYEE MANAGEMENT
+     INITIALIZE
   ========================================================= */
 
   async function initialize() {
-
-    if (
-      !configured()
-    ) {
+    if (!configured()) {
       location.replace("./");
       return;
     }
 
-
-    /* -----------------------------------------------------
-       CREATE SUPABASE CLIENT
-    ----------------------------------------------------- */
-
-    client =
-      window.supabase.createClient(
-        window.PIWS_SUPABASE_URL,
-        window.PIWS_SUPABASE_PUBLISHABLE_KEY,
-        {
-          auth: {
-            persistSession:
-              true,
-
-            autoRefreshToken:
-              true
-          }
+    client = window.supabase.createClient(
+      window.PIWS_SUPABASE_URL,
+      window.PIWS_SUPABASE_PUBLISHABLE_KEY,
+      {
+        auth: {
+          persistSession: true,
+          autoRefreshToken: true
         }
-      );
-
-
-    /* -----------------------------------------------------
-       VERIFY SESSION WITH SUPABASE
-
-       This forces the browser to verify its refresh token.
-
-       If another browser performed a GLOBAL logout,
-       this browser's revoked session will fail here.
-    ----------------------------------------------------- */
+      }
+    );
 
     const {
-      data:
-        refreshedSessionData,
+      data: refreshedSessionData,
+      error: refreshError
+    } = await client.auth.refreshSession();
 
-      error:
-        refreshError
-    } =
-      await client.auth.refreshSession();
+    const session = refreshedSessionData?.session;
 
-
-    const session =
-      refreshedSessionData?.session;
-
-
-    if (
-      refreshError ||
-      !session?.user
-    ) {
-
-      /*
-        Clear any stale local session information.
-      */
-      await client.auth.signOut({
-        scope:
-          "local"
-      });
-
-
+    if (refreshError || !session?.user) {
+      await client.auth.signOut({ scope: "local" });
       location.replace("./");
-
       return;
     }
 
-
-    currentUser =
-      session.user;
-
-
-    adminEmail.textContent =
-      currentUser.email || "";
-
-
-    /* -----------------------------------------------------
-       VERIFY PIWS ADMIN AUTHORIZATION
-    ----------------------------------------------------- */
+    currentUser = session.user;
+    adminEmail.textContent = currentUser.email || "";
 
     const {
-      data:
-        adminRecord,
+      data: adminRecord,
+      error: adminError
+    } = await client
+      .from("piws_admins")
+      .select("user_id, display_name")
+      .eq("user_id", currentUser.id)
+      .maybeSingle();
 
-      error:
-        adminError
-    } =
-      await client
-        .from(
-          "piws_admins"
-        )
-        .select(
-          "user_id, display_name"
-        )
-        .eq(
-          "user_id",
-          currentUser.id
-        )
-        .maybeSingle();
-
-
-    if (
-      adminError ||
-      !adminRecord
-    ) {
-
-      await client.auth.signOut({
-        scope:
-          "local"
-      });
-
-
-      location.replace(
-        "./?reason=unauthorized"
-      );
-
+    if (adminError || !adminRecord) {
+      await client.auth.signOut({ scope: "local" });
+      location.replace("./?reason=unauthorized");
       return;
     }
-
 
     currentAdminDisplayName =
       adminRecord.display_name ||
       currentUser.email ||
       "PIWS Administrator";
 
-
     wireEvents();
-
     startIdleProtection();
-
     await loadEmployees();
   }
 
-
   /* =========================================================
-     LOAD EMPLOYEES
+     EMPLOYEES
   ========================================================= */
 
   async function loadEmployees() {
+    clearMessage(employeeDashboardMessage);
 
-    clearMessage(
-      employeeDashboardMessage
-    );
-
-
-    refreshEmployeesButton.disabled =
-      true;
-
-
-    refreshEmployeesButton.textContent =
-      "Refreshing…";
-
+    refreshEmployeesButton.disabled = true;
+    refreshEmployeesButton.textContent = "Refreshing…";
 
     employeesBody.innerHTML = `
       <tr>
-
-        <td
-          colspan="6"
-          class="admin-empty-cell"
-        >
+        <td colspan="6" class="admin-empty-cell">
           Loading employees…
         </td>
-
       </tr>
     `;
 
-
     try {
+      const { data, error } = await client
+        .from("piws_employees")
+        .select("*")
+        .order("created_at", { ascending: false });
 
-      const {
-        data,
-        error
-      } =
-        await client
-          .from(
-            "piws_employees"
-          )
-          .select("*")
-          .order(
-            "created_at",
-            {
-              ascending:
-                false
-            }
-          );
+      if (error) throw error;
 
-
-      if (error) {
-        throw error;
-      }
-
-
-      employees =
-        data || [];
-
-
+      employees = data || [];
       updateEmployeeStats();
-
       populateRoleFilter();
-
       renderEmployees();
-
-
     } catch (error) {
-
-      console.error(
-        "Unable to load PIWS employees:",
-        error
-      );
-
+      console.error("Unable to load PIWS employees:", error);
 
       employeesBody.innerHTML = `
         <tr>
-
-          <td
-            colspan="6"
-            class="admin-empty-cell"
-          >
+          <td colspan="6" class="admin-empty-cell">
             Employees could not be loaded.
           </td>
-
         </tr>
       `;
-
 
       showMessage(
         employeeDashboardMessage,
         "Employees could not be loaded.",
         "error"
       );
-
-
     } finally {
-
-      refreshEmployeesButton.disabled =
-        false;
-
-
-      refreshEmployeesButton.textContent =
-        "Refresh Employees";
+      refreshEmployeesButton.disabled = false;
+      refreshEmployeesButton.textContent = "Refresh Employees";
     }
   }
 
-
-  /* =========================================================
-     EMPLOYEE STATISTICS
-  ========================================================= */
-
   function updateEmployeeStats() {
-
-    employeeTotalCount.textContent =
-      employees.length;
-
-
-    employeeActiveCount.textContent =
-      employees.filter(
-        (employee) =>
-          employee.employment_status ===
-          "active"
-      ).length;
-
-
-    employeeLeaveCount.textContent =
-      employees.filter(
-        (employee) =>
-          employee.employment_status ===
-          "on_leave"
-      ).length;
-
-
-    /*
-      Inactive card includes both inactive and terminated.
-    */
-    employeeInactiveCount.textContent =
-      employees.filter(
-        (employee) =>
-          employee.employment_status ===
-            "inactive" ||
-
-          employee.employment_status ===
-            "terminated"
-      ).length;
+    employeeTotalCount.textContent = employees.length;
+    employeeActiveCount.textContent = employees.filter(
+      (employee) => employee.employment_status === "active"
+    ).length;
+    employeeLeaveCount.textContent = employees.filter(
+      (employee) => employee.employment_status === "on_leave"
+    ).length;
+    employeeInactiveCount.textContent = employees.filter(
+      (employee) =>
+        employee.employment_status === "inactive" ||
+        employee.employment_status === "terminated"
+    ).length;
   }
 
-
-  /* =========================================================
-     POSITION FILTER
-  ========================================================= */
-
   function populateRoleFilter() {
-
-    const currentValue =
-      employeeRoleFilter.value;
-
-
+    const currentValue = employeeRoleFilter.value;
     const roles = [
-      ...new Set(
-        employees
-          .map(
-            (employee) =>
-              employee.job_title
-          )
-          .filter(Boolean)
-      )
-    ].sort(
-      (a, b) =>
-        a.localeCompare(b)
-    );
-
+      ...new Set(employees.map((employee) => employee.job_title).filter(Boolean))
+    ].sort((a, b) => a.localeCompare(b));
 
     employeeRoleFilter.innerHTML =
       '<option value="">All positions</option>' +
-
       roles
-        .map(
-          (role) =>
-            `<option value="${esc(role)}">${esc(role)}</option>`
-        )
+        .map((role) => `<option value="${esc(role)}">${esc(role)}</option>`)
         .join("");
 
-
-    if (
-      roles.includes(
-        currentValue
-      )
-    ) {
-      employeeRoleFilter.value =
-        currentValue;
+    if (roles.includes(currentValue)) {
+      employeeRoleFilter.value = currentValue;
     }
   }
 
-
-  /* =========================================================
-     FILTER EMPLOYEES
-  ========================================================= */
-
   function filteredEmployees() {
+    const searchText = employeeSearch.value.trim().toLowerCase();
+    const selectedStatus = employeeStatusFilter.value;
+    const selectedRole = employeeRoleFilter.value;
 
-    const searchText =
-      employeeSearch
-        .value
-        .trim()
+    return employees.filter((employee) => {
+      const searchableText = [
+        employee.full_name,
+        employee.personal_email,
+        employee.work_email,
+        employee.phone_whatsapp,
+        employee.job_title,
+        employee.supervisor_name
+      ]
+        .filter(Boolean)
+        .join(" ")
         .toLowerCase();
 
+      const matchesSearch = !searchText || searchableText.includes(searchText);
+      const matchesStatus =
+        !selectedStatus || employee.employment_status === selectedStatus;
+      const matchesRole = !selectedRole || employee.job_title === selectedRole;
 
-    const selectedStatus =
-      employeeStatusFilter.value;
-
-
-    const selectedRole =
-      employeeRoleFilter.value;
-
-
-    return employees.filter(
-      (employee) => {
-
-        const searchableText = [
-          employee.full_name,
-          employee.personal_email,
-          employee.work_email,
-          employee.phone_whatsapp,
-          employee.job_title,
-          employee.supervisor_name
-        ]
-          .filter(Boolean)
-          .join(" ")
-          .toLowerCase();
-
-
-        const matchesSearch =
-          !searchText ||
-          searchableText.includes(
-            searchText
-          );
-
-
-        const matchesStatus =
-          !selectedStatus ||
-          employee.employment_status ===
-            selectedStatus;
-
-
-        const matchesRole =
-          !selectedRole ||
-          employee.job_title ===
-            selectedRole;
-
-
-        return (
-          matchesSearch &&
-          matchesStatus &&
-          matchesRole
-        );
-      }
-    );
+      return matchesSearch && matchesStatus && matchesRole;
+    });
   }
 
-
-  /* =========================================================
-     RENDER EMPLOYEE TABLE
-  ========================================================= */
-
   function renderEmployees() {
+    const rows = filteredEmployees();
 
-    const rows =
-      filteredEmployees();
-
-
-    if (
-      !rows.length
-    ) {
-
+    if (!rows.length) {
       employeesBody.innerHTML = `
         <tr>
-
-          <td
-            colspan="6"
-            class="admin-empty-cell"
-          >
+          <td colspan="6" class="admin-empty-cell">
             No employees match the current filters.
           </td>
-
         </tr>
       `;
-
       return;
     }
 
-
-    employeesBody.innerHTML =
-      rows
-        .map(
-          (employee) => `
-            <tr>
-
-              <td>
-
-                <span class="admin-applicant-name">
-                  ${esc(
-                    employee.full_name
-                  )}
-                </span>
-
-                <span class="admin-applicant-email">
-                  ${esc(
-                    employee.work_email ||
-                    employee.personal_email ||
-                    "No email"
-                  )}
-                </span>
-
-              </td>
-
-
-              <td>
-                ${esc(
-                  employee.job_title
-                )}
-              </td>
-
-
-              <td>
-                ${esc(
-                  formatDate(
-                    employee.start_date
-                  )
-                )}
-              </td>
-
-
-              <td>
-                ${esc(
-                  textOrDash(
-                    employee.supervisor_name
-                  )
-                )}
-              </td>
-
-
-              <td>
-
-                <span class="admin-status-badge">
-                  ${esc(
-                    formatStatus(
-                      employee.employment_status
-                    )
-                  )}
-                </span>
-
-              </td>
-
-
-              <td>
-
-                <button
-                  type="button"
-                  class="admin-table-button"
-                  data-action="employee-details"
-                  data-id="${esc(
-                    employee.id
-                  )}"
-                >
-                  View
-                </button>
-
-              </td>
-
-            </tr>
-          `
-        )
-        .join("");
+    employeesBody.innerHTML = rows
+      .map(
+        (employee) => `
+          <tr>
+            <td>
+              <span class="admin-applicant-name">
+                ${esc(employee.full_name)}
+              </span>
+              <span class="admin-applicant-email">
+                ${esc(employee.work_email || employee.personal_email || "No email")}
+              </span>
+            </td>
+            <td>${esc(employee.job_title)}</td>
+            <td>${esc(formatDate(employee.start_date))}</td>
+            <td>${esc(textOrDash(employee.supervisor_name))}</td>
+            <td>
+              <span class="admin-status-badge">
+                ${esc(formatStatus(employee.employment_status))}
+              </span>
+            </td>
+            <td>
+              <button
+                type="button"
+                class="admin-table-button"
+                data-action="employee-details"
+                data-id="${esc(employee.id)}"
+              >
+                View
+              </button>
+            </td>
+          </tr>
+        `
+      )
+      .join("");
   }
 
-
-  /* =========================================================
-     DETAIL ITEM
-  ========================================================= */
-
-  function detailItem(
-    label,
-    value,
-    wide = false
-  ) {
-
+  function detailItem(label, value, wide = false) {
     return `
-      <div
-        class="admin-detail-item ${wide ? "wide" : ""}"
-      >
-
-        <strong>
-          ${esc(label)}
-        </strong>
-
-        <span>
-          ${esc(
-            textOrDash(value)
-          )}
-        </span>
-
+      <div class="admin-detail-item ${wide ? "wide" : ""}">
+        <strong>${esc(label)}</strong>
+        <span>${esc(textOrDash(value))}</span>
       </div>
     `;
   }
 
+  async function openEmployeeDetails(employeeId) {
+    selectedEmployee = employees.find((employee) => employee.id === employeeId);
+    if (!selectedEmployee) return;
 
-  /* =========================================================
-     OPEN EMPLOYEE DETAILS
-  ========================================================= */
+    clearMessage(employeeDetailMessage);
+    clearMessage(employeeDocumentMessage);
 
-  async function openEmployeeDetails(
-    employeeId
-  ) {
-
-    selectedEmployee =
-      employees.find(
-        (employee) =>
-          employee.id ===
-          employeeId
-      );
-
-
-    if (
-      !selectedEmployee
-    ) {
-      return;
-    }
-
-
-    clearMessage(
-      employeeDetailMessage
-    );
-
-
-    employeeDetailName.textContent =
-      selectedEmployee.full_name;
-
-
+    employeeDetailName.textContent = selectedEmployee.full_name;
     refreshEmployeeSummary();
 
+    employeeStatus.value = selectedEmployee.employment_status || "active";
+    employeeWorkEmail.value = selectedEmployee.work_email || "";
+    employeeJobTitle.value = selectedEmployee.job_title || "";
+    employeeStartDate.value = selectedEmployee.start_date || "";
+    employeeSupervisor.value = selectedEmployee.supervisor_name || "";
+    employeeNotes.value = selectedEmployee.employee_notes || "";
 
-    employeeStatus.value =
-      selectedEmployee.employment_status ||
-      "active";
+    resetEmployeeDocumentUploadForm();
 
-
-    employeeWorkEmail.value =
-      selectedEmployee.work_email ||
-      "";
-
-
-    employeeJobTitle.value =
-      selectedEmployee.job_title ||
-      "";
-
-
-    employeeStartDate.value =
-      selectedEmployee.start_date ||
-      "";
-
-
-    employeeSupervisor.value =
-      selectedEmployee.supervisor_name ||
-      "";
-
-
-    employeeNotes.value =
-      selectedEmployee.employee_notes ||
-      "";
-
-
-    /*
-      Show loading message before opening.
-    */
-    if (
-      employeeStatusHistoryList
-    ) {
-
+    if (employeeStatusHistoryList) {
       employeeStatusHistoryList.innerHTML = `
         <p class="admin-status-history-empty">
           Loading employment status history…
@@ -1048,101 +483,362 @@
       `;
     }
 
+    if (employeeDocumentsList) {
+      employeeDocumentsList.innerHTML = `
+        <p class="admin-status-history-empty">
+          Loading employee documents…
+        </p>
+      `;
+    }
 
     employeeDialog.showModal();
 
-
-    /*
-      Load status history after dialog opens.
-    */
-    await loadEmployeeStatusHistory(
-      selectedEmployee.id
-    );
+    await Promise.all([
+      loadEmployeeStatusHistory(selectedEmployee.id),
+      loadEmployeeDocuments(selectedEmployee.id)
+    ]);
   }
 
-
-  /* =========================================================
-     REFRESH EMPLOYEE SUMMARY
-  ========================================================= */
-
   function refreshEmployeeSummary() {
-
-    if (
-      !selectedEmployee
-    ) {
-      return;
-    }
-
+    if (!selectedEmployee) return;
 
     employeeDetailContent.innerHTML = [
-
-      detailItem(
-        "Personal Email",
-        selectedEmployee.personal_email
-      ),
-
-      detailItem(
-        "Phone / WhatsApp",
-        selectedEmployee.phone_whatsapp
-      ),
-
-      detailItem(
-        "Current Position",
-        selectedEmployee.job_title
-      ),
-
+      detailItem("Personal Email", selectedEmployee.personal_email),
+      detailItem("Phone / WhatsApp", selectedEmployee.phone_whatsapp),
+      detailItem("Current Position", selectedEmployee.job_title),
       detailItem(
         "Employment Status",
-        formatStatus(
-          selectedEmployee.employment_status
-        )
+        formatStatus(selectedEmployee.employment_status)
       ),
-
-      detailItem(
-        "Start Date",
-        formatDate(
-          selectedEmployee.start_date
-        )
-      ),
-
-      detailItem(
-        "Supervisor",
-        selectedEmployee.supervisor_name
-      ),
-
-      detailItem(
-        "PIWS Work Email",
-        selectedEmployee.work_email
-      ),
-
+      detailItem("Start Date", formatDate(selectedEmployee.start_date)),
+      detailItem("Supervisor", selectedEmployee.supervisor_name),
+      detailItem("PIWS Work Email", selectedEmployee.work_email),
       detailItem(
         "Onboarding Completed",
         selectedEmployee.onboarding_completed_at
-          ? formatDateTime(
-              selectedEmployee.onboarding_completed_at
-            )
+          ? formatDateTime(selectedEmployee.onboarding_completed_at)
           : "—"
       )
-
     ].join("");
   }
 
-
   /* =========================================================
-     LOAD EMPLOYEE STATUS HISTORY
+     EMPLOYEE DOCUMENTS
   ========================================================= */
 
-  async function loadEmployeeStatusHistory(
-    employeeId
-  ) {
+  function resetEmployeeDocumentUploadForm() {
+    if (employeeDocumentType) employeeDocumentType.value = "";
+    if (employeeDocumentTitle) employeeDocumentTitle.value = "";
+    if (employeeDocumentFile) employeeDocumentFile.value = "";
+    clearMessage(employeeDocumentMessage);
+  }
 
-    if (
-      !employeeStatusHistoryList ||
-      !employeeId
-    ) {
+  async function loadEmployeeDocuments(employeeId) {
+    if (!employeeDocumentsList || !employeeId) return;
+
+    employeeDocumentsList.innerHTML = `
+      <p class="admin-status-history-empty">
+        Loading employee documents…
+      </p>
+    `;
+
+    try {
+      const { data, error } = await client
+        .from("employee_documents")
+        .select(`
+          id,
+          employee_id,
+          document_type,
+          document_title,
+          file_path,
+          original_file_name,
+          mime_type,
+          file_size_bytes,
+          uploaded_by,
+          uploaded_at
+        `)
+        .eq("employee_id", employeeId)
+        .order("uploaded_at", { ascending: false });
+
+      if (error) throw error;
+
+      selectedEmployeeDocuments = data || [];
+      renderEmployeeDocuments();
+    } catch (error) {
+      console.error("Unable to load employee documents:", error);
+      selectedEmployeeDocuments = [];
+      employeeDocumentsList.innerHTML = `
+        <p class="admin-status-history-empty">
+          Employee documents could not be loaded.
+        </p>
+      `;
+    }
+  }
+
+  function renderEmployeeDocuments() {
+    if (!employeeDocumentsList) return;
+
+    if (!selectedEmployeeDocuments.length) {
+      employeeDocumentsList.innerHTML = `
+        <p class="admin-status-history-empty">
+          No employee documents have been uploaded yet.
+        </p>
+      `;
       return;
     }
 
+    employeeDocumentsList.innerHTML = selectedEmployeeDocuments
+      .map(
+        (documentRecord) => `
+          <article class="admin-status-history-item">
+            <div>
+              <p class="admin-status-history-change">
+                ${esc(documentRecord.document_title)}
+              </p>
+              <p class="admin-status-history-meta">
+                ${esc(formatDocumentType(documentRecord.document_type))}
+                • ${esc(documentRecord.original_file_name)}
+                • ${esc(formatFileSize(documentRecord.file_size_bytes))}
+                • ${esc(formatDateTime(documentRecord.uploaded_at))}
+              </p>
+            </div>
+
+            <div class="admin-dialog-actions">
+              <button
+                type="button"
+                class="admin-secondary-button"
+                data-document-action="open"
+                data-document-id="${esc(documentRecord.id)}"
+              >
+                Open
+              </button>
+
+              <button
+                type="button"
+                class="admin-danger-button"
+                data-document-action="delete"
+                data-document-id="${esc(documentRecord.id)}"
+              >
+                Delete
+              </button>
+            </div>
+          </article>
+        `
+      )
+      .join("");
+  }
+
+  async function uploadEmployeeDocument() {
+    clearMessage(employeeDocumentMessage);
+
+    if (!selectedEmployee) {
+      showMessage(
+        employeeDocumentMessage,
+        "Open an employee before uploading a document.",
+        "error"
+      );
+      return;
+    }
+
+    const documentType = employeeDocumentType.value;
+    const documentTitle = employeeDocumentTitle.value.trim();
+    const file = employeeDocumentFile.files?.[0];
+
+    if (!documentType) {
+      showMessage(employeeDocumentMessage, "Choose a document type.", "error");
+      return;
+    }
+
+    if (!documentTitle) {
+      showMessage(employeeDocumentMessage, "Enter a document title.", "error");
+      return;
+    }
+
+    const fileValidationError = validateDocumentFile(file);
+    if (fileValidationError) {
+      showMessage(employeeDocumentMessage, fileValidationError, "error");
+      return;
+    }
+
+    uploadEmployeeDocumentButton.disabled = true;
+    uploadEmployeeDocumentButton.textContent = "Uploading…";
+
+    const documentId = createDocumentId();
+    const safeFileName = sanitizeFileName(file.name);
+    const filePath = `${selectedEmployee.id}/${documentId}-${safeFileName}`;
+    const mimeType = getMimeTypeForFile(file);
+
+    let fileUploaded = false;
+
+    try {
+      const { error: uploadError } = await client.storage
+        .from(EMPLOYEE_DOCUMENT_BUCKET)
+        .upload(filePath, file, {
+          cacheControl: "3600",
+          upsert: false,
+          contentType: mimeType
+        });
+
+      if (uploadError) throw uploadError;
+      fileUploaded = true;
+
+      const {
+        data: documentRecord,
+        error: metadataError
+      } = await client
+        .from("employee_documents")
+        .insert({
+          id: documentId,
+          employee_id: selectedEmployee.id,
+          document_type: documentType,
+          document_title: documentTitle,
+          file_path: filePath,
+          original_file_name: file.name,
+          mime_type: mimeType,
+          file_size_bytes: file.size,
+          uploaded_by: currentUser.id
+        })
+        .select("*")
+        .single();
+
+      if (metadataError) {
+        await client.storage
+          .from(EMPLOYEE_DOCUMENT_BUCKET)
+          .remove([filePath]);
+        fileUploaded = false;
+        throw metadataError;
+      }
+
+      selectedEmployeeDocuments.unshift(documentRecord);
+      renderEmployeeDocuments();
+      resetEmployeeDocumentUploadForm();
+
+      showMessage(
+        employeeDocumentMessage,
+        "Employee document uploaded successfully.",
+        "success"
+      );
+    } catch (error) {
+      console.error("Unable to upload employee document:", error);
+
+      if (fileUploaded) {
+        try {
+          await client.storage
+            .from(EMPLOYEE_DOCUMENT_BUCKET)
+            .remove([filePath]);
+        } catch (cleanupError) {
+          console.error("Unable to clean up uploaded file:", cleanupError);
+        }
+      }
+
+      showMessage(
+        employeeDocumentMessage,
+        "The employee document could not be uploaded.",
+        "error"
+      );
+    } finally {
+      uploadEmployeeDocumentButton.disabled = false;
+      uploadEmployeeDocumentButton.textContent = "Upload Document";
+    }
+  }
+
+  async function openEmployeeDocument(documentId) {
+    const documentRecord = selectedEmployeeDocuments.find(
+      (item) => item.id === documentId
+    );
+    if (!documentRecord) return;
+
+    clearMessage(employeeDocumentMessage);
+
+    const documentWindow = window.open("about:blank", "_blank");
+
+    try {
+      const { data, error } = await client.storage
+        .from(EMPLOYEE_DOCUMENT_BUCKET)
+        .createSignedUrl(documentRecord.file_path, 120);
+
+      if (error) throw error;
+      if (!data?.signedUrl) {
+        throw new Error("Signed document URL was not returned.");
+      }
+
+      if (documentWindow) {
+        documentWindow.opener = null;
+        documentWindow.location.href = data.signedUrl;
+      } else {
+        window.location.href = data.signedUrl;
+      }
+    } catch (error) {
+      console.error("Unable to open employee document:", error);
+      if (documentWindow) documentWindow.close();
+      showMessage(
+        employeeDocumentMessage,
+        "The employee document could not be opened.",
+        "error"
+      );
+    }
+  }
+
+  async function deleteEmployeeDocument(documentId) {
+    const documentRecord = selectedEmployeeDocuments.find(
+      (item) => item.id === documentId
+    );
+    if (!documentRecord) return;
+
+    const confirmed = window.confirm(
+      `Delete "${documentRecord.document_title}"?\n\nThis permanently removes the private file and its PIWS document record.`
+    );
+
+    if (!confirmed) return;
+
+    clearMessage(employeeDocumentMessage);
+
+    try {
+      const { error: storageError } = await client.storage
+        .from(EMPLOYEE_DOCUMENT_BUCKET)
+        .remove([documentRecord.file_path]);
+
+      if (storageError) throw storageError;
+
+      const { error: databaseError } = await client
+        .from("employee_documents")
+        .delete()
+        .eq("id", documentRecord.id);
+
+      if (databaseError) throw databaseError;
+
+      selectedEmployeeDocuments = selectedEmployeeDocuments.filter(
+        (item) => item.id !== documentRecord.id
+      );
+
+      renderEmployeeDocuments();
+
+      showMessage(
+        employeeDocumentMessage,
+        "Employee document deleted successfully.",
+        "success"
+      );
+    } catch (error) {
+      console.error("Unable to delete employee document:", error);
+
+      if (selectedEmployee) {
+        await loadEmployeeDocuments(selectedEmployee.id);
+      }
+
+      showMessage(
+        employeeDocumentMessage,
+        "The employee document could not be fully deleted. The document list has been refreshed.",
+        "error"
+      );
+    }
+  }
+
+  /* =========================================================
+     STATUS HISTORY
+  ========================================================= */
+
+  async function loadEmployeeStatusHistory(employeeId) {
+    if (!employeeStatusHistoryList || !employeeId) return;
 
     employeeStatusHistoryList.innerHTML = `
       <p class="admin-status-history-empty">
@@ -1150,156 +846,63 @@
       </p>
     `;
 
-
     try {
+      const { data, error } = await client
+        .from("employee_status_history")
+        .select(`
+          id,
+          employee_id,
+          old_status,
+          new_status,
+          changed_by,
+          changed_at
+        `)
+        .eq("employee_id", employeeId)
+        .order("changed_at", { ascending: false });
 
-      const {
-        data,
-        error
-      } =
-        await client
-          .from(
-            "employee_status_history"
-          )
-          .select(`
-            id,
-            employee_id,
-            old_status,
-            new_status,
-            changed_by,
-            changed_at
-          `)
-          .eq(
-            "employee_id",
-            employeeId
-          )
-          .order(
-            "changed_at",
-            {
-              ascending:
-                false
-            }
-          );
+      if (error) throw error;
 
+      const history = data || [];
 
-      if (error) {
-        throw error;
-      }
-
-
-      const history =
-        data || [];
-
-
-      if (
-        !history.length
-      ) {
-
+      if (!history.length) {
         employeeStatusHistoryList.innerHTML = `
           <p class="admin-status-history-empty">
             No employment status history has been recorded yet.
           </p>
         `;
-
         return;
       }
 
+      employeeStatusHistoryList.innerHTML = history
+        .map((entry) => {
+          const statusChange = entry.old_status
+            ? `${formatStatus(entry.old_status)} → ${formatStatus(entry.new_status)}`
+            : `Employee created → ${formatStatus(entry.new_status)}`;
 
-      employeeStatusHistoryList.innerHTML =
-        history
-          .map(
-            (entry) => {
+          let changedBy = "System";
 
-              let statusChange;
+          if (entry.changed_by) {
+            changedBy =
+              currentUser && entry.changed_by === currentUser.id
+                ? currentAdminDisplayName
+                : "PIWS Administrator";
+          }
 
-
-              /*
-                old_status = null means this is the
-                employee's starting status.
-              */
-              if (
-                entry.old_status
-              ) {
-
-                statusChange =
-                  `${formatStatus(entry.old_status)} → ${formatStatus(entry.new_status)}`;
-
-              } else {
-
-                statusChange =
-                  `Employee created → ${formatStatus(entry.new_status)}`;
-
-              }
-
-
-              /*
-                Determine who changed the status.
-              */
-              let changedBy =
-                "System";
-
-
-              if (
-                entry.changed_by
-              ) {
-
-                if (
-                  currentUser &&
-                  entry.changed_by ===
-                    currentUser.id
-                ) {
-
-                  changedBy =
-                    currentAdminDisplayName;
-
-                } else {
-
-                  changedBy =
-                    "PIWS Administrator";
-
-                }
-              }
-
-
-              return `
-                <article
-                  class="admin-status-history-item"
-                >
-
-                  <p
-                    class="admin-status-history-change"
-                  >
-                    ${esc(statusChange)}
-                  </p>
-
-
-                  <p
-                    class="admin-status-history-meta"
-                  >
-                    ${esc(
-                      formatDateTime(
-                        entry.changed_at
-                      )
-                    )}
-                    • Changed by
-                    ${esc(changedBy)}
-                  </p>
-
-                </article>
-              `;
-            }
-          )
-          .join("");
-
-
+          return `
+            <article class="admin-status-history-item">
+              <p class="admin-status-history-change">
+                ${esc(statusChange)}
+              </p>
+              <p class="admin-status-history-meta">
+                ${esc(formatDateTime(entry.changed_at))}
+                • Changed by ${esc(changedBy)}
+              </p>
+            </article>
+          `;
+        })
+        .join("");
     } catch (error) {
-
-      console.error(
-        "Unable to load employee status history:",
-        error
-      );
-
-
+      console.error("Unable to load employee status history:", error);
       employeeStatusHistoryList.innerHTML = `
         <p class="admin-status-history-empty">
           Employment status history could not be loaded.
@@ -1308,468 +911,195 @@
     }
   }
 
-
   /* =========================================================
      SAVE EMPLOYEE
   ========================================================= */
 
   async function saveEmployee() {
+    if (!selectedEmployee) return;
 
-    if (
-      !selectedEmployee
-    ) {
+    clearMessage(employeeDetailMessage);
+
+    const jobTitle = employeeJobTitle.value.trim();
+    if (!jobTitle) {
+      showMessage(employeeDetailMessage, "Job title is required.", "error");
       return;
     }
 
-
-    clearMessage(
-      employeeDetailMessage
-    );
-
-
-    const jobTitle =
-      employeeJobTitle
-        .value
-        .trim();
-
-
-    if (
-      !jobTitle
-    ) {
-
-      showMessage(
-        employeeDetailMessage,
-        "Job title is required.",
-        "error"
-      );
-
-      return;
-    }
-
-
-    const workEmail =
-      employeeWorkEmail
-        .value
-        .trim();
-
-
-    if (
-      workEmail &&
-      !employeeWorkEmail.checkValidity()
-    ) {
-
+    const workEmail = employeeWorkEmail.value.trim();
+    if (workEmail && !employeeWorkEmail.checkValidity()) {
       showMessage(
         employeeDetailMessage,
         "Enter a valid PIWS work email address.",
         "error"
       );
-
       return;
     }
 
-
-    saveEmployeeButton.disabled =
-      true;
-
-
-    saveEmployeeButton.textContent =
-      "Saving…";
-
+    saveEmployeeButton.disabled = true;
+    saveEmployeeButton.textContent = "Saving…";
 
     try {
-
       const updateData = {
-
-        employment_status:
-          employeeStatus.value,
-
-        work_email:
-          workEmail ||
-          null,
-
-        job_title:
-          jobTitle,
-
-        start_date:
-          employeeStartDate.value ||
-          null,
-
-        supervisor_name:
-          employeeSupervisor
-            .value
-            .trim() ||
-          null,
-
-        employee_notes:
-          employeeNotes
-            .value
-            .trim() ||
-          null
-
+        employment_status: employeeStatus.value,
+        work_email: workEmail || null,
+        job_title: jobTitle,
+        start_date: employeeStartDate.value || null,
+        supervisor_name: employeeSupervisor.value.trim() || null,
+        employee_notes: employeeNotes.value.trim() || null
       };
 
+      const { data, error } = await client
+        .from("piws_employees")
+        .update(updateData)
+        .eq("id", selectedEmployee.id)
+        .select("*")
+        .single();
 
-      const {
-        data,
-        error
-      } =
-        await client
-          .from(
-            "piws_employees"
-          )
-          .update(
-            updateData
-          )
-          .eq(
-            "id",
-            selectedEmployee.id
-          )
-          .select("*")
-          .single();
+      if (error) throw error;
 
+      selectedEmployee = data;
 
-      if (
-        error
-      ) {
-        throw error;
-      }
-
-
-      selectedEmployee =
-        data;
-
-
-      const employeeIndex =
-        employees.findIndex(
-          (employee) =>
-            employee.id ===
-            selectedEmployee.id
-        );
-
-
-      if (
-        employeeIndex !== -1
-      ) {
-
-        employees[
-          employeeIndex
-        ] =
-          selectedEmployee;
-      }
-
-
-      updateEmployeeStats();
-
-      populateRoleFilter();
-
-      renderEmployees();
-
-      refreshEmployeeSummary();
-
-
-      /*
-        Reload audit history.
-
-        If employment status changed,
-        the database trigger has already created
-        the new history row.
-      */
-      await loadEmployeeStatusHistory(
-        selectedEmployee.id
+      const employeeIndex = employees.findIndex(
+        (employee) => employee.id === selectedEmployee.id
       );
 
+      if (employeeIndex !== -1) {
+        employees[employeeIndex] = selectedEmployee;
+      }
+
+      updateEmployeeStats();
+      populateRoleFilter();
+      renderEmployees();
+      refreshEmployeeSummary();
+
+      await loadEmployeeStatusHistory(selectedEmployee.id);
 
       showMessage(
         employeeDetailMessage,
         "Employee record updated successfully.",
         "success"
       );
-
-
     } catch (error) {
-
-      console.error(
-        "Unable to save employee:",
-        error
-      );
-
-
+      console.error("Unable to save employee:", error);
       showMessage(
         employeeDetailMessage,
         "The employee record could not be updated.",
         "error"
       );
-
-
     } finally {
-
-      saveEmployeeButton.disabled =
-        false;
-
-
-      saveEmployeeButton.textContent =
-        "Save Employee";
+      saveEmployeeButton.disabled = false;
+      saveEmployeeButton.textContent = "Save Employee";
     }
   }
 
-
   /* =========================================================
-     MANUAL LOGOUT
-
-     Clicking the Log Out button intentionally
-     revokes sessions across browsers/devices.
+     LOGOUT / INACTIVITY
   ========================================================= */
 
   async function manualLogout() {
-
     stopIdleProtection();
-
-
     try {
-
-      await client.auth.signOut({
-        scope:
-          "global"
-      });
-
-
+      await client.auth.signOut({ scope: "global" });
     } finally {
-
       location.replace("./");
     }
   }
-
-
-  /* =========================================================
-     INACTIVITY LOGOUT
-
-     An inactive browser should log out only itself.
-
-     It should NOT log out an administrator who is actively
-     working in another browser.
-  ========================================================= */
 
   async function idleLogout() {
-
     stopIdleProtection();
-
-
     try {
-
-      await client.auth.signOut({
-        scope:
-          "local"
-      });
-
-
+      await client.auth.signOut({ scope: "local" });
     } finally {
-
       location.replace("./");
     }
   }
 
-
-  /* =========================================================
-     INACTIVITY PROTECTION
-  ========================================================= */
-
   function startIdleProtection() {
-
     resetIdleTimer();
 
-
-    [
-      "pointerdown",
-      "keydown",
-      "scroll",
-      "touchstart"
-    ].forEach(
+    ["pointerdown", "keydown", "scroll", "touchstart"].forEach(
       (eventName) => {
-
-        window.addEventListener(
-          eventName,
-          handleActivity,
-          {
-            passive:
-              true
-          }
-        );
+        window.addEventListener(eventName, handleActivity, { passive: true });
       }
     );
   }
 
-
   function handleActivity() {
-
-    const now =
-      Date.now();
-
-
-    if (
-      now -
-      lastActivityReset <
-      5000
-    ) {
-      return;
-    }
-
-
-    lastActivityReset =
-      now;
-
-
+    const now = Date.now();
+    if (now - lastActivityReset < 5000) return;
+    lastActivityReset = now;
     resetIdleTimer();
   }
 
-
   function resetIdleTimer() {
-
-    if (
-      idleTimer
-    ) {
-
-      clearTimeout(
-        idleTimer
-      );
-    }
-
-
-    idleTimer =
-      setTimeout(
-        idleLogout,
-        IDLE_LIMIT_MS
-      );
+    if (idleTimer) clearTimeout(idleTimer);
+    idleTimer = setTimeout(idleLogout, IDLE_LIMIT_MS);
   }
-
 
   function stopIdleProtection() {
-
-    if (
-      idleTimer
-    ) {
-
-      clearTimeout(
-        idleTimer
-      );
-
-
-      idleTimer =
-        null;
+    if (idleTimer) {
+      clearTimeout(idleTimer);
+      idleTimer = null;
     }
   }
 
-
   /* =========================================================
-     EVENT LISTENERS
+     EVENTS
   ========================================================= */
 
   function wireEvents() {
+    refreshEmployeesButton.addEventListener("click", loadEmployees);
+    employeeSearch.addEventListener("input", renderEmployees);
+    employeeStatusFilter.addEventListener("change", renderEmployees);
+    employeeRoleFilter.addEventListener("change", renderEmployees);
 
-    /* Refresh employees */
-    refreshEmployeesButton.addEventListener(
-      "click",
-      loadEmployees
-    );
+    employeesBody.addEventListener("click", (event) => {
+      const button = event.target.closest(
+        'button[data-action="employee-details"]'
+      );
 
+      if (!button) return;
+      openEmployeeDetails(button.dataset.id);
+    });
 
-    /* Employee search */
-    employeeSearch.addEventListener(
-      "input",
-      renderEmployees
-    );
+    if (employeeDocumentsList) {
+      employeeDocumentsList.addEventListener("click", (event) => {
+        const button = event.target.closest("button[data-document-action]");
+        if (!button) return;
 
+        const documentId = button.dataset.documentId;
 
-    /* Status filter */
-    employeeStatusFilter.addEventListener(
-      "change",
-      renderEmployees
-    );
-
-
-    /* Position filter */
-    employeeRoleFilter.addEventListener(
-      "change",
-      renderEmployees
-    );
-
-
-    /* -----------------------------------------------------
-       EMPLOYEE TABLE VIEW BUTTON
-    ----------------------------------------------------- */
-
-    employeesBody.addEventListener(
-      "click",
-      (event) => {
-
-        const button =
-          event.target.closest(
-            'button[data-action="employee-details"]'
-          );
-
-
-        if (
-          !button
-        ) {
-          return;
+        if (button.dataset.documentAction === "open") {
+          openEmployeeDocument(documentId);
         }
 
-
-        openEmployeeDetails(
-          button.dataset.id
-        );
-      }
-    );
-
-
-    /* Close employee dialog */
-    closeEmployeeDialog.addEventListener(
-      "click",
-      () => {
-        employeeDialog.close();
-      }
-    );
-
-
-    /* Save employee */
-    saveEmployeeButton.addEventListener(
-      "click",
-      saveEmployee
-    );
-
-
-    /* Manual global logout */
-    logoutButton.addEventListener(
-      "click",
-      manualLogout
-    );
-
-
-    /* -----------------------------------------------------
-       WATCH SUPABASE AUTHENTICATION
-    ----------------------------------------------------- */
-
-    client.auth.onAuthStateChange(
-      (
-        event,
-        session
-      ) => {
-
-        if (
-          event === "SIGNED_OUT" ||
-          !session
-        ) {
-
-          location.replace("./");
+        if (button.dataset.documentAction === "delete") {
+          deleteEmployeeDocument(documentId);
         }
+      });
+    }
+
+    if (uploadEmployeeDocumentButton) {
+      uploadEmployeeDocumentButton.addEventListener(
+        "click",
+        uploadEmployeeDocument
+      );
+    }
+
+    closeEmployeeDialog.addEventListener("click", () => {
+      employeeDialog.close();
+    });
+
+    saveEmployeeButton.addEventListener("click", saveEmployee);
+    logoutButton.addEventListener("click", manualLogout);
+
+    client.auth.onAuthStateChange((event, session) => {
+      if (event === "SIGNED_OUT" || !session) {
+        location.replace("./");
       }
-    );
+    });
   }
 
-
-  /* =========================================================
-     START EMPLOYEE MANAGEMENT
-  ========================================================= */
-
   initialize();
-
 })();

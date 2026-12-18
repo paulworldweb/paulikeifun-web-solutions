@@ -658,6 +658,228 @@
         </div>
 
         <!-- =====================================================
+            EMPLOYEE DOCUMENT MANAGEMENT
+
+            Private employee files are stored in the
+            Supabase Storage bucket:
+
+            employee-documents
+
+            The employee_documents database table stores
+            information about each file.
+
+            Only authorized PIWS administrators can access
+            these documents.
+        ====================================================== -->
+
+        <section
+            id="employee-documents-section"
+            class="admin-employee-documents"
+            aria-labelledby="employee-documents-heading"
+            >
+
+
+            <!-- ===================================================
+                SECTION HEADING
+            ==================================================== -->
+
+            <div class="admin-employee-documents-heading">
+
+                <div>
+
+                <p class="admin-section-label">
+                    Private Files
+                </p>
+
+                <h3 id="employee-documents-heading">
+                    Employee Documents
+                </h3>
+
+                <p class="admin-employee-documents-help">
+                    Upload and manage private employment-related
+                    documents for this employee.
+                </p>
+
+                </div>
+
+            </div>
+
+
+
+            <!-- ===================================================
+                SECURITY REMINDER
+            ==================================================== -->
+
+            <div class="admin-onboarding-security">
+
+                <strong>
+                Document security
+                </strong>
+
+                <p>
+                Upload only necessary PIWS employment documents.
+                Do not store passwords, unnecessary banking
+                information, NIN numbers, or other highly sensitive
+                personal information here.
+                </p>
+
+            </div>
+
+
+
+            <!-- ===================================================
+                DOCUMENT UPLOAD FORM
+            ==================================================== -->
+
+            <div class="admin-employee-document-upload">
+
+
+                <!-- Document type -->
+                <div class="admin-field">
+
+                <label for="employee-document-type">
+                    Document type
+                </label>
+
+                <select id="employee-document-type">
+
+                    <option value="">
+                    Select document type
+                    </option>
+
+                    <option value="employment_agreement">
+                    Employment Agreement
+                    </option>
+
+                    <option value="policy_acknowledgment">
+                    Policy Acknowledgment
+                    </option>
+
+                    <option value="training_certificate">
+                    Training Certificate
+                    </option>
+
+                    <option value="performance_review">
+                    Performance Review
+                    </option>
+
+                    <option value="leave_document">
+                    Leave Document
+                    </option>
+
+                    <option value="role_document">
+                    Role / Position Document
+                    </option>
+
+                    <option value="other">
+                    Other
+                    </option>
+
+                </select>
+
+                </div>
+
+
+
+                <!-- Document title -->
+                <div class="admin-field">
+
+                <label for="employee-document-title">
+                    Document title
+                </label>
+
+                <input
+                    id="employee-document-title"
+                    type="text"
+                    maxlength="250"
+                    placeholder="Example: Signed Employment Agreement"
+                >
+
+                </div>
+
+
+
+                <!-- File chooser -->
+                <div class="admin-field">
+
+                <label for="employee-document-file">
+                    Choose document
+                </label>
+
+                <input
+                    id="employee-document-file"
+                    type="file"
+                    accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                >
+
+                <small class="admin-field-help">
+                    PDF, DOC, or DOCX only. Maximum file size: 5 MB.
+                </small>
+
+                </div>
+
+
+
+                <!-- Upload message -->
+                <div
+                id="employee-document-message"
+                class="admin-message"
+                role="status"
+                aria-live="polite"
+                ></div>
+
+
+
+                <!-- Upload button -->
+                <div class="admin-employee-document-actions">
+
+                <button
+                    id="upload-employee-document-button"
+                    type="button"
+                    class="admin-primary-button"
+                >
+                    Upload Document
+                </button>
+
+                </div>
+
+            </div>
+
+
+
+            <!-- ===================================================
+                EXISTING DOCUMENTS
+            ==================================================== -->
+
+            <div class="admin-employee-document-list-wrapper">
+
+                <h4>
+                Stored Documents
+                </h4>
+
+
+                <!--
+                employees.js will populate this list from:
+
+                public.employee_documents
+                -->
+                <div
+                id="employee-documents-list"
+                class="admin-employee-documents-list"
+                aria-live="polite"
+                >
+
+                <p class="admin-status-history-empty">
+                    No employee documents have been loaded yet.
+                </p>
+
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- =====================================================
             EMPLOYEE STATUS HISTORY
             
             Shows the employment-status audit trail.
