@@ -1609,6 +1609,20 @@
         selectedEmployee.staff_photo_path
       );
 
+    /*
+      CR80 is the common credit-card / employee-ID size:
+
+      Landscape:
+      3.375 inches × 2.125 inches
+
+      PIWS uses portrait orientation:
+      2.125 inches × 3.375 inches
+
+      The browser may still print on normal Letter paper.
+      The CARD itself remains exactly CR80 size when the
+      print scale is kept at 100%.
+    */
+
     printWindow.document.write(`
       <!DOCTYPE html>
       <html lang="en">
@@ -1630,120 +1644,270 @@
             box-sizing: border-box;
           }
 
+          html,
           body {
             margin: 0;
-            padding: 40px;
+            min-height: 100%;
+          }
+
+          body {
+            padding: 0.35in;
             font-family: Arial, Helvetica, sans-serif;
             background: #ffffff;
             color: #17395f;
           }
 
-          .card {
-            max-width: 620px;
-            margin: 0 auto;
-            padding: 28px;
+          /*
+            Helpful on-screen reminder.
+            This text does NOT print.
+          */
+          .print-instructions {
+            width: 2.125in;
+            margin: 0 auto 18px;
+            padding: 10px 12px;
             border: 1px solid #d9e0e7;
-            border-radius: 18px;
+            border-radius: 8px;
+            background: #f7f9fc;
+            color: #566575;
+            font-size: 11px;
+            line-height: 1.45;
           }
 
-          .header {
-            padding-bottom: 20px;
-            margin-bottom: 22px;
-            border-bottom: 2px solid #d2a23d;
+          /*
+            Exact physical CR80 portrait dimensions.
+          */
+          .card {
+            width: 2.125in;
+            height: 3.375in;
+            margin: 0 auto;
+            overflow: hidden;
+            border: 0.012in solid #cfd7df;
+            border-radius: 0.10in;
+            background: #ffffff;
+            box-shadow: 0 0.06in 0.18in rgba(15, 39, 66, 0.10);
+          }
+
+          /* -----------------------------------------------
+             PIWS BRAND HEADER
+          ------------------------------------------------ */
+
+          .brand {
+            height: 0.48in;
+            padding: 0.09in 0.12in;
+            background: #17395f;
+            color: #ffffff;
           }
 
           .company {
             margin: 0;
-            font-size: 22px;
+            font-size: 8.5pt;
+            line-height: 1.05;
             font-weight: 800;
+            white-space: nowrap;
           }
 
           .label {
-            margin: 6px 0 0;
-            font-size: 12px;
+            margin: 0.035in 0 0;
+            color: #e0b552;
+            font-size: 4.9pt;
+            line-height: 1;
             font-weight: 800;
-            letter-spacing: 0.12em;
-            color: #9b7225;
+            letter-spacing: 0.07em;
+            text-transform: uppercase;
           }
 
-          h1 {
-            margin: 0 0 8px;
-            font-size: 30px;
-          }
+          /* -----------------------------------------------
+             PHOTO
+          ------------------------------------------------ */
 
-          .employee-number {
-            font-size: 17px;
-            font-weight: 800;
-            color: #9b7225;
-          }
-
-          .identity {
-            display: flex;
-            align-items: flex-start;
-            gap: 22px;
-            margin-top: 18px;
-          }
-
-          .staff-photo {
-            width: 110px;
-            height: 130px;
-            flex: 0 0 110px;
-            object-fit: cover;
-            object-position: center;
-            border: 1px solid #d9e0e7;
-            border-radius: 12px;
+          .photo-wrap {
+            width: 0.83in;
+            height: 0.98in;
+            margin: 0.11in auto 0.07in;
+            overflow: hidden;
+            border: 0.018in solid #d2a23d;
+            border-radius: 0.07in;
             background: #eef2f6;
           }
 
-          .identity-text {
-            min-width: 0;
-            flex: 1;
+          .staff-photo {
+            width: 100%;
+            height: 100%;
+            display: block;
+            object-fit: cover;
+            object-position: center;
+          }
+
+          .photo-placeholder {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0.05in;
+            color: #77818d;
+            font-size: 5pt;
+            font-weight: 700;
+            text-align: center;
+          }
+
+          /* -----------------------------------------------
+             EMPLOYEE IDENTITY
+          ------------------------------------------------ */
+
+          .identity {
+            padding: 0 0.11in;
+            text-align: center;
+          }
+
+          h1 {
+            margin: 0;
+            color: #17395f;
+            font-size: 12.5pt;
+            line-height: 1.05;
+            font-weight: 800;
+          }
+
+          .employee-number {
+            margin-top: 0.035in;
+            color: #9b7225;
+            font-size: 6.3pt;
+            line-height: 1.05;
+            font-weight: 800;
+            letter-spacing: 0.02em;
           }
 
           .role {
-            margin: 18px 0 0;
+            margin: 0.055in auto 0;
+            max-width: 1.85in;
             color: #34475a;
-            font-size: 15px;
-            line-height: 1.45;
+            font-size: 5.7pt;
+            line-height: 1.18;
             font-weight: 700;
+            text-align: center;
           }
+
+          .staff-pill {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.03in;
+            margin-top: 0.055in;
+            padding: 0.03in 0.07in;
+            border: 0.008in solid #b9dbc7;
+            border-radius: 999px;
+            background: #edf8f1;
+            color: #237348;
+            font-size: 4.3pt;
+            line-height: 1;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+          }
+
+          .staff-pill-dot {
+            width: 0.035in;
+            height: 0.035in;
+            border-radius: 50%;
+            background: #2d9b60;
+          }
+
+          /* -----------------------------------------------
+             QR / EMPLOYEE NUMBER FOOTER
+          ------------------------------------------------ */
 
           .footer {
             display: flex;
-            justify-content: space-between;
             align-items: center;
-            gap: 24px;
-            margin-top: 24px;
-            padding-top: 20px;
-            border-top: 1px solid #e2e7ed;
+            justify-content: space-between;
+            gap: 0.08in;
+            margin: 0.09in 0.10in 0;
+            padding-top: 0.08in;
+            border-top: 0.008in solid #e2e7ed;
+          }
+
+          .id-block {
+            min-width: 0;
+          }
+
+          .id-label {
+            margin: 0 0 0.02in;
+            color: #75808d;
+            font-size: 4.3pt;
+            line-height: 1;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+          }
+
+          .id-number {
+            margin: 0;
+            color: #17395f;
+            font-size: 7.1pt;
+            line-height: 1.05;
+            font-weight: 800;
+          }
+
+          .scan-text {
+            margin: 0.025in 0 0;
+            color: #7a8592;
+            font-size: 3.9pt;
+            line-height: 1.1;
           }
 
           .qr {
-            width: 110px;
-            height: 110px;
+            width: 0.68in;
+            height: 0.68in;
+            flex: 0 0 0.68in;
           }
 
           .qr img {
             width: 100%;
             height: 100%;
+            display: block;
           }
+
+          /* -----------------------------------------------
+             SECURITY FOOTER
+          ------------------------------------------------ */
 
           .security {
-            margin-top: 18px;
-            padding-top: 14px;
-            border-top: 1px solid #e2e7ed;
-            font-size: 11px;
-            line-height: 1.5;
-            color: #687483;
+            margin: 0.055in 0.10in 0;
+            padding-top: 0.045in;
+            border-top: 0.008in solid #edf0f3;
+            color: #7a8592;
+            font-size: 3.55pt;
+            line-height: 1.2;
+            text-align: center;
           }
 
+          /* -----------------------------------------------
+             PRINT RULES
+
+             We intentionally do NOT force the printer paper
+             to CR80 size. A normal Letter-size printer can
+             still print this exact-size card on the sheet.
+
+             IMPORTANT:
+             Keep print scale at 100% / Actual Size.
+          ------------------------------------------------ */
+
           @media print {
+            @page {
+              margin: 0.25in;
+            }
+
             body {
               padding: 0;
             }
 
+            .print-instructions {
+              display: none !important;
+            }
+
             .card {
-              border: 1px solid #cccccc;
+              margin: 0;
+              box-shadow: none;
+              print-color-adjust: exact;
+              -webkit-print-color-adjust: exact;
             }
           }
         </style>
@@ -1751,19 +1915,29 @@
 
       <body>
 
+        <div class="print-instructions">
+          <strong>PIWS Staff ID — CR80 portrait size</strong><br>
+          In the print dialog use <strong>100% / Actual Size</strong>.
+          Do not choose “Fit to page.” Turn on background graphics
+          if you want the navy PIWS header to print.
+        </div>
+
         <section class="card">
 
-          <div class="header">
+          <div class="brand">
+
             <p class="company">
               Paul Ikeifun Web Solutions
             </p>
 
             <p class="label">
-              PIWS STAFF IDENTIFICATION
+              Official Staff Identification
             </p>
+
           </div>
 
-          <div class="identity">
+
+          <div class="photo-wrap">
 
             ${
               staffPhotoUrl
@@ -1778,47 +1952,72 @@
                     )} staff photo"
                   >
                 `
-                : ""
+                : `
+                  <div class="photo-placeholder">
+                    No Photo
+                  </div>
+                `
             }
 
-            <div class="identity-text">
+          </div>
 
-              <h1>
-                ${esc(selectedEmployee.full_name || "Employee")}
-              </h1>
 
-              <div class="employee-number">
-                ${esc(employeeNumber)}
-              </div>
+          <div class="identity">
+
+            <h1>
+              ${esc(selectedEmployee.full_name || "Employee")}
+            </h1>
+
+            <div class="employee-number">
+              ${esc(employeeNumber)}
+            </div>
+
+            <p class="role">
+              ${esc(selectedEmployee.job_title || "—")}
+            </p>
+
+            <div class="staff-pill">
+
+              <span class="staff-pill-dot"></span>
+
+              <span>
+                PIWS STAFF
+              </span>
 
             </div>
 
           </div>
 
-          <p class="role">
-            ${esc(selectedEmployee.job_title || "—")}
-          </p>
 
           <div class="footer">
 
-            <div>
-              <small>
-                EMPLOYEE ID
-              </small>
+            <div class="id-block">
 
-              <h2>
+              <p class="id-label">
+                EMPLOYEE ID
+              </p>
+
+              <p class="id-number">
                 ${esc(employeeNumber)}
-              </h2>
+              </p>
+
+              <p class="scan-text">
+                Scan to verify PIWS staff
+              </p>
+
             </div>
+
 
             ${
               qrImageSource
                 ? `
                   <div class="qr">
+
                     <img
                       src="${qrImageSource}"
-                      alt="Employee ID QR code"
+                      alt="Employee verification QR code"
                     >
+
                   </div>
                 `
                 : ""
@@ -1826,18 +2025,31 @@
 
           </div>
 
+
           <p class="security">
             Official PIWS staff identification.
-            Scan the QR code to verify current employment information.
+            Scan QR code for current verification.
           </p>
 
         </section>
+
 
         <script>
           window.addEventListener(
             "load",
             () => {
-              window.print();
+
+              /*
+                Give remote images a brief chance to finish
+                before the print dialog opens.
+              */
+              window.setTimeout(
+                () => {
+                  window.print();
+                },
+                250
+              );
+
             }
           );
         <\/script>
@@ -1848,7 +2060,6 @@
 
     printWindow.document.close();
   }
-
 
   /* =========================================================
      STATUS HISTORY
