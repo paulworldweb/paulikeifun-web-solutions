@@ -1,0 +1,925 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0"
+  >
+
+  <meta
+    name="robots"
+    content="noindex, nofollow"
+  >
+
+  <title>PIWS Admin | Leads</title>
+
+  <!-- Existing PIWS website/admin styles -->
+  <link
+    rel="stylesheet"
+    href="../css/style.css"
+  >
+
+  <link
+    rel="stylesheet"
+    href="admin.css"
+  >
+
+  <!-- Step 7 Leads-specific styles -->
+  <link
+    rel="stylesheet"
+    href="leads.css"
+  >
+
+  <!-- Supabase -->
+  <script
+    src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"
+  ></script>
+
+  <!-- Existing PIWS Supabase configuration -->
+  <script
+    src="../join-us/supabase-config.js"
+  ></script>
+
+  <!-- Leads module -->
+  <script
+    src="leads.js"
+    defer
+  ></script>
+</head>
+
+
+<body class="admin-dashboard-page">
+
+  <!-- =====================================================
+       ADMIN HEADER
+  ====================================================== -->
+
+  <header class="admin-header">
+
+    <div class="admin-header-inner">
+
+      <a
+        href="../"
+        class="admin-logo-link"
+      >
+        <img
+          src="../images/logo.png"
+          alt="PIWS logo"
+          class="admin-logo"
+        >
+
+        <span>PIWS Admin</span>
+      </a>
+
+
+      <div class="admin-header-actions">
+
+        <span
+          id="admin-email"
+          class="admin-user-email"
+        ></span>
+
+        <a
+          href="dashboard.html"
+          class="admin-secondary-button"
+        >
+          Applicants
+        </a>
+
+        <a
+          href="employees.html"
+          class="admin-secondary-button"
+        >
+          Employees
+        </a>
+
+        <button
+          id="logout-button"
+          type="button"
+          class="admin-danger-button"
+        >
+          Log Out
+        </button>
+
+      </div>
+
+    </div>
+
+  </header>
+
+
+  <!-- =====================================================
+       MAIN LEADS DASHBOARD
+  ====================================================== -->
+
+  <main class="admin-dashboard">
+
+
+    <!-- ===================================================
+         HEADING
+    ==================================================== -->
+
+    <section class="admin-dashboard-heading">
+
+      <div>
+
+        <p class="admin-eyebrow">
+          Client Acquisition
+        </p>
+
+        <h1>
+          Leads Management
+        </h1>
+
+        <p>
+          Track potential PIWS customers from first inquiry
+          through qualification for a future quote.
+        </p>
+
+      </div>
+
+
+      <div class="piws-leads-heading-actions">
+
+        <button
+          id="add-lead-button"
+          type="button"
+          class="admin-secondary-button"
+        >
+          + Add Lead
+        </button>
+
+        <button
+          id="refresh-leads-button"
+          type="button"
+          class="admin-primary-button admin-inline-button"
+        >
+          Refresh Leads
+        </button>
+
+      </div>
+
+    </section>
+
+
+    <!-- ===================================================
+         SUMMARY CARDS
+    ==================================================== -->
+
+    <section
+      class="admin-stat-grid"
+      aria-label="Lead summary"
+    >
+
+      <article class="admin-stat-card">
+        <span>Total Leads</span>
+        <strong id="lead-total-count">0</strong>
+      </article>
+
+      <article class="admin-stat-card">
+        <span>New</span>
+        <strong id="lead-new-count">0</strong>
+      </article>
+
+      <article class="admin-stat-card">
+        <span>Follow-Up Due</span>
+        <strong id="lead-followup-count">0</strong>
+      </article>
+
+      <article class="admin-stat-card">
+        <span>Qualified</span>
+        <strong id="lead-qualified-count">0</strong>
+      </article>
+
+      <article class="admin-stat-card">
+        <span>Lost</span>
+        <strong id="lead-lost-count">0</strong>
+      </article>
+
+    </section>
+
+
+    <!-- ===================================================
+         SEARCH / FILTERS
+    ==================================================== -->
+
+    <section class="admin-panel">
+
+      <div class="piws-leads-filter-grid">
+
+        <div class="admin-field">
+          <label for="lead-search">
+            Search leads
+          </label>
+
+          <input
+            id="lead-search"
+            type="search"
+            placeholder="Name, business, email, phone, service..."
+          >
+        </div>
+
+
+        <div class="admin-field">
+          <label for="lead-status-filter">
+            Status
+          </label>
+
+          <select id="lead-status-filter">
+            <option value="">All statuses</option>
+            <option value="new">New</option>
+            <option value="assigned">Assigned</option>
+            <option value="contacted">Contacted</option>
+            <option value="follow_up">Follow-Up</option>
+            <option value="qualified">Qualified</option>
+            <option value="not_ready">Not Ready</option>
+            <option value="lost">Lost</option>
+            <option value="spam_invalid">Spam / Invalid</option>
+          </select>
+        </div>
+
+
+        <div class="admin-field">
+          <label for="lead-service-filter">
+            Service
+          </label>
+
+          <select id="lead-service-filter">
+            <option value="">All services</option>
+          </select>
+        </div>
+
+
+        <div class="admin-field">
+          <label for="lead-source-filter">
+            Source
+          </label>
+
+          <select id="lead-source-filter">
+            <option value="">All sources</option>
+          </select>
+        </div>
+
+
+        <div class="admin-field">
+          <label for="lead-assigned-filter">
+            Assigned staff
+          </label>
+
+          <select id="lead-assigned-filter">
+            <option value="">All staff / unassigned</option>
+          </select>
+        </div>
+
+      </div>
+
+    </section>
+
+
+    <!-- ===================================================
+         STATUS MESSAGE
+    ==================================================== -->
+
+    <div
+      id="lead-dashboard-message"
+      class="admin-message"
+      role="status"
+      aria-live="polite"
+    ></div>
+
+
+    <!-- ===================================================
+         LEADS TABLE
+    ==================================================== -->
+
+    <section class="admin-panel">
+
+      <div class="piws-leads-table-wrap">
+
+        <table class="admin-table piws-leads-table">
+
+          <thead>
+            <tr>
+              <th>Lead</th>
+              <th>Service</th>
+              <th>Source</th>
+              <th>Assigned To</th>
+              <th>Next Action</th>
+              <th>Status</th>
+              <th>Created</th>
+              <th>Details</th>
+            </tr>
+          </thead>
+
+          <tbody id="leads-body">
+
+            <tr>
+              <td
+                colspan="8"
+                class="admin-empty-cell"
+              >
+                Loading leads…
+              </td>
+            </tr>
+
+          </tbody>
+
+        </table>
+
+      </div>
+
+    </section>
+
+  </main>
+
+
+  <!-- =====================================================
+       MANUAL ADD LEAD DIALOG
+  ====================================================== -->
+
+  <dialog
+    id="add-lead-dialog"
+    class="admin-dialog piws-lead-dialog"
+  >
+
+    <div class="admin-dialog-header">
+
+      <div>
+        <p class="admin-eyebrow">
+          Manual Entry
+        </p>
+
+        <h2>
+          Add Lead
+        </h2>
+      </div>
+
+      <button
+        id="close-add-lead-dialog"
+        type="button"
+        class="admin-dialog-close"
+        aria-label="Close add lead dialog"
+      >
+        ×
+      </button>
+
+    </div>
+
+
+    <form
+      id="add-lead-form"
+      class="piws-lead-form"
+    >
+
+      <div class="piws-lead-form-grid">
+
+        <div class="admin-field">
+          <label for="new-contact-name">
+            Contact name *
+          </label>
+
+          <input
+            id="new-contact-name"
+            type="text"
+            maxlength="150"
+            required
+          >
+        </div>
+
+
+        <div class="admin-field">
+          <label for="new-business-name">
+            Business / organization
+          </label>
+
+          <input
+            id="new-business-name"
+            type="text"
+            maxlength="180"
+          >
+        </div>
+
+
+        <div class="admin-field">
+          <label for="new-email">
+            Email
+          </label>
+
+          <input
+            id="new-email"
+            type="email"
+            maxlength="254"
+          >
+        </div>
+
+
+        <div class="admin-field">
+          <label for="new-phone">
+            Phone
+          </label>
+
+          <input
+            id="new-phone"
+            type="tel"
+            maxlength="40"
+          >
+        </div>
+
+
+        <div class="admin-field">
+          <label for="new-whatsapp">
+            WhatsApp
+          </label>
+
+          <input
+            id="new-whatsapp"
+            type="tel"
+            maxlength="40"
+          >
+        </div>
+
+
+        <div class="admin-field">
+          <label for="new-preferred-contact">
+            Preferred contact
+          </label>
+
+          <select id="new-preferred-contact">
+            <option value="">Not specified</option>
+            <option value="whatsapp">WhatsApp</option>
+            <option value="phone">Phone</option>
+            <option value="email">Email</option>
+            <option value="other">Other</option>
+          </select>
+        </div>
+
+
+        <div class="admin-field">
+          <label for="new-city">
+            City
+          </label>
+
+          <input
+            id="new-city"
+            type="text"
+            maxlength="120"
+          >
+        </div>
+
+
+        <div class="admin-field">
+          <label for="new-state">
+            State
+          </label>
+
+          <input
+            id="new-state"
+            type="text"
+            maxlength="120"
+          >
+        </div>
+
+
+        <div class="admin-field">
+          <label for="new-service-interest">
+            Service interest *
+          </label>
+
+          <select
+            id="new-service-interest"
+            required
+          >
+            <option value="">Choose service</option>
+          </select>
+        </div>
+
+
+        <div class="admin-field">
+          <label for="new-budget-range">
+            Budget range
+          </label>
+
+          <input
+            id="new-budget-range"
+            type="text"
+            maxlength="120"
+            placeholder="Example: ₦200,000 - ₦350,000"
+          >
+        </div>
+
+
+        <div class="admin-field">
+          <label for="new-lead-source">
+            Lead source *
+          </label>
+
+          <select
+            id="new-lead-source"
+            required
+          >
+            <option value="referral">Referral</option>
+            <option value="whatsapp">WhatsApp</option>
+            <option value="phone_call">Phone Call</option>
+            <option value="direct_outreach">Direct Outreach</option>
+            <option value="social_media">Social Media</option>
+            <option value="event_networking">Event / Networking</option>
+            <option value="returning_contact">Returning Contact</option>
+            <option value="other">Other</option>
+          </select>
+        </div>
+
+
+        <div class="admin-field">
+          <label for="new-assigned-employee">
+            Assign to
+          </label>
+
+          <select id="new-assigned-employee">
+            <option value="">Unassigned</option>
+          </select>
+        </div>
+
+      </div>
+
+
+      <div class="admin-field">
+        <label for="new-project-summary">
+          What does the prospect need? *
+        </label>
+
+        <textarea
+          id="new-project-summary"
+          rows="5"
+          maxlength="5000"
+          required
+        ></textarea>
+      </div>
+
+
+      <div class="admin-field">
+        <label for="new-private-notes">
+          Private PIWS notes
+        </label>
+
+        <textarea
+          id="new-private-notes"
+          rows="4"
+          maxlength="5000"
+        ></textarea>
+      </div>
+
+
+      <div
+        id="add-lead-message"
+        class="admin-message"
+        role="status"
+        aria-live="polite"
+      ></div>
+
+
+      <div class="piws-lead-dialog-actions">
+
+        <button
+          type="button"
+          id="cancel-add-lead-button"
+          class="admin-secondary-button"
+        >
+          Cancel
+        </button>
+
+        <button
+          type="submit"
+          id="save-new-lead-button"
+          class="admin-primary-button"
+        >
+          Create Lead
+        </button>
+
+      </div>
+
+    </form>
+
+  </dialog>
+
+
+  <!-- =====================================================
+       LEAD DETAIL DIALOG
+  ====================================================== -->
+
+  <dialog
+    id="lead-dialog"
+    class="admin-dialog piws-lead-dialog piws-lead-detail-dialog"
+  >
+
+    <div class="admin-dialog-header">
+
+      <div>
+
+        <p class="admin-eyebrow">
+          Lead Record
+        </p>
+
+        <h2 id="lead-detail-title">
+          Lead Details
+        </h2>
+
+      </div>
+
+
+      <button
+        id="close-lead-dialog"
+        type="button"
+        class="admin-dialog-close"
+        aria-label="Close lead dialog"
+      >
+        ×
+      </button>
+
+    </div>
+
+
+    <!-- Identity / contact summary -->
+    <section
+      id="lead-summary"
+      class="piws-lead-summary"
+    ></section>
+
+
+    <!-- Editable management fields -->
+    <section class="piws-lead-management">
+
+      <div class="piws-lead-section-heading">
+        <p class="admin-section-label">
+          Management
+        </p>
+
+        <h3>
+          Lead Pipeline
+        </h3>
+      </div>
+
+
+      <div class="piws-lead-form-grid">
+
+        <div class="admin-field">
+          <label for="lead-status">
+            Status
+          </label>
+
+          <select id="lead-status">
+            <option value="new">New</option>
+            <option value="assigned">Assigned</option>
+            <option value="contacted">Contacted</option>
+            <option value="follow_up">Follow-Up</option>
+            <option value="qualified">Qualified</option>
+            <option value="not_ready">Not Ready</option>
+            <option value="lost">Lost</option>
+            <option value="spam_invalid">Spam / Invalid</option>
+          </select>
+        </div>
+
+
+        <div class="admin-field">
+          <label for="lead-priority">
+            Priority
+          </label>
+
+          <select id="lead-priority">
+            <option value="low">Low</option>
+            <option value="normal">Normal</option>
+            <option value="high">High</option>
+            <option value="urgent">Urgent</option>
+          </select>
+        </div>
+
+
+        <div class="admin-field">
+          <label for="lead-assigned-employee">
+            Assigned employee
+          </label>
+
+          <select id="lead-assigned-employee">
+            <option value="">Unassigned</option>
+          </select>
+        </div>
+
+
+        <div class="admin-field">
+          <label for="lead-next-follow-up">
+            Next follow-up
+          </label>
+
+          <input
+            id="lead-next-follow-up"
+            type="datetime-local"
+          >
+        </div>
+
+
+        <div class="admin-field">
+          <label for="lead-service-interest">
+            Service interest
+          </label>
+
+          <select id="lead-service-interest"></select>
+        </div>
+
+
+        <div class="admin-field">
+          <label for="lead-budget-range">
+            Budget range
+          </label>
+
+          <input
+            id="lead-budget-range"
+            type="text"
+            maxlength="120"
+          >
+        </div>
+
+      </div>
+
+
+      <div class="admin-field">
+        <label for="lead-project-summary">
+          Project / inquiry summary
+        </label>
+
+        <textarea
+          id="lead-project-summary"
+          rows="5"
+          maxlength="5000"
+        ></textarea>
+      </div>
+
+
+      <div class="admin-field">
+        <label for="lead-private-notes">
+          Private PIWS notes
+        </label>
+
+        <textarea
+          id="lead-private-notes"
+          rows="5"
+          maxlength="5000"
+        ></textarea>
+      </div>
+
+
+      <div class="admin-field">
+        <label for="lead-lost-reason">
+          Lost / not proceeding reason
+        </label>
+
+        <textarea
+          id="lead-lost-reason"
+          rows="3"
+          maxlength="2000"
+          placeholder="Use when relevant. Example: Prospect chose another provider."
+        ></textarea>
+      </div>
+
+
+      <div
+        id="lead-detail-message"
+        class="admin-message"
+        role="status"
+        aria-live="polite"
+      ></div>
+
+
+      <div class="piws-lead-dialog-actions">
+
+        <button
+          id="save-lead-button"
+          type="button"
+          class="admin-primary-button"
+        >
+          Save Lead
+        </button>
+
+      </div>
+
+    </section>
+
+
+    <!-- Activity journal -->
+    <section class="piws-lead-activity">
+
+      <div class="piws-lead-section-heading">
+
+        <p class="admin-section-label">
+          Sales Journal
+        </p>
+
+        <h3>
+          Lead Activity
+        </h3>
+
+        <p>
+          Add each meaningful call, WhatsApp message, email,
+          meeting, follow-up, or qualification note.
+        </p>
+
+      </div>
+
+
+      <div class="piws-lead-form-grid">
+
+        <div class="admin-field">
+
+          <label for="lead-activity-type">
+            Activity type
+          </label>
+
+          <select id="lead-activity-type">
+            <option value="">Choose activity</option>
+            <option value="call">Call</option>
+            <option value="whatsapp">WhatsApp</option>
+            <option value="email">Email</option>
+            <option value="meeting">Meeting</option>
+            <option value="follow_up_note">Follow-Up Note</option>
+            <option value="qualification_note">Qualification Note</option>
+            <option value="general_note">General Note</option>
+          </select>
+
+        </div>
+
+
+        <div class="admin-field">
+
+          <label for="lead-activity-title">
+            Title
+          </label>
+
+          <input
+            id="lead-activity-title"
+            type="text"
+            maxlength="180"
+            placeholder="Example: Spoke with business owner"
+          >
+
+        </div>
+
+      </div>
+
+
+      <div class="admin-field">
+
+        <label for="lead-activity-notes">
+          Activity details
+        </label>
+
+        <textarea
+          id="lead-activity-notes"
+          rows="4"
+          maxlength="5000"
+          placeholder="Example: Shared the PIWS business website sample. Prospect asked for a follow-up on Monday."
+        ></textarea>
+
+      </div>
+
+
+      <div
+        id="lead-activity-message"
+        class="admin-message"
+        role="status"
+        aria-live="polite"
+      ></div>
+
+
+      <div class="piws-lead-dialog-actions">
+
+        <button
+          id="add-lead-activity-button"
+          type="button"
+          class="admin-secondary-button"
+        >
+          Add Activity
+        </button>
+
+      </div>
+
+
+      <div
+        id="lead-activity-list"
+        class="piws-lead-activity-list"
+        aria-live="polite"
+      >
+
+        <p class="admin-status-history-empty">
+          No lead activity loaded yet.
+        </p>
+
+      </div>
+
+    </section>
+
+  </dialog>
+
+</body>
+
+</html>
