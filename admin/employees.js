@@ -21,6 +21,19 @@
   const EMPLOYEE_DOCUMENT_BUCKET = "employee-documents";
   const MAX_DOCUMENT_SIZE_BYTES = 5 * 1024 * 1024;
 
+  /* =========================================================
+     STAFF PHOTO SETTINGS
+  ========================================================= */
+
+  const STAFF_PHOTO_BUCKET = "staff-photos";
+  const MAX_STAFF_PHOTO_SIZE_BYTES = 2 * 1024 * 1024;
+
+  const ALLOWED_STAFF_PHOTO_TYPES = new Set([
+    "image/jpeg",
+    "image/png",
+    "image/webp"
+  ]);
+
   const ALLOWED_DOCUMENT_EXTENSIONS = new Set([
     "pdf",
     "doc",
@@ -101,6 +114,28 @@
   const employeeActivityList = document.getElementById("employee-activity-list");
 
   const employeeStatusHistoryList = document.getElementById("employee-status-history-list");
+
+  /* =========================================================
+     STAFF PHOTO ELEMENTS
+  ========================================================= */
+
+  const employeeStaffPhotoPreview =
+    document.getElementById("employee-staff-photo-preview");
+
+  const employeeStaffPhotoPlaceholder =
+    document.getElementById("employee-staff-photo-placeholder");
+
+  const employeeStaffPhotoFile =
+    document.getElementById("employee-staff-photo-file");
+
+  const employeeStaffPhotoMessage =
+    document.getElementById("employee-staff-photo-message");
+
+  const uploadEmployeeStaffPhotoButton =
+    document.getElementById("upload-employee-staff-photo-button");
+
+  const removeEmployeeStaffPhotoButton =
+    document.getElementById("remove-employee-staff-photo-button");
 
   /* =========================================================
      STAFF ID CARD ELEMENTS
@@ -283,6 +318,165 @@
     }
 
     return null;
+  }
+
+
+  /* =========================================================
+     STAFF PHOTO HELPERS
+  ========================================================= */
+
+  function validateStaffPhotoFile(file) {
+    if (!file) {
+      return "Choose a staff photo to upload.";
+    }
+
+    if (file.size > MAX_STAFF_PHOTO_SIZE_BYTES) {
+      return "The staff photo is larger than the 2 MB limit.";
+    }
+
+    if (!ALLOWED_STAFF_PHOTO_TYPES.has(file.type)) {
+      return "Only JPG, PNG, and WebP staff photos are allowed.";
+    }
+
+    return null;
+  }
+
+
+  function getStaffPhotoPublicUrl(filePath) {
+    if (!filePath || !client) return "";
+
+    const { data } = client
+      .storage
+      .from(STAFF_PHOTO_BUCKET)
+      .getPublicUrl(filePath);
+
+    return data?.publicUrl || "";
+  }
+
+
+  function updateLocalEmployeeRecord(updatedEmployee) {
+    if (!updatedEmployee) return;
+
+    selectedEmployee = updatedEmployee;
+
+    const employeeIndex = employees.findIndex(
+      (employee) => employee.id === updatedEmployee.id
+    );
+
+    if (employeeIndex !== -1) {
+      employees[employeeIndex] = updatedEmployee;
+    }
+  }
+
+
+  function renderEmployeeStaffPhoto() {
+    if (
+      !employeeStaffPhotoPreview ||
+      !employeeStaffPhotoPlaceholder ||
+      !removeEmployeeStaffPhotoButton
+    ) {
+      return;
+    }
+
+    const publicUrl = getStaffPhotoPublicUrl(
+      selectedEmployee?.staff_photo_path
+    );
+
+    if (publicUrl) {
+      const version =
+        selectedEmployee?.staff_photo_updated_at || Date.now();
+
+      employeeStaffPhotoPreview.src =
+        `${publicUrl}?v=${encodeURIComponent(version)}`;
+
+      employeeStaffPhotoPreview.alt =
+        `${selectedEmployee?.full_name || "Employee"} staff photo`;
+
+      employeeStaffPhotoPreview.hidden = false;
+      employeeStaffPhotoPlaceholder.hidden = true;
+      removeEmployeeStaffPhotoButton.hidden = false;
+    } else {
+      employeeStaffPhotoPreview.removeAttribute("src");
+      employeeStaffPhotoPreview.hidden = true;
+      employeeStaffPhotoPlaceholder.hidden = false;
+      removeEmployeeStaffPhotoButton.hidden = true;
+    }
+  }
+
+
+  function ensureStaffCardPhotoElements() {
+    const nameSection = document.querySelector(
+      "#employee-id-card .piws-staff-card-name"
+    );
+
+    if (!nameSection) return null;
+
+    let photoWrap =
+      document.getElementById("staff-card-photo-wrap");
+
+    let photo =
+      document.getElementById("staff-card-photo");
+
+    let placeholder =
+      document.getElementById("staff-card-photo-placeholder");
+
+    if (!photoWrap) {
+      photoWrap = document.createElement("div");
+      photoWrap.id = "staff-card-photo-wrap";
+      photoWrap.className = "piws-staff-card-photo-wrap";
+      photoWrap.style.marginBottom = "16px";
+
+      photo = document.createElement("img");
+      photo.id = "staff-card-photo";
+      photo.className = "piws-staff-card-photo";
+      photo.alt = "Employee staff photo";
+      photo.hidden = true;
+
+      placeholder = document.createElement("div");
+      placeholder.id = "staff-card-photo-placeholder";
+      placeholder.className = "piws-staff-card-photo-placeholder";
+      placeholder.textContent = "No Photo";
+
+      photoWrap.append(photo, placeholder);
+      nameSection.prepend(photoWrap);
+    }
+
+    return {
+      photoWrap,
+      photo,
+      placeholder
+    };
+  }
+
+
+  function renderStaffCardPhoto() {
+    const elements =
+      ensureStaffCardPhotoElements();
+
+    if (!elements) return;
+
+    const publicUrl =
+      getStaffPhotoPublicUrl(
+        selectedEmployee?.staff_photo_path
+      );
+
+    if (publicUrl) {
+      const version =
+        selectedEmployee?.staff_photo_updated_at || Date.now();
+
+      elements.photo.src =
+        `${publicUrl}?v=${encodeURIComponent(version)}`;
+
+      elements.photo.alt =
+        `${selectedEmployee?.full_name || "Employee"} staff photo`;
+
+      elements.photo.hidden = false;
+      elements.placeholder.hidden = true;
+    } else {
+      elements.photo.removeAttribute("src");
+      elements.photo.hidden = true;
+      elements.placeholder.hidden = false;
+    }
   }
 
   /* =========================================================
@@ -524,6 +718,7 @@
     clearMessage(employeeDetailMessage);
     clearMessage(employeeDocumentMessage);
     clearMessage(employeeActivityMessage);
+    clearMessage(employeeStaffPhotoMessage);
 
     employeeDetailName.textContent = selectedEmployee.full_name;
     refreshEmployeeSummary();
@@ -534,6 +729,12 @@
     employeeStartDate.value = selectedEmployee.start_date || "";
     employeeSupervisor.value = selectedEmployee.supervisor_name || "";
     employeeNotes.value = selectedEmployee.employee_notes || "";
+
+    if (employeeStaffPhotoFile) {
+      employeeStaffPhotoFile.value = "";
+    }
+
+    renderEmployeeStaffPhoto();
 
     resetEmployeeDocumentUploadForm();
     resetEmployeeActivityForm();
@@ -595,6 +796,198 @@
       )
     ].join("");
   }
+
+  /* =========================================================
+     STAFF PHOTO MANAGEMENT
+  ========================================================= */
+
+  async function uploadEmployeeStaffPhoto() {
+    clearMessage(employeeStaffPhotoMessage);
+
+    if (!selectedEmployee) {
+      showMessage(
+        employeeStaffPhotoMessage,
+        "Open an employee before uploading a staff photo.",
+        "error"
+      );
+      return;
+    }
+
+    const file =
+      employeeStaffPhotoFile?.files?.[0];
+
+    const validationError =
+      validateStaffPhotoFile(file);
+
+    if (validationError) {
+      showMessage(
+        employeeStaffPhotoMessage,
+        validationError,
+        "error"
+      );
+      return;
+    }
+
+    uploadEmployeeStaffPhotoButton.disabled = true;
+    uploadEmployeeStaffPhotoButton.textContent = "Uploading…";
+
+    /*
+      Fixed object path:
+      employee-uuid/staff-photo
+
+      Replacements overwrite the same object rather than
+      leaving old public photos behind.
+    */
+    const filePath =
+      `${selectedEmployee.id}/staff-photo`;
+
+    try {
+      const { error: uploadError } =
+        await client
+          .storage
+          .from(STAFF_PHOTO_BUCKET)
+          .upload(
+            filePath,
+            file,
+            {
+              upsert: true,
+              cacheControl: "3600",
+              contentType: file.type
+            }
+          );
+
+      if (uploadError) throw uploadError;
+
+      const now =
+        new Date().toISOString();
+
+      const { data, error: databaseError } =
+        await client
+          .from("piws_employees")
+          .update({
+            staff_photo_path: filePath,
+            staff_photo_updated_at: now
+          })
+          .eq("id", selectedEmployee.id)
+          .select("*")
+          .single();
+
+      if (databaseError) {
+        await client
+          .storage
+          .from(STAFF_PHOTO_BUCKET)
+          .remove([filePath]);
+
+        throw databaseError;
+      }
+
+      updateLocalEmployeeRecord(data);
+
+      if (employeeStaffPhotoFile) {
+        employeeStaffPhotoFile.value = "";
+      }
+
+      renderEmployeeStaffPhoto();
+      renderStaffCardPhoto();
+      refreshEmployeeSummary();
+
+      showMessage(
+        employeeStaffPhotoMessage,
+        "Staff photo uploaded successfully.",
+        "success"
+      );
+    } catch (error) {
+      console.error(
+        "Unable to upload staff photo:",
+        error
+      );
+
+      showMessage(
+        employeeStaffPhotoMessage,
+        "The staff photo could not be uploaded.",
+        "error"
+      );
+    } finally {
+      uploadEmployeeStaffPhotoButton.disabled = false;
+      uploadEmployeeStaffPhotoButton.textContent =
+        "Upload / Replace Photo";
+    }
+  }
+
+
+  async function removeEmployeeStaffPhoto() {
+    clearMessage(employeeStaffPhotoMessage);
+
+    if (
+      !selectedEmployee ||
+      !selectedEmployee.staff_photo_path
+    ) {
+      return;
+    }
+
+    const confirmed =
+      window.confirm(
+        "Remove this employee's public PIWS staff photo?"
+      );
+
+    if (!confirmed) return;
+
+    removeEmployeeStaffPhotoButton.disabled = true;
+    removeEmployeeStaffPhotoButton.textContent = "Removing…";
+
+    const filePath =
+      selectedEmployee.staff_photo_path;
+
+    try {
+      const { error: storageError } =
+        await client
+          .storage
+          .from(STAFF_PHOTO_BUCKET)
+          .remove([filePath]);
+
+      if (storageError) throw storageError;
+
+      const { data, error: databaseError } =
+        await client
+          .from("piws_employees")
+          .update({
+            staff_photo_path: null,
+            staff_photo_updated_at: null
+          })
+          .eq("id", selectedEmployee.id)
+          .select("*")
+          .single();
+
+      if (databaseError) throw databaseError;
+
+      updateLocalEmployeeRecord(data);
+
+      renderEmployeeStaffPhoto();
+      renderStaffCardPhoto();
+      refreshEmployeeSummary();
+
+      showMessage(
+        employeeStaffPhotoMessage,
+        "Staff photo removed successfully.",
+        "success"
+      );
+    } catch (error) {
+      console.error(
+        "Unable to remove staff photo:",
+        error
+      );
+
+      showMessage(
+        employeeStaffPhotoMessage,
+        "The staff photo could not be removed.",
+        "error"
+      );
+    } finally {
+      removeEmployeeStaffPhotoButton.disabled = false;
+      removeEmployeeStaffPhotoButton.textContent = "Remove Photo";
+    }
+  }
+
 
   /* =========================================================
      EMPLOYEE DOCUMENTS
@@ -1096,6 +1489,8 @@
   function openEmployeeIdCard() {
     if (!selectedEmployee || !employeeIdCardDialog) return;
 
+    renderStaffCardPhoto();
+
     const employeeNumber =
       selectedEmployee.employee_number || "Not Assigned";
 
@@ -1197,6 +1592,11 @@
     const employeeNumber =
       selectedEmployee.employee_number || "Not Assigned";
 
+    const staffPhotoUrl =
+      getStaffPhotoPublicUrl(
+        selectedEmployee.staff_photo_path
+      );
+
     printWindow.document.write(`
       <!DOCTYPE html>
       <html lang="en">
@@ -1263,6 +1663,29 @@
             font-size: 17px;
             font-weight: 800;
             color: #9b7225;
+          }
+
+          .identity {
+            display: flex;
+            align-items: flex-start;
+            gap: 22px;
+            margin-top: 18px;
+          }
+
+          .staff-photo {
+            width: 110px;
+            height: 130px;
+            flex: 0 0 110px;
+            object-fit: cover;
+            object-position: center;
+            border: 1px solid #d9e0e7;
+            border-radius: 12px;
+            background: #eef2f6;
+          }
+
+          .identity-text {
+            min-width: 0;
+            flex: 1;
           }
 
           .details {
@@ -1347,12 +1770,36 @@
             </p>
           </div>
 
-          <h1>
-            ${esc(selectedEmployee.full_name || "Employee")}
-          </h1>
+          <div class="identity">
 
-          <div class="employee-number">
-            ${esc(employeeNumber)}
+            ${
+              staffPhotoUrl
+                ? `
+                  <img
+                    class="staff-photo"
+                    src="${staffPhotoUrl}?v=${encodeURIComponent(
+                      selectedEmployee.staff_photo_updated_at || Date.now()
+                    )}"
+                    alt="${esc(
+                      selectedEmployee.full_name || "Employee"
+                    )} staff photo"
+                  >
+                `
+                : ""
+            }
+
+            <div class="identity-text">
+
+              <h1>
+                ${esc(selectedEmployee.full_name || "Employee")}
+              </h1>
+
+              <div class="employee-number">
+                ${esc(employeeNumber)}
+              </div>
+
+            </div>
+
           </div>
 
           <div class="details">
@@ -1700,6 +2147,25 @@
         addEmployeeActivity
       );
     }
+
+    /* -----------------------------------------------------
+       STAFF PHOTO
+    ----------------------------------------------------- */
+
+    if (uploadEmployeeStaffPhotoButton) {
+      uploadEmployeeStaffPhotoButton.addEventListener(
+        "click",
+        uploadEmployeeStaffPhoto
+      );
+    }
+
+    if (removeEmployeeStaffPhotoButton) {
+      removeEmployeeStaffPhotoButton.addEventListener(
+        "click",
+        removeEmployeeStaffPhoto
+      );
+    }
+
 
     /* -----------------------------------------------------
        STAFF ID CARD
