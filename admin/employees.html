@@ -513,6 +513,148 @@
 
 
       <!-- ===================================================
+           STAFF BADGE PHOTO
+
+           This photo is used on:
+           - the printable PIWS Staff ID Card
+           - the public PIWS employee verification page
+
+           The actual image is stored in the public:
+           staff-photos
+           Supabase Storage bucket.
+
+           Only authorized PIWS administrators can upload,
+           replace, or delete the photo.
+      ==================================================== -->
+
+      <section
+        id="employee-staff-photo-section"
+        class="admin-staff-photo-section"
+        aria-labelledby="employee-staff-photo-heading"
+      >
+
+        <div class="admin-staff-photo-heading">
+
+          <div>
+
+            <p class="admin-section-label">
+              Staff Badge
+            </p>
+
+            <h3 id="employee-staff-photo-heading">
+              Employee Photo
+            </h3>
+
+            <p class="admin-staff-photo-help">
+              Upload the employee headshot used on the PIWS staff ID
+              and public employee verification page.
+            </p>
+
+          </div>
+
+        </div>
+
+
+        <div class="admin-staff-photo-layout">
+
+
+          <!-- Current photo / placeholder -->
+          <div class="admin-staff-photo-preview-wrap">
+
+            <img
+              id="employee-staff-photo-preview"
+              class="admin-staff-photo-preview"
+              src=""
+              alt="Employee staff photo"
+              hidden
+            >
+
+            <div
+              id="employee-staff-photo-placeholder"
+              class="admin-staff-photo-placeholder"
+            >
+              No staff photo
+            </div>
+
+          </div>
+
+
+          <!-- Upload controls -->
+          <div class="admin-staff-photo-controls">
+
+            <div class="admin-field">
+
+              <label for="employee-staff-photo-file">
+                Choose staff photo
+              </label>
+
+              <input
+                id="employee-staff-photo-file"
+                type="file"
+                accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
+              >
+
+              <small class="admin-field-help">
+                JPG, PNG, or WebP only. Maximum file size: 2 MB.
+                Use a clear head-and-shoulders photo.
+              </small>
+
+            </div>
+
+
+            <div class="admin-onboarding-security">
+
+              <strong>
+                Public badge photo
+              </strong>
+
+              <p>
+                This image is intended to be publicly visible when someone
+                verifies the employee's PIWS staff ID. Upload only a photo
+                approved for this business identification purpose.
+              </p>
+
+            </div>
+
+
+            <div
+              id="employee-staff-photo-message"
+              class="admin-message"
+              role="status"
+              aria-live="polite"
+            ></div>
+
+
+            <div class="admin-dialog-actions">
+
+              <button
+                id="upload-employee-staff-photo-button"
+                type="button"
+                class="admin-primary-button"
+              >
+                Upload / Replace Photo
+              </button>
+
+              <button
+                id="remove-employee-staff-photo-button"
+                type="button"
+                class="admin-danger-button"
+                hidden
+              >
+                Remove Photo
+              </button>
+
+            </div>
+
+          </div>
+
+        </div>
+
+      </section>
+
+
+
+      <!-- ===================================================
            EMPLOYEE MANAGEMENT FORM
       ==================================================== -->
 
