@@ -11,6 +11,7 @@
      - Employment status history
      - Private employee document upload/open/delete
      - Employee activity / management journal
+     - Printable PIWS Staff ID Card + employee-ID QR code
      - Global manual logout
      - Local inactivity logout
   ========================================================= */
@@ -100,6 +101,43 @@
   const employeeActivityList = document.getElementById("employee-activity-list");
 
   const employeeStatusHistoryList = document.getElementById("employee-status-history-list");
+
+  /* =========================================================
+     STAFF ID CARD ELEMENTS
+  ========================================================= */
+
+  const openEmployeeIdCardButton =
+    document.getElementById("open-employee-id-card-button");
+
+  const employeeIdCardDialog =
+    document.getElementById("employee-id-card-dialog");
+
+  const closeEmployeeIdCard =
+    document.getElementById("close-employee-id-card");
+
+  const printEmployeeIdCardButton =
+    document.getElementById("print-employee-id-card-button");
+
+  const staffCardName =
+    document.getElementById("staff-card-name");
+
+  const staffCardNumber =
+    document.getElementById("staff-card-number");
+
+  const staffCardPosition =
+    document.getElementById("staff-card-position");
+
+  const staffCardStatus =
+    document.getElementById("staff-card-status");
+
+  const staffCardStartDate =
+    document.getElementById("staff-card-start-date");
+
+  const staffCardFooterNumber =
+    document.getElementById("staff-card-footer-number");
+
+  const staffCardQr =
+    document.getElementById("staff-card-qr");
 
   /* =========================================================
      STATE
@@ -1052,6 +1090,357 @@
   }
 
   /* =========================================================
+     STAFF ID CARD
+  ========================================================= */
+
+  function openEmployeeIdCard() {
+    if (!selectedEmployee || !employeeIdCardDialog) return;
+
+    const employeeNumber =
+      selectedEmployee.employee_number || "Not Assigned";
+
+    if (staffCardName) {
+      staffCardName.textContent =
+        selectedEmployee.full_name || "Employee";
+    }
+
+    if (staffCardNumber) {
+      staffCardNumber.textContent =
+        employeeNumber;
+    }
+
+    if (staffCardPosition) {
+      staffCardPosition.textContent =
+        selectedEmployee.job_title || "—";
+    }
+
+    if (staffCardStatus) {
+      staffCardStatus.textContent =
+        formatStatus(selectedEmployee.employment_status);
+    }
+
+    if (staffCardStartDate) {
+      staffCardStartDate.textContent =
+        formatDate(selectedEmployee.start_date);
+    }
+
+    if (staffCardFooterNumber) {
+      staffCardFooterNumber.textContent =
+        employeeNumber;
+    }
+
+    /*
+      SECURITY:
+      The QR code contains only the PIWS employee number.
+
+      Example:
+      PIWS-EMP-0001
+
+      It does not contain the private admin URL,
+      password, email address, session token, or login data.
+    */
+    if (staffCardQr) {
+      staffCardQr.innerHTML = "";
+
+      if (
+        typeof window.QRCode !== "undefined" &&
+        selectedEmployee.employee_number
+      ) {
+        new window.QRCode(staffCardQr, {
+          text: selectedEmployee.employee_number,
+          width: 100,
+          height: 100,
+          correctLevel: window.QRCode.CorrectLevel.M
+        });
+      } else {
+        staffCardQr.textContent = "QR unavailable";
+      }
+    }
+
+    employeeIdCardDialog.showModal();
+  }
+
+
+  function printEmployeeIdCard() {
+    if (!selectedEmployee || !staffCardQr) return;
+
+    let qrImageSource = "";
+
+    const qrImage =
+      staffCardQr.querySelector("img");
+
+    const qrCanvas =
+      staffCardQr.querySelector("canvas");
+
+    if (qrImage?.src) {
+      qrImageSource =
+        qrImage.src;
+    } else if (qrCanvas) {
+      qrImageSource =
+        qrCanvas.toDataURL("image/png");
+    }
+
+    const printWindow =
+      window.open(
+        "",
+        "_blank",
+        "width=760,height=760"
+      );
+
+    if (!printWindow) {
+      window.alert(
+        "The print window was blocked. Please allow pop-ups for the PIWS admin website and try again."
+      );
+      return;
+    }
+
+    const employeeNumber =
+      selectedEmployee.employee_number || "Not Assigned";
+
+    printWindow.document.write(`
+      <!DOCTYPE html>
+      <html lang="en">
+
+      <head>
+        <meta charset="UTF-8">
+
+        <meta
+          name="viewport"
+          content="width=device-width, initial-scale=1.0"
+        >
+
+        <title>
+          ${esc(employeeNumber)} | PIWS Staff ID
+        </title>
+
+        <style>
+          * {
+            box-sizing: border-box;
+          }
+
+          body {
+            margin: 0;
+            padding: 40px;
+            font-family: Arial, Helvetica, sans-serif;
+            background: #ffffff;
+            color: #17395f;
+          }
+
+          .card {
+            max-width: 620px;
+            margin: 0 auto;
+            padding: 28px;
+            border: 1px solid #d9e0e7;
+            border-radius: 18px;
+          }
+
+          .header {
+            padding-bottom: 20px;
+            margin-bottom: 22px;
+            border-bottom: 2px solid #d2a23d;
+          }
+
+          .company {
+            margin: 0;
+            font-size: 22px;
+            font-weight: 800;
+          }
+
+          .label {
+            margin: 6px 0 0;
+            font-size: 12px;
+            font-weight: 800;
+            letter-spacing: 0.12em;
+            color: #9b7225;
+          }
+
+          h1 {
+            margin: 0 0 8px;
+            font-size: 30px;
+          }
+
+          .employee-number {
+            font-size: 17px;
+            font-weight: 800;
+            color: #9b7225;
+          }
+
+          .details {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+            margin-top: 24px;
+          }
+
+          .detail {
+            padding: 14px;
+            border: 1px solid #e2e7ed;
+            border-radius: 10px;
+            background: #f7f9fc;
+          }
+
+          .detail strong {
+            display: block;
+            margin-bottom: 6px;
+            font-size: 11px;
+            text-transform: uppercase;
+            color: #667383;
+          }
+
+          .detail span {
+            font-size: 15px;
+            font-weight: 700;
+          }
+
+          .footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 24px;
+            margin-top: 24px;
+            padding-top: 20px;
+            border-top: 1px solid #e2e7ed;
+          }
+
+          .qr {
+            width: 110px;
+            height: 110px;
+          }
+
+          .qr img {
+            width: 100%;
+            height: 100%;
+          }
+
+          .security {
+            margin-top: 18px;
+            padding-top: 14px;
+            border-top: 1px solid #e2e7ed;
+            font-size: 11px;
+            line-height: 1.5;
+            color: #687483;
+          }
+
+          @media print {
+            body {
+              padding: 0;
+            }
+
+            .card {
+              border: 1px solid #cccccc;
+            }
+          }
+        </style>
+      </head>
+
+      <body>
+
+        <section class="card">
+
+          <div class="header">
+            <p class="company">
+              Paul Ikeifun Web Solutions
+            </p>
+
+            <p class="label">
+              PIWS STAFF IDENTIFICATION
+            </p>
+          </div>
+
+          <h1>
+            ${esc(selectedEmployee.full_name || "Employee")}
+          </h1>
+
+          <div class="employee-number">
+            ${esc(employeeNumber)}
+          </div>
+
+          <div class="details">
+
+            <div class="detail">
+              <strong>
+                Position
+              </strong>
+
+              <span>
+                ${esc(selectedEmployee.job_title || "—")}
+              </span>
+            </div>
+
+            <div class="detail">
+              <strong>
+                Status
+              </strong>
+
+              <span>
+                ${esc(formatStatus(selectedEmployee.employment_status))}
+              </span>
+            </div>
+
+            <div class="detail">
+              <strong>
+                Start Date
+              </strong>
+
+              <span>
+                ${esc(formatDate(selectedEmployee.start_date))}
+              </span>
+            </div>
+
+          </div>
+
+          <div class="footer">
+
+            <div>
+              <small>
+                EMPLOYEE ID
+              </small>
+
+              <h2>
+                ${esc(employeeNumber)}
+              </h2>
+            </div>
+
+            ${
+              qrImageSource
+                ? `
+                  <div class="qr">
+                    <img
+                      src="${qrImageSource}"
+                      alt="Employee ID QR code"
+                    >
+                  </div>
+                `
+                : ""
+            }
+
+          </div>
+
+          <p class="security">
+            Internal PIWS employee identification.
+            This card does not provide access to PIWS administrative systems.
+          </p>
+
+        </section>
+
+        <script>
+          window.addEventListener(
+            "load",
+            () => {
+              window.print();
+            }
+          );
+        <\/script>
+
+      </body>
+      </html>
+    `);
+
+    printWindow.document.close();
+  }
+
+
+  /* =========================================================
      STATUS HISTORY
   ========================================================= */
 
@@ -1309,6 +1698,33 @@
       addEmployeeActivityButton.addEventListener(
         "click",
         addEmployeeActivity
+      );
+    }
+
+    /* -----------------------------------------------------
+       STAFF ID CARD
+    ----------------------------------------------------- */
+
+    if (openEmployeeIdCardButton) {
+      openEmployeeIdCardButton.addEventListener(
+        "click",
+        openEmployeeIdCard
+      );
+    }
+
+    if (closeEmployeeIdCard) {
+      closeEmployeeIdCard.addEventListener(
+        "click",
+        () => {
+          employeeIdCardDialog?.close();
+        }
+      );
+    }
+
+    if (printEmployeeIdCardButton) {
+      printEmployeeIdCardButton.addEventListener(
+        "click",
+        printEmployeeIdCard
       );
     }
 
