@@ -22,7 +22,7 @@
 
 .piws-form-help {
   margin: -6px 0 18px;
-  color: #6f7b88;
+  color: #d8e1ea;
   font-size: 0.9rem;
   line-height: 1.5;
 }
@@ -31,10 +31,11 @@
   display: flex;
   align-items: flex-start;
   gap: 11px;
-  margin: 8px 0 12px;
-  color: #364657;
-  line-height: 1.5;
+  margin: 10px 0 14px;
+  color: #f3f7fb;
+  line-height: 1.55;
   cursor: pointer;
+  font-weight: 500;
 }
 
 .piws-consent-row input {
@@ -42,13 +43,14 @@
   height: 18px;
   margin-top: 3px;
   flex: 0 0 18px;
+  accent-color: #d2a23d;
 }
 
 .piws-form-privacy {
-  margin: 0 0 18px;
-  color: #77828e;
-  font-size: 0.84rem;
-  line-height: 1.5;
+  margin: 0 0 20px;
+  color: #d8e1ea;
+  font-size: 0.88rem;
+  line-height: 1.55;
 }
 
 .piws-honeypot {
