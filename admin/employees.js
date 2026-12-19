@@ -537,6 +537,8 @@
     if (!selectedEmployee) return;
 
     employeeDetailContent.innerHTML = [
+      
+      detailItem("Employee ID", selectedEmployee.employee_number),
       detailItem("Personal Email", selectedEmployee.personal_email),
       detailItem("Phone / WhatsApp", selectedEmployee.phone_whatsapp),
       detailItem("Current Position", selectedEmployee.job_title),
