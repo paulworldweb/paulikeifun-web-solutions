@@ -28,6 +28,15 @@
   const STAFF_PHOTO_BUCKET = "staff-photos";
   const MAX_STAFF_PHOTO_SIZE_BYTES = 2 * 1024 * 1024;
 
+  /*
+    Public PIWS employee verification page.
+
+    The Staff ID QR code will point here using the
+    employee's random verification_token.
+  */
+  const PIWS_EMPLOYEE_VERIFY_URL =
+    "https://paulikeifun.com/verify-employee/";
+
   const ALLOWED_STAFF_PHOTO_TYPES = new Set([
     "image/jpeg",
     "image/png",
@@ -161,12 +170,6 @@
 
   const staffCardPosition =
     document.getElementById("staff-card-position");
-
-  const staffCardStatus =
-    document.getElementById("staff-card-status");
-
-  const staffCardStartDate =
-    document.getElementById("staff-card-start-date");
 
   const staffCardFooterNumber =
     document.getElementById("staff-card-footer-number");
@@ -1509,40 +1512,49 @@
         selectedEmployee.job_title || "—";
     }
 
-    if (staffCardStatus) {
-      staffCardStatus.textContent =
-        formatStatus(selectedEmployee.employment_status);
-    }
-
-    if (staffCardStartDate) {
-      staffCardStartDate.textContent =
-        formatDate(selectedEmployee.start_date);
-    }
-
     if (staffCardFooterNumber) {
       staffCardFooterNumber.textContent =
         employeeNumber;
     }
 
     /*
-      SECURITY:
-      The QR code contains only the PIWS employee number.
+      PUBLIC EMPLOYEE VERIFICATION QR CODE
+
+      The QR code opens the public PIWS verification page.
 
       Example:
-      PIWS-EMP-0001
+      https://paulikeifun.com/verify-employee/?token=<random-uuid>
 
-      It does not contain the private admin URL,
-      password, email address, session token, or login data.
+      The public page returns only limited employment
+      information through verify_piws_employee().
+
+      The QR does NOT contain:
+      - the admin dashboard URL
+      - passwords
+      - personal email
+      - phone number
+      - private employee documents
+      - private management notes
     */
     if (staffCardQr) {
       staffCardQr.innerHTML = "";
 
+      const verificationToken =
+        selectedEmployee.verification_token || "";
+
+      const verificationUrl =
+        verificationToken
+          ? `${PIWS_EMPLOYEE_VERIFY_URL}?token=${encodeURIComponent(
+              verificationToken
+            )}`
+          : "";
+
       if (
         typeof window.QRCode !== "undefined" &&
-        selectedEmployee.employee_number
+        verificationUrl
       ) {
         new window.QRCode(staffCardQr, {
-          text: selectedEmployee.employee_number,
+          text: verificationUrl,
           width: 100,
           height: 100,
           correctLevel: window.QRCode.CorrectLevel.M
@@ -1688,30 +1700,11 @@
             flex: 1;
           }
 
-          .details {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 14px;
-            margin-top: 24px;
-          }
-
-          .detail {
-            padding: 14px;
-            border: 1px solid #e2e7ed;
-            border-radius: 10px;
-            background: #f7f9fc;
-          }
-
-          .detail strong {
-            display: block;
-            margin-bottom: 6px;
-            font-size: 11px;
-            text-transform: uppercase;
-            color: #667383;
-          }
-
-          .detail span {
+          .role {
+            margin: 18px 0 0;
+            color: #34475a;
             font-size: 15px;
+            line-height: 1.45;
             font-weight: 700;
           }
 
@@ -1802,39 +1795,9 @@
 
           </div>
 
-          <div class="details">
-
-            <div class="detail">
-              <strong>
-                Position
-              </strong>
-
-              <span>
-                ${esc(selectedEmployee.job_title || "—")}
-              </span>
-            </div>
-
-            <div class="detail">
-              <strong>
-                Status
-              </strong>
-
-              <span>
-                ${esc(formatStatus(selectedEmployee.employment_status))}
-              </span>
-            </div>
-
-            <div class="detail">
-              <strong>
-                Start Date
-              </strong>
-
-              <span>
-                ${esc(formatDate(selectedEmployee.start_date))}
-              </span>
-            </div>
-
-          </div>
+          <p class="role">
+            ${esc(selectedEmployee.job_title || "—")}
+          </p>
 
           <div class="footer">
 
@@ -1864,8 +1827,8 @@
           </div>
 
           <p class="security">
-            Internal PIWS employee identification.
-            This card does not provide access to PIWS administrative systems.
+            Official PIWS staff identification.
+            Scan the QR code to verify current employment information.
           </p>
 
         </section>
