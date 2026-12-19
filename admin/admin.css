@@ -751,3 +751,186 @@
   }
 
 }
+
+
+/* =========================================================
+   PIWS EMPLOYEE STAFF PHOTO
+   Used for:
+   - Employee Management profile
+   - Staff ID card
+   - Future public verification page
+========================================================= */
+
+.admin-staff-photo-section {
+  margin-top: 28px;
+  margin-bottom: 28px;
+  padding: 24px;
+  border: 1px solid #d9e0e7;
+  border-radius: 14px;
+  background: #f8fafc;
+}
+
+
+/* Section heading */
+
+.admin-staff-photo-heading {
+  margin-bottom: 22px;
+}
+
+.admin-staff-photo-heading h3 {
+  margin: 4px 0 8px;
+  font-size: 24px;
+  color: #17395f;
+}
+
+.admin-staff-photo-help {
+  margin: 0;
+  line-height: 1.55;
+  color: #667383;
+}
+
+
+/* =========================================================
+   PHOTO LAYOUT
+========================================================= */
+
+.admin-staff-photo-layout {
+  display: grid;
+  grid-template-columns: 190px minmax(0, 1fr);
+  gap: 26px;
+  align-items: start;
+}
+
+
+/* =========================================================
+   PHOTO PREVIEW
+========================================================= */
+
+.admin-staff-photo-preview-wrap {
+  width: 180px;
+  height: 210px;
+  border: 1px solid #d9e0e7;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #ffffff;
+}
+
+
+/*
+  object-fit: cover makes the image behave like
+  a professional badge/profile photo.
+*/
+
+.admin-staff-photo-preview {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  object-position: center;
+}
+
+
+/* Shown when employee has no staff photo */
+
+.admin-staff-photo-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 700;
+  color: #7a8592;
+  background: #eef2f6;
+}
+
+
+/* =========================================================
+   PHOTO CONTROLS
+========================================================= */
+
+.admin-staff-photo-controls {
+  min-width: 0;
+}
+
+.admin-staff-photo-controls .admin-field {
+  margin-bottom: 18px;
+}
+
+
+/* Make the file input easier to use */
+
+#employee-staff-photo-file {
+  width: 100%;
+}
+
+
+/* =========================================================
+   STAFF ID PHOTO
+   This will be used when employees.js is updated next.
+========================================================= */
+
+.piws-staff-card-photo-wrap {
+  width: 110px;
+  height: 130px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid #d9e0e7;
+  background: #eef2f6;
+  flex-shrink: 0;
+}
+
+
+.piws-staff-card-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+
+/* Placeholder if employee has no photo */
+
+.piws-staff-card-photo-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: #77818d;
+}
+
+
+/* =========================================================
+   MOBILE
+========================================================= */
+
+@media (max-width: 700px) {
+
+  .admin-staff-photo-section {
+    padding: 18px;
+  }
+
+
+  .admin-staff-photo-layout {
+    grid-template-columns: 1fr;
+  }
+
+
+  .admin-staff-photo-preview-wrap {
+    width: 150px;
+    height: 175px;
+  }
+
+
+  .admin-staff-photo-heading h3 {
+    font-size: 21px;
+  }
+
+}
