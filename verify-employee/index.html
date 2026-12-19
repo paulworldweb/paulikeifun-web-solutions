@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0"
+  >
+
+  <!--
+    The page is public when someone has a verification link,
+    but we do not want search engines indexing staff records.
+  -->
+  <meta
+    name="robots"
+    content="noindex, nofollow"
+  >
+
+  <title>PIWS | Employee Verification</title>
+
+  <link
+    rel="stylesheet"
+    href="../css/style.css"
+  >
+
+  <script
+    src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"
+  ></script>
+
+  <script
+    src="../join-us/supabase-config.js"
+  ></script>
+
+  <script
+    src="verify.js"
+    defer
+  ></script>
+
+  <style>
+    :root {
+      --verify-navy: #17395f;
+      --verify-gold: #d2a23d;
+      --verify-green: #237348;
+      --verify-green-bg: #edf8f1;
+      --verify-red: #a7372d;
+      --verify-red-bg: #fff1ef;
+      --verify-muted: #667383;
+      --verify-border: #dfe5eb;
+      --verify-bg: #f4f7fa;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--verify-bg);
+      color: #17283c;
+      font-family: Arial, Helvetica, sans-serif;
+    }
+
+    .verify-shell {
+      width: min(100% - 32px, 720px);
+      margin: 0 auto;
+      padding: 42px 0 56px;
+    }
+
+    .verify-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .verify-logo {
+      width: 54px;
+      height: 54px;
+      object-fit: contain;
+    }
+
+    .verify-brand-name {
+      margin: 0;
+      color: var(--verify-navy);
+      font-size: 19px;
+      font-weight: 800;
+    }
+
+    .verify-brand-subtitle {
+      margin: 4px 0 0;
+      color: var(--verify-muted);
+      font-size: 13px;
+    }
+
+    .verify-card {
+      overflow: hidden;
+      border: 1px solid var(--verify-border);
+      border-radius: 18px;
+      background: #ffffff;
+      box-shadow: 0 18px 45px rgba(20, 46, 74, 0.09);
+    }
+
+    .verify-card-header {
+      padding: 27px 30px;
+      background: var(--verify-navy);
+      color: #ffffff;
+    }
+
+    .verify-eyebrow {
+      margin: 0 0 7px;
+      color: #e4bd68;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .verify-card-header h1 {
+      margin: 0;
+      font-size: clamp(25px, 5vw, 34px);
+      line-height: 1.15;
+    }
+
+    .verify-content {
+      padding: 30px;
+    }
+
+    .verify-loading {
+      margin: 0;
+      padding: 24px;
+      border: 1px solid var(--verify-border);
+      border-radius: 12px;
+      background: #f8fafc;
+      color: var(--verify-muted);
+      text-align: center;
+    }
+
+    .verification-result[hidden],
+    .verification-error[hidden] {
+      display: none;
+    }
+
+    .verification-status {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 24px;
+      padding: 13px 15px;
+      border: 1px solid #badac7;
+      border-radius: 12px;
+      background: var(--verify-green-bg);
+      color: var(--verify-green);
+      font-weight: 800;
+    }
+
+    .verification-status.inactive {
+      border-color: #e4d29d;
+      background: #fff9e8;
+      color: #86631b;
+    }
+
+    .verification-status.ended {
+      border-color: #efc1bc;
+      background: var(--verify-red-bg);
+      color: var(--verify-red);
+    }
+
+    .verification-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: currentColor;
+      flex: 0 0 11px;
+    }
+
+    .employee-identity {
+      display: grid;
+      grid-template-columns: 150px minmax(0, 1fr);
+      gap: 25px;
+      align-items: start;
+    }
+
+    .employee-photo-wrap {
+      width: 150px;
+      height: 176px;
+      overflow: hidden;
+      border: 2px solid var(--verify-gold);
+      border-radius: 15px;
+      background: #edf1f5;
+    }
+
+    .employee-photo {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+      object-position: center;
+    }
+
+    .employee-photo-placeholder {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 15px;
+      color: #7b8794;
+      font-size: 13px;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    .employee-name {
+      margin: 0 0 7px;
+      color: var(--verify-navy);
+      font-size: 29px;
+      line-height: 1.15;
+    }
+
+    .employee-number {
+      margin: 0 0 14px;
+      color: #9b7225;
+      font-weight: 800;
+    }
+
+    .employee-position {
+      margin: 0;
+      color: #34475a;
+      font-size: 16px;
+      line-height: 1.5;
+      font-weight: 700;
+    }
+
+    .verify-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 26px;
+    }
+
+    .verify-detail {
+      padding: 15px;
+      border: 1px solid var(--verify-border);
+      border-radius: 12px;
+      background: #f8fafc;
+    }
+
+    .verify-detail strong {
+      display: block;
+      margin-bottom: 6px;
+      color: #74808d;
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .verify-detail span {
+      display: block;
+      color: var(--verify-navy);
+      font-size: 15px;
+      font-weight: 800;
+    }
+
+    .verification-note {
+      margin: 26px 0 0;
+      padding-top: 18px;
+      border-top: 1px solid var(--verify-border);
+      color: var(--verify-muted);
+      font-size: 12px;
+      line-height: 1.6;
+    }
+
+    .verification-error {
+      padding: 22px;
+      border: 1px solid #efc1bc;
+      border-radius: 12px;
+      background: var(--verify-red-bg);
+      color: #7f2c25;
+    }
+
+    .verification-error h2 {
+      margin: 0 0 8px;
+      font-size: 21px;
+    }
+
+    .verification-error p {
+      margin: 0;
+      line-height: 1.55;
+    }
+
+    .verify-footer {
+      margin: 20px 0 0;
+      color: #7b8794;
+      font-size: 11px;
+      line-height: 1.55;
+      text-align: center;
+    }
+
+    @media (max-width: 600px) {
+      .verify-shell {
+        width: min(100% - 20px, 720px);
+        padding-top: 18px;
+      }
+
+      .verify-content {
+        padding: 22px;
+      }
+
+      .employee-identity {
+        grid-template-columns: 1fr;
+      }
+
+      .employee-photo-wrap {
+        width: 132px;
+        height: 154px;
+      }
+
+      .verify-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+
+
+<body>
+
+  <main class="verify-shell">
+
+    <div class="verify-brand">
+
+      <img
+        src="../images/logo.png"
+        alt="PIWS logo"
+        class="verify-logo"
+      >
+
+      <div>
+
+        <p class="verify-brand-name">
+          Paul Ikeifun Web Solutions
+        </p>
+
+        <p class="verify-brand-subtitle">
+          Official employee verification
+        </p>
+
+      </div>
+
+    </div>
+
+
+    <section class="verify-card">
+
+      <header class="verify-card-header">
+
+        <p class="verify-eyebrow">
+          PIWS Staff Verification
+        </p>
+
+        <h1>
+          Employee Verification
+        </h1>
+
+      </header>
+
+
+      <div class="verify-content">
+
+        <p
+          id="verification-loading"
+          class="verify-loading"
+        >
+          Verifying PIWS staff record…
+        </p>
+
+
+        <div
+          id="verification-result"
+          class="verification-result"
+          hidden
+        >
+
+          <div
+            id="verification-status"
+            class="verification-status"
+          >
+
+            <span class="verification-dot"></span>
+
+            <span id="verification-status-text">
+              Verified PIWS Staff
+            </span>
+
+          </div>
+
+
+          <div class="employee-identity">
+
+            <div class="employee-photo-wrap">
+
+              <img
+                id="verified-employee-photo"
+                class="employee-photo"
+                src=""
+                alt="PIWS employee"
+                hidden
+              >
+
+              <div
+                id="verified-employee-photo-placeholder"
+                class="employee-photo-placeholder"
+              >
+                No public staff photo
+              </div>
+
+            </div>
+
+
+            <div>
+
+              <h2
+                id="verified-employee-name"
+                class="employee-name"
+              >
+                —
+              </h2>
+
+              <p
+                id="verified-employee-number"
+                class="employee-number"
+              >
+                —
+              </p>
+
+              <p
+                id="verified-employee-position"
+                class="employee-position"
+              >
+                —
+              </p>
+
+            </div>
+
+          </div>
+
+
+          <div class="verify-grid">
+
+            <div class="verify-detail">
+
+              <strong>
+                Employment Status
+              </strong>
+
+              <span id="verified-employee-status">
+                —
+              </span>
+
+            </div>
+
+
+            <div class="verify-detail">
+
+              <strong>
+                Start Date
+              </strong>
+
+              <span id="verified-employee-start-date">
+                —
+              </span>
+
+            </div>
+
+          </div>
+
+
+          <p class="verification-note">
+            This page confirms only limited PIWS employment information.
+            It does not expose private employee records, contact information,
+            documents, management notes, or PIWS administrative access.
+          </p>
+
+        </div>
+
+
+        <div
+          id="verification-error"
+          class="verification-error"
+          hidden
+        >
+
+          <h2>
+            Verification could not be confirmed
+          </h2>
+
+          <p>
+            This PIWS staff verification link is invalid, unavailable,
+            or no longer associated with a staff record.
+          </p>
+
+        </div>
+
+      </div>
+
+    </section>
+
+
+    <p class="verify-footer">
+      Paul Ikeifun Web Solutions (PIWS) • Staff verification service
+    </p>
+
+  </main>
+
+</body>
+
+</html>
