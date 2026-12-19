@@ -54,6 +54,16 @@
     src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"
   ></script>
 
+  <!-- =====================================================
+     QR CODE LIBRARY
+     
+     Used only to generate the employee ID QR code.
+    ====================================================== -->
+
+    <script
+    src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"
+    ></script>
+
 
   <!-- Existing PIWS Supabase configuration -->
   <script
@@ -1175,11 +1185,22 @@
 
 
         <!-- =================================================
-             SAVE BUTTON
+             STAFF ID + SAVE BUTTONS
         ================================================== -->
 
         <div class="admin-dialog-actions">
 
+          <!-- Open printable PIWS Staff ID -->
+          <button
+            id="open-employee-id-card-button"
+            type="button"
+            class="admin-secondary-button"
+          >
+            Staff ID Card
+          </button>
+
+
+          <!-- Save employee information -->
           <button
             id="save-employee-button"
             type="button"
@@ -1197,6 +1218,204 @@
 
   </dialog>
 
+
+  <!-- =====================================================
+       PIWS STAFF ID CARD DIALOG
+  ====================================================== -->
+
+  <dialog
+    id="employee-id-card-dialog"
+    class="admin-dialog admin-id-card-dialog"
+  >
+
+    <div class="admin-dialog-shell">
+
+
+      <!-- ===================================================
+           STAFF ID DIALOG HEADER
+      ==================================================== -->
+
+      <div class="admin-dialog-header">
+
+        <div>
+
+          <p class="admin-section-label">
+            Employee Identification
+          </p>
+
+          <h2>
+            PIWS Staff ID Card
+          </h2>
+
+        </div>
+
+
+        <button
+          id="close-employee-id-card"
+          type="button"
+          class="admin-dialog-close"
+          aria-label="Close employee ID card"
+        >
+          ×
+        </button>
+
+      </div>
+
+
+
+      <!-- ===================================================
+           PRINTABLE STAFF ID CARD
+      ==================================================== -->
+
+      <section
+        id="employee-id-card"
+        class="piws-staff-card"
+      >
+
+
+        <!-- Company header -->
+        <div class="piws-staff-card-header">
+
+          <div>
+
+            <p class="piws-staff-card-company">
+              Paul Ikeifun Web Solutions
+            </p>
+
+            <p class="piws-staff-card-label">
+              PIWS STAFF IDENTIFICATION
+            </p>
+
+          </div>
+
+        </div>
+
+
+
+        <!-- Employee name and employee number -->
+        <div class="piws-staff-card-name">
+
+          <h3 id="staff-card-name">
+            Employee Name
+          </h3>
+
+          <span id="staff-card-number">
+            PIWS-EMP-0000
+          </span>
+
+        </div>
+
+
+
+        <!-- Employee information -->
+        <div class="piws-staff-card-details">
+
+
+          <div>
+
+            <strong>
+              Position
+            </strong>
+
+            <span id="staff-card-position">
+              —
+            </span>
+
+          </div>
+
+
+          <div>
+
+            <strong>
+              Status
+            </strong>
+
+            <span id="staff-card-status">
+              —
+            </span>
+
+          </div>
+
+
+          <div>
+
+            <strong>
+              Start Date
+            </strong>
+
+            <span id="staff-card-start-date">
+              —
+            </span>
+
+          </div>
+
+
+        </div>
+
+
+
+        <!-- Employee ID + QR code -->
+        <div class="piws-staff-card-footer">
+
+          <div>
+
+            <p>
+              Employee ID
+            </p>
+
+            <strong id="staff-card-footer-number">
+              PIWS-EMP-0000
+            </strong>
+
+          </div>
+
+
+          <!--
+            employees.js will generate the QR code here.
+
+            The QR code will contain only the employee ID,
+            not the private admin URL or login information.
+          -->
+          <div
+            id="staff-card-qr"
+            class="piws-staff-card-qr"
+            aria-label="Employee ID QR code"
+          ></div>
+
+        </div>
+
+
+
+        <!-- Security reminder -->
+        <p class="piws-staff-card-security">
+          Internal PIWS employee identification.
+          This card does not provide access to PIWS administrative systems.
+        </p>
+
+      </section>
+
+
+
+      <!-- ===================================================
+           PRINT BUTTON
+      ==================================================== -->
+
+      <div class="admin-dialog-actions">
+
+        <button
+          id="print-employee-id-card-button"
+          type="button"
+          class="admin-primary-button"
+        >
+          Print Staff ID
+        </button>
+
+      </div>
+
+
+    </div>
+
+  </dialog>
 
 </body>
 

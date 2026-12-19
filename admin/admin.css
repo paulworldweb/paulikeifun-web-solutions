@@ -509,3 +509,245 @@
     }
 
 }
+
+
+/* =========================================================
+   PIWS STAFF ID CARD
+   ========================================================= */
+
+
+/* Staff ID dialog can be slightly narrower than
+   the normal employee-management dialog. */
+.admin-id-card-dialog .admin-dialog-shell {
+  max-width: 720px;
+}
+
+
+/* =========================================================
+   STAFF CARD
+   ========================================================= */
+
+.piws-staff-card {
+  width: 100%;
+  max-width: 620px;
+  margin: 0 auto 24px;
+  padding: 28px;
+  border: 1px solid #d9e0e7;
+  border-radius: 18px;
+  background: #ffffff;
+  box-shadow: 0 10px 30px rgba(15, 39, 66, 0.08);
+}
+
+
+/* =========================================================
+   COMPANY HEADER
+   ========================================================= */
+
+.piws-staff-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 20px;
+  margin-bottom: 22px;
+  border-bottom: 2px solid #d2a23d;
+}
+
+
+.piws-staff-card-company {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+  color: #17395f;
+}
+
+
+.piws-staff-card-label {
+  margin: 6px 0 0;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #9b7225;
+}
+
+
+/* =========================================================
+   EMPLOYEE NAME
+   ========================================================= */
+
+.piws-staff-card-name {
+  margin-bottom: 24px;
+}
+
+
+.piws-staff-card-name h3 {
+  margin: 0 0 6px;
+  font-size: 30px;
+  line-height: 1.2;
+  color: #17395f;
+}
+
+
+.piws-staff-card-name span {
+  display: inline-block;
+  font-size: 16px;
+  font-weight: 800;
+  color: #9b7225;
+}
+
+
+/* =========================================================
+   EMPLOYEE DETAILS
+   ========================================================= */
+
+.piws-staff-card-details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin-bottom: 26px;
+}
+
+
+.piws-staff-card-details > div {
+  padding: 16px;
+  border: 1px solid #e2e7ed;
+  border-radius: 12px;
+  background: #f7f9fc;
+}
+
+
+.piws-staff-card-details strong {
+  display: block;
+  margin-bottom: 7px;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #667383;
+}
+
+
+.piws-staff-card-details span {
+  display: block;
+  font-size: 16px;
+  line-height: 1.4;
+  font-weight: 700;
+  color: #17395f;
+}
+
+
+/* =========================================================
+   FOOTER / QR CODE
+   ========================================================= */
+
+.piws-staff-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding-top: 22px;
+  border-top: 1px solid #e2e7ed;
+}
+
+
+.piws-staff-card-footer p {
+  margin: 0 0 5px;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #667383;
+}
+
+
+.piws-staff-card-footer strong {
+  font-size: 20px;
+  color: #17395f;
+}
+
+
+.piws-staff-card-qr {
+  width: 110px;
+  min-width: 110px;
+  height: 110px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px;
+  background: #ffffff;
+  border: 1px solid #e2e7ed;
+  border-radius: 10px;
+}
+
+
+/*
+  QRCode.js creates either an image or a canvas.
+  Keep either one inside the card.
+*/
+.piws-staff-card-qr img,
+.piws-staff-card-qr canvas {
+  max-width: 100%;
+  max-height: 100%;
+}
+
+
+/* =========================================================
+   SECURITY TEXT
+   ========================================================= */
+
+.piws-staff-card-security {
+  margin: 20px 0 0;
+  padding-top: 15px;
+  border-top: 1px solid #e2e7ed;
+  font-size: 12px;
+  line-height: 1.6;
+  color: #687483;
+}
+
+
+/* =========================================================
+   MOBILE
+   ========================================================= */
+
+@media (max-width: 700px) {
+
+  .piws-staff-card {
+    padding: 20px;
+  }
+
+
+  .piws-staff-card-name h3 {
+    font-size: 25px;
+  }
+
+
+  .piws-staff-card-details {
+    grid-template-columns: 1fr;
+  }
+
+
+  .piws-staff-card-footer {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+}
+
+
+/* =========================================================
+   PRINT STAFF ID ONLY
+
+   When the Print Staff ID button is used, employees.js
+   will open a separate clean print window. These rules
+   also provide sensible print formatting.
+   ========================================================= */
+
+@media print {
+
+  .piws-staff-card {
+    max-width: 100%;
+    margin: 0;
+    box-shadow: none;
+    break-inside: avoid;
+  }
+
+}
