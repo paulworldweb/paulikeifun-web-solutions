@@ -1,0 +1,103 @@
+/* =========================================================
+   PIWS PUBLIC CLIENT INQUIRY FORM
+   Step 7E
+========================================================= */
+
+.piws-client-inquiry-form select {
+  width: 100%;
+  min-height: 52px;
+  padding: 0 14px;
+  border: 1px solid #d8dee6;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #243447;
+  font: inherit;
+}
+
+.piws-contact-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.piws-form-help {
+  margin: -6px 0 18px;
+  color: #6f7b88;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.piws-consent-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  margin: 8px 0 12px;
+  color: #364657;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.piws-consent-row input {
+  width: 18px;
+  height: 18px;
+  margin-top: 3px;
+  flex: 0 0 18px;
+}
+
+.piws-form-privacy {
+  margin: 0 0 18px;
+  color: #77828e;
+  font-size: 0.84rem;
+  line-height: 1.5;
+}
+
+.piws-honeypot {
+  position: absolute !important;
+  left: -9999px !important;
+  width: 1px !important;
+  height: 1px !important;
+  overflow: hidden !important;
+}
+
+.piws-inquiry-message {
+  display: none;
+  margin: 0 0 18px;
+  padding: 13px 15px;
+  border-radius: 8px;
+  line-height: 1.5;
+  font-weight: 600;
+}
+
+.piws-inquiry-message.show {
+  display: block;
+}
+
+.piws-inquiry-message.success {
+  color: #1e6a43;
+  background: #edf8f1;
+  border: 1px solid #bfdfca;
+}
+
+.piws-inquiry-message.error {
+  color: #922e2e;
+  background: #fff1f1;
+  border: 1px solid #edc7c7;
+}
+
+.piws-inquiry-message.info {
+  color: #17395f;
+  background: #eef4f9;
+  border: 1px solid #d2dfe9;
+}
+
+.piws-client-inquiry-form button[disabled] {
+  opacity: 0.68;
+  cursor: wait;
+}
+
+@media (max-width: 760px) {
+  .piws-contact-grid {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+}
