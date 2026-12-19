@@ -1693,26 +1693,41 @@
 
           .brand {
             height: 0.48in;
-            padding: 0.09in 0.12in;
+            display: flex;
+            align-items: center;
+            gap: 0.075in;
+            padding: 0.07in 0.10in;
             background: #17395f;
             color: #ffffff;
           }
 
+          .brand-logo {
+            width: 0.28in;
+            height: 0.28in;
+            flex: 0 0 0.28in;
+            object-fit: contain;
+          }
+
+          .brand-text {
+            min-width: 0;
+            flex: 1;
+          }
+
           .company {
             margin: 0;
-            font-size: 8.5pt;
+            font-size: 7.6pt;
             line-height: 1.05;
             font-weight: 800;
             white-space: nowrap;
           }
 
           .label {
-            margin: 0.035in 0 0;
+            margin: 0.03in 0 0;
             color: #e0b552;
-            font-size: 4.9pt;
+            font-size: 4.4pt;
             line-height: 1;
             font-weight: 800;
-            letter-spacing: 0.07em;
+            letter-spacing: 0.06em;
             text-transform: uppercase;
           }
 
@@ -1926,13 +1941,23 @@
 
           <div class="brand">
 
-            <p class="company">
-              Paul Ikeifun Web Solutions
-            </p>
+            <img
+              class="brand-logo"
+              src="https://paulikeifun.com/images/logo.png"
+              alt="PIWS logo"
+            >
 
-            <p class="label">
-              Official Staff Identification
-            </p>
+            <div class="brand-text">
+
+              <p class="company">
+                Paul Ikeifun Web Solutions
+              </p>
+
+              <p class="label">
+                Official Staff Identification
+              </p>
+
+            </div>
 
           </div>
 
@@ -2047,7 +2072,7 @@
                 () => {
                   window.print();
                 },
-                250
+                500
               );
 
             }
