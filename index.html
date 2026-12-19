@@ -16,6 +16,19 @@
 
   <!-- Main website JavaScript -->
   <script src="js/script.js" defer></script>
+
+  <!-- Step 7: PIWS client inquiry / lead capture -->
+  <link rel="stylesheet" href="css/client-inquiry.css" />
+
+  <script
+    src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"
+  ></script>
+
+  <!-- Existing public PIWS Supabase configuration -->
+  <script src="join-us/supabase-config.js"></script>
+
+  <!-- Secure client inquiry submission -->
+  <script src="js/client-inquiry.js" defer></script>
 </head>
 
 <body>
@@ -342,9 +355,8 @@
 
 
     <!-- ======================================================
-         CONTACT
-         FormSubmit handles form delivery for this static
-         GitHub Pages website.
+         CONTACT / CLIENT INQUIRY
+         Connected to the secure PIWS Lead Management system.
          ====================================================== -->
     <section class="contact section" id="contact">
       <div class="container contact-box">
@@ -353,9 +365,9 @@
         <h2 class="section-title center">Let’s Build Your Website</h2>
 
         <p class="contact-text center">
-          Need a clean and professional website for your business, church,
-          or brand? Paul Ikeifun Web Solutions is ready to help you create
-          a website that represents your vision well and supports your growth.
+          Tell us what you need and PIWS will review your inquiry.
+          Your request will enter our secure Lead Management system so
+          our team can follow up with you in an organized way.
         </p>
 
         <div class="contact-layout">
@@ -367,91 +379,365 @@
             - The first live submission will trigger an activation email
               that must be confirmed once.
           -->
+          <!--
+            PIWS Client Inquiry Form
+
+            Step 7 lead-management workflow:
+            Visitor submits -> secure Supabase RPC -> client_leads
+            -> PIWS Leads Management -> internal email notification.
+
+            Public visitors never receive direct access to private lead records.
+          -->
           <form
-            class="contact-form"
-            action="https://formsubmit.co/sales@paulikeifun.com"
-            method="POST"
+            id="piws-client-inquiry-form"
+            class="contact-form piws-client-inquiry-form"
+            novalidate
           >
-            <!-- FormSubmit settings -->
-            <input
-              type="hidden"
-              name="_subject"
-              value="New PIWS Website Inquiry"
-            />
-            <input
-              type="hidden"
-              name="_template"
-              value="table"
-            />
-            <input
-              type="hidden"
-              name="_next"
-              value="https://paulikeifun.com/thanks.html"
-            />
-            <input
-              type="hidden"
-              name="_url"
-              value="https://paulikeifun.com/#contact"
-            />
 
-            <!-- Honeypot field: helps reduce automated spam -->
-            <input
-              type="text"
-              name="_honey"
-              tabindex="-1"
-              autocomplete="off"
-              style="display: none;"
-            />
+            <!-- Honeypot: hidden from real visitors -->
+            <div
+              class="piws-honeypot"
+              aria-hidden="true"
+            >
+              <label for="company-website-confirmation">
+                Leave this field empty
+              </label>
 
-            <div class="form-group">
-              <label for="name">Full Name</label>
               <input
                 type="text"
-                id="name"
-                name="name"
-                placeholder="Your name"
+                id="company-website-confirmation"
+                name="company_website_confirmation"
+                tabindex="-1"
+                autocomplete="off"
+              />
+            </div>
+
+
+            <div class="form-group">
+              <label for="inquiry-name">
+                Full Name <span aria-hidden="true">*</span>
+              </label>
+
+              <input
+                type="text"
+                id="inquiry-name"
+                name="contact_name"
+                maxlength="150"
+                placeholder="Your full name"
                 autocomplete="name"
                 required
               />
             </div>
 
+
             <div class="form-group">
-              <label for="email">Email Address</label>
+              <label for="inquiry-business">
+                Business / Organization Name
+              </label>
+
+              <input
+                type="text"
+                id="inquiry-business"
+                name="business_name"
+                maxlength="180"
+                placeholder="Example: Grace Fashion House"
+                autocomplete="organization"
+              />
+            </div>
+
+
+            <div class="form-group">
+              <label for="inquiry-email">
+                Email Address <span aria-hidden="true">*</span>
+              </label>
+
               <input
                 type="email"
-                id="email"
+                id="inquiry-email"
                 name="email"
+                maxlength="254"
                 placeholder="you@example.com"
                 autocomplete="email"
                 required
               />
             </div>
 
-            <div class="form-group">
-              <label for="phone">Phone Number (Optional)</label>
-              <input
-                type="tel"
-                id="phone"
-                name="phone"
-                placeholder="+234 801 234 5678"
-                autocomplete="tel"
-              />
+
+            <div class="piws-contact-grid">
+
+              <div class="form-group">
+                <label for="inquiry-phone">
+                  Phone Number
+                </label>
+
+                <input
+                  type="tel"
+                  id="inquiry-phone"
+                  name="phone"
+                  maxlength="40"
+                  placeholder="+234 801 234 5678"
+                  autocomplete="tel"
+                />
+              </div>
+
+
+              <div class="form-group">
+                <label for="inquiry-whatsapp">
+                  WhatsApp Number
+                </label>
+
+                <input
+                  type="tel"
+                  id="inquiry-whatsapp"
+                  name="whatsapp"
+                  maxlength="40"
+                  placeholder="+234 801 234 5678"
+                />
+              </div>
+
             </div>
 
+            <p class="piws-form-help">
+              Please provide at least one phone or WhatsApp number so PIWS can follow up with you.
+            </p>
+
+
+            <div class="piws-contact-grid">
+
+              <div class="form-group">
+                <label for="inquiry-city">
+                  City
+                </label>
+
+                <input
+                  type="text"
+                  id="inquiry-city"
+                  name="city"
+                  maxlength="120"
+                  placeholder="Example: Benin City"
+                  autocomplete="address-level2"
+                />
+              </div>
+
+
+              <div class="form-group">
+                <label for="inquiry-state">
+                  State
+                </label>
+
+                <input
+                  type="text"
+                  id="inquiry-state"
+                  name="state"
+                  maxlength="120"
+                  placeholder="Example: Edo"
+                  autocomplete="address-level1"
+                />
+              </div>
+
+            </div>
+
+
             <div class="form-group">
-              <label for="message">Message</label>
+              <label for="inquiry-service">
+                Service You Are Interested In
+                <span aria-hidden="true">*</span>
+              </label>
+
+              <select
+                id="inquiry-service"
+                name="service_interest"
+                required
+              >
+                <option value="">
+                  Select a service
+                </option>
+
+                <option value="landing_page">
+                  Landing Page
+                </option>
+
+                <option value="business_website">
+                  Business Website
+                </option>
+
+                <option value="corporate_website">
+                  Corporate Website
+                </option>
+
+                <option value="restaurant_hospitality">
+                  Restaurant / Hospitality Website
+                </option>
+
+                <option value="church_ministry">
+                  Church / Ministry Website
+                </option>
+
+                <option value="real_estate">
+                  Real Estate Website
+                </option>
+
+                <option value="fashion_product_showcase">
+                  Fashion / Product Showcase
+                </option>
+
+                <option value="ecommerce">
+                  E-Commerce Website
+                </option>
+
+                <option value="website_redesign">
+                  Website Redesign
+                </option>
+
+                <option value="custom_web_system">
+                  Custom Web System
+                </option>
+
+                <option value="portfolio_personal_brand">
+                  Portfolio / Personal Brand
+                </option>
+
+                <option value="other">
+                  Other
+                </option>
+              </select>
+            </div>
+
+
+            <div class="piws-contact-grid">
+
+              <div class="form-group">
+                <label for="inquiry-budget">
+                  Approximate Budget
+                </label>
+
+                <select
+                  id="inquiry-budget"
+                  name="budget_range"
+                >
+                  <option value="">
+                    Prefer not to say yet
+                  </option>
+
+                  <option value="Below ₦150,000">
+                    Below ₦150,000
+                  </option>
+
+                  <option value="₦150,000 - ₦250,000">
+                    ₦150,000 - ₦250,000
+                  </option>
+
+                  <option value="₦250,000 - ₦400,000">
+                    ₦250,000 - ₦400,000
+                  </option>
+
+                  <option value="₦400,000 - ₦600,000">
+                    ₦400,000 - ₦600,000
+                  </option>
+
+                  <option value="₦600,000 - ₦1,000,000">
+                    ₦600,000 - ₦1,000,000
+                  </option>
+
+                  <option value="Above ₦1,000,000">
+                    Above ₦1,000,000
+                  </option>
+
+                  <option value="Need PIWS recommendation">
+                    Need PIWS recommendation
+                  </option>
+                </select>
+              </div>
+
+
+              <div class="form-group">
+                <label for="inquiry-preferred-contact">
+                  Preferred Contact Method
+                </label>
+
+                <select
+                  id="inquiry-preferred-contact"
+                  name="preferred_contact_method"
+                >
+                  <option value="">
+                    No preference
+                  </option>
+
+                  <option value="whatsapp">
+                    WhatsApp
+                  </option>
+
+                  <option value="phone">
+                    Phone Call
+                  </option>
+
+                  <option value="email">
+                    Email
+                  </option>
+
+                  <option value="other">
+                    Other
+                  </option>
+                </select>
+              </div>
+
+            </div>
+
+
+            <div class="form-group">
+              <label for="inquiry-message">
+                Tell Us About Your Project
+                <span aria-hidden="true">*</span>
+              </label>
+
               <textarea
-                id="message"
-                name="message"
-                rows="5"
-                placeholder="Tell us about your project"
+                id="inquiry-message"
+                name="project_summary"
+                rows="6"
+                maxlength="5000"
+                placeholder="Tell us what kind of website or web solution you need, what your business does, and any important features you have in mind."
                 required
               ></textarea>
             </div>
 
-            <button type="submit" class="btn btn-primary">
-              Send Message
+
+            <label class="piws-consent-row">
+
+              <input
+                type="checkbox"
+                id="inquiry-consent"
+                name="consent"
+                required
+              />
+
+              <span>
+                I consent to PIWS using the information I provide to respond to this inquiry and discuss my project.
+              </span>
+
+            </label>
+
+
+            <p class="piws-form-privacy">
+              Please do not submit passwords, card details, bank PINs, NIN information, or other unnecessary sensitive information.
+            </p>
+
+
+            <div
+              id="piws-inquiry-message"
+              class="piws-inquiry-message"
+              role="status"
+              aria-live="polite"
+            ></div>
+
+
+            <button
+              id="piws-inquiry-submit"
+              type="submit"
+              class="btn btn-primary"
+            >
+              Send Inquiry
             </button>
+
           </form>
 
 
