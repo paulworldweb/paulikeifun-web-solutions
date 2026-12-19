@@ -264,3 +264,30 @@
     flex: 1 1 100%;
   }
 }
+
+
+/* =========================================================
+   DIALOG INNER SPACING
+
+   Keeps Lead Record / Management / Sales Journal content
+   comfortably away from the left and right edges.
+========================================================= */
+
+.piws-lead-dialog {
+  padding: 30px 34px 36px;
+}
+
+.piws-lead-dialog .admin-dialog-header {
+  margin-bottom: 24px;
+}
+
+.piws-lead-dialog .piws-lead-summary {
+  margin-top: 4px;
+}
+
+@media (max-width: 760px) {
+  .piws-lead-dialog {
+    width: calc(100vw - 20px);
+    padding: 22px 18px 26px;
+  }
+}
