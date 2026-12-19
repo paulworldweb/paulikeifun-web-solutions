@@ -1362,7 +1362,7 @@
 
 
   <!-- =====================================================
-       PIWS STAFF ID CARD DIALOG
+       PIWS PROFESSIONAL STAFF BADGE DIALOG
   ====================================================== -->
 
   <dialog
@@ -1372,11 +1372,7 @@
 
     <div class="admin-dialog-shell">
 
-
-      <!-- ===================================================
-           STAFF ID DIALOG HEADER
-      ==================================================== -->
-
+      <!-- Badge dialog header -->
       <div class="admin-dialog-header">
 
         <div>
@@ -1386,11 +1382,10 @@
           </p>
 
           <h2>
-            PIWS Staff ID Card
+            PIWS Staff Badge
           </h2>
 
         </div>
-
 
         <button
           id="close-employee-id-card"
@@ -1404,19 +1399,24 @@
       </div>
 
 
-
       <!-- ===================================================
-           PRINTABLE STAFF ID CARD
+           PRINTABLE / WEARABLE STAFF BADGE
       ==================================================== -->
 
       <section
         id="employee-id-card"
-        class="piws-staff-card"
+        class="piws-staff-card piws-staff-badge"
+        aria-label="PIWS employee staff identification badge"
       >
 
+        <!-- Brand strip -->
+        <div class="piws-badge-brand">
 
-        <!-- Company header -->
-        <div class="piws-staff-card-header">
+          <img
+            src="../images/logo.png"
+            alt="PIWS logo"
+            class="piws-badge-logo"
+          >
 
           <div>
 
@@ -1425,7 +1425,7 @@
             </p>
 
             <p class="piws-staff-card-label">
-              PIWS STAFF IDENTIFICATION
+              Official Staff Identification
             </p>
 
           </div>
@@ -1433,9 +1433,32 @@
         </div>
 
 
+        <!-- Employee photo -->
+        <div
+          id="staff-card-photo-wrap"
+          class="piws-staff-card-photo-wrap piws-badge-photo-wrap"
+        >
 
-        <!-- Employee name and employee number -->
-        <div class="piws-staff-card-name">
+          <img
+            id="staff-card-photo"
+            class="piws-staff-card-photo"
+            src=""
+            alt="Employee staff photo"
+            hidden
+          >
+
+          <div
+            id="staff-card-photo-placeholder"
+            class="piws-staff-card-photo-placeholder"
+          >
+            No Photo
+          </div>
+
+        </div>
+
+
+        <!-- Employee identity -->
+        <div class="piws-staff-card-name piws-badge-identity">
 
           <h3 id="staff-card-name">
             Employee Name
@@ -1445,26 +1468,27 @@
             PIWS-EMP-0000
           </span>
 
+          <p class="piws-badge-role" id="staff-card-position">
+            —
+          </p>
+
         </div>
 
 
+        <!-- Verified staff banner -->
+        <div class="piws-badge-verified">
 
-        <!-- Employee information -->
-        <div class="piws-staff-card-details">
+          <span class="piws-badge-verified-dot"></span>
+
+          <strong>
+            PIWS STAFF
+          </strong>
+
+        </div>
 
 
-          <div>
-
-            <strong>
-              Position
-            </strong>
-
-            <span id="staff-card-position">
-              —
-            </span>
-
-          </div>
-
+        <!-- Compact employment information -->
+        <div class="piws-staff-card-details piws-badge-details">
 
           <div>
 
@@ -1478,7 +1502,6 @@
 
           </div>
 
-
           <div>
 
             <strong>
@@ -1491,15 +1514,13 @@
 
           </div>
 
-
         </div>
 
 
+        <!-- QR / employee number -->
+        <div class="piws-staff-card-footer piws-badge-footer">
 
-        <!-- Employee ID + QR code -->
-        <div class="piws-staff-card-footer">
-
-          <div>
+          <div class="piws-badge-id-block">
 
             <p>
               Employee ID
@@ -1509,38 +1530,30 @@
               PIWS-EMP-0000
             </strong>
 
+            <small>
+              Scan to verify PIWS staff
+            </small>
+
           </div>
 
 
-          <!--
-            employees.js will generate the QR code here.
-
-            The QR code will contain only the employee ID,
-            not the private admin URL or login information.
-          -->
           <div
             id="staff-card-qr"
             class="piws-staff-card-qr"
-            aria-label="Employee ID QR code"
+            aria-label="Employee verification QR code"
           ></div>
 
         </div>
 
 
-
-        <!-- Security reminder -->
+        <!-- Security footer -->
         <p class="piws-staff-card-security">
-          Internal PIWS employee identification.
-          This card does not provide access to PIWS administrative systems.
+          Official PIWS staff identification.
+          Verification does not provide access to private PIWS systems.
         </p>
 
       </section>
 
-
-
-      <!-- ===================================================
-           PRINT BUTTON
-      ==================================================== -->
 
       <div class="admin-dialog-actions">
 
@@ -1553,7 +1566,6 @@
         </button>
 
       </div>
-
 
     </div>
 

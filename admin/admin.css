@@ -934,3 +934,355 @@
   }
 
 }
+
+
+/* =========================================================
+   PIWS PROFESSIONAL / WEARABLE STAFF BADGE
+   Append this block to the BOTTOM of admin/admin.css.
+
+   Keeps the existing Staff ID JavaScript IDs intact.
+========================================================= */
+
+
+/* Dialog width */
+
+.admin-id-card-dialog .admin-dialog-shell {
+  max-width: 620px;
+}
+
+
+/* =========================================================
+   PORTRAIT BADGE
+========================================================= */
+
+.piws-staff-badge {
+  width: 100%;
+  max-width: 390px;
+  margin: 0 auto 24px;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid #d7dde5;
+  border-radius: 20px;
+  background: #ffffff;
+  box-shadow: 0 16px 40px rgba(15, 39, 66, 0.13);
+}
+
+
+/* =========================================================
+   BRAND STRIP
+========================================================= */
+
+.piws-badge-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 20px;
+  background: #17395f;
+}
+
+
+.piws-badge-logo {
+  width: 46px;
+  height: 46px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+
+.piws-badge-brand .piws-staff-card-company {
+  margin: 0;
+  color: #ffffff;
+  font-size: 17px;
+  line-height: 1.25;
+  font-weight: 800;
+}
+
+
+.piws-badge-brand .piws-staff-card-label {
+  margin: 4px 0 0;
+  color: #d8ad52;
+  font-size: 10px;
+  line-height: 1.3;
+  font-weight: 800;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+}
+
+
+/* =========================================================
+   BADGE PHOTO
+========================================================= */
+
+.piws-badge-photo-wrap {
+  width: 142px;
+  height: 166px;
+  margin: 24px auto 14px;
+  border: 3px solid #ffffff;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #eef2f6;
+  box-shadow:
+    0 0 0 2px #d2a23d,
+    0 8px 22px rgba(15, 39, 66, 0.10);
+}
+
+
+.piws-badge-photo-wrap .piws-staff-card-photo {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  object-position: center;
+}
+
+
+.piws-badge-photo-wrap .piws-staff-card-photo-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 800;
+  color: #718096;
+}
+
+
+/* =========================================================
+   EMPLOYEE IDENTITY
+========================================================= */
+
+.piws-badge-identity {
+  display: block;
+  margin: 0;
+  padding: 0 22px;
+  text-align: center;
+}
+
+
+.piws-badge-identity h3 {
+  margin: 0;
+  color: #17395f;
+  font-size: 27px;
+  line-height: 1.15;
+  font-weight: 850;
+}
+
+
+.piws-badge-identity > span {
+  display: inline-block;
+  margin-top: 7px;
+  color: #9b7225;
+  font-size: 14px;
+  font-weight: 850;
+  letter-spacing: 0.04em;
+}
+
+
+.piws-badge-role {
+  margin: 10px auto 0;
+  max-width: 310px;
+  color: #34475a;
+  font-size: 14px;
+  line-height: 1.4;
+  font-weight: 700;
+}
+
+
+/* =========================================================
+   VERIFIED STAFF STRIP
+========================================================= */
+
+.piws-badge-verified {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: fit-content;
+  margin: 16px auto 18px;
+  padding: 7px 12px;
+  border: 1px solid #b9dbc7;
+  border-radius: 999px;
+  background: #edf8f1;
+  color: #237348;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+}
+
+
+.piws-badge-verified-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #2d9b60;
+}
+
+
+/* =========================================================
+   COMPACT DETAILS
+========================================================= */
+
+.piws-badge-details {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 0;
+  padding: 0 20px 20px;
+}
+
+
+.piws-badge-details > div {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid #e1e6ec;
+  border-radius: 11px;
+  background: #f7f9fc;
+}
+
+
+.piws-badge-details strong {
+  display: block;
+  margin-bottom: 5px;
+  color: #75808d;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+
+.piws-badge-details span {
+  display: block;
+  color: #17395f;
+  font-size: 13px;
+  line-height: 1.35;
+  font-weight: 800;
+}
+
+
+/* =========================================================
+   QR / EMPLOYEE ID
+========================================================= */
+
+.piws-badge-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0 20px;
+  padding: 18px 0;
+  border-top: 1px solid #e2e7ed;
+}
+
+
+.piws-badge-id-block {
+  min-width: 0;
+}
+
+
+.piws-badge-id-block p {
+  margin: 0 0 4px;
+  color: #7a8592;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+
+.piws-badge-id-block strong {
+  display: block;
+  color: #17395f;
+  font-size: 17px;
+  line-height: 1.25;
+  font-weight: 850;
+}
+
+
+.piws-badge-id-block small {
+  display: block;
+  margin-top: 6px;
+  color: #707b87;
+  font-size: 9px;
+  line-height: 1.35;
+}
+
+
+.piws-badge-footer .piws-staff-card-qr {
+  width: 92px;
+  min-width: 92px;
+  height: 92px;
+  padding: 4px;
+  border: 1px solid #e1e6ec;
+  border-radius: 9px;
+  background: #ffffff;
+}
+
+
+.piws-badge-footer .piws-staff-card-qr img,
+.piws-badge-footer .piws-staff-card-qr canvas {
+  width: 100% !important;
+  height: 100% !important;
+}
+
+
+/* =========================================================
+   SECURITY FOOTER
+========================================================= */
+
+.piws-staff-badge .piws-staff-card-security {
+  margin: 0;
+  padding: 12px 20px 16px;
+  border-top: 1px solid #edf0f3;
+  background: #fbfcfd;
+  color: #7a8592;
+  font-size: 9px;
+  line-height: 1.45;
+  text-align: center;
+}
+
+
+/* =========================================================
+   MOBILE
+========================================================= */
+
+@media (max-width: 520px) {
+
+  .piws-staff-badge {
+    max-width: 340px;
+  }
+
+
+  .piws-badge-photo-wrap {
+    width: 128px;
+    height: 150px;
+  }
+
+
+  .piws-badge-identity h3 {
+    font-size: 23px;
+  }
+
+
+  .piws-badge-details {
+    grid-template-columns: 1fr 1fr;
+  }
+
+}
+
+
+/* =========================================================
+   PRINT
+========================================================= */
+
+@media print {
+
+  .piws-staff-badge {
+    max-width: 3.375in;
+    box-shadow: none;
+    break-inside: avoid;
+  }
+
+}
