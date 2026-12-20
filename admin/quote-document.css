@@ -69,3 +69,41 @@ footer p{margin:4px 0}
   h1,h2{break-after:avoid}
   p{orphans:2;widows:2}
 }
+
+
+@media print {
+  html, body {
+    font-size: 10pt;
+    line-height: 1.4;
+  }
+
+  .masthead {
+    padding-bottom: 12px;
+    margin-bottom: 14px;
+  }
+
+  .test-banner {
+    margin-bottom: 12px;
+  }
+
+  .intro {
+    margin-bottom: 12px;
+  }
+
+  h1 {
+    margin: 12px 0 16px;
+  }
+
+  section {
+    margin-top: 12px;
+  }
+
+  th, td {
+    padding: 6px;
+  }
+
+  footer {
+    margin-top: 14px;
+    padding-top: 8px;
+  }
+}
