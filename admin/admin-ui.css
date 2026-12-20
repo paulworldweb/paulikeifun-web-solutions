@@ -1,0 +1,152 @@
+/* PIWS UI refinement. Load after admin.css, leads.css and quotes.css.
+   Scope to admin pages. Do NOT include in quote-document.html or print windows. */
+:root {
+  --piws-ui-surface: #ffffff;
+  --piws-ui-raised: #f7f9fc;
+  --piws-ui-line: #dfe5ec;
+  --piws-ui-shadow: rgba(15,34,57,.12);
+}
+@media screen {
+  .admin-dashboard-page .admin-header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: var(--piws-ui-surface);
+    box-shadow: 0 3px 12px var(--piws-ui-shadow);
+  }
+  .admin-dashboard-page .admin-header-inner { min-width: 0; }
+  .piws-admin-menu-panel { display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:10px; min-width:0; }
+  .admin-header[data-piws-ui-ready] .admin-header-actions { min-width:0; }
+  .admin-header[data-piws-ui-ready] .admin-logo-link { flex-shrink:0; }
+  .admin-header .piws-admin-menu-toggle { display:none; }
+  .piws-admin-theme-toggle, .piws-admin-menu-toggle { white-space:nowrap; flex-shrink:0; }
+  .admin-header #logout-button { flex-shrink:0; white-space:nowrap; }
+  .piws-admin-auth-preferences { width:min(1040px,calc(100% - 32px)); margin:18px auto 0; display:flex; justify-content:flex-end; }
+  .piws-admin-auth-preferences + .admin-auth-shell { margin-top:12px; }
+  .piws-admin-theme-toggle:focus-visible,.piws-admin-menu-toggle:focus-visible,
+  .admin-dialog-close:focus-visible,.piws-admin-menu-panel a:focus-visible {
+    outline:3px solid var(--admin-gold); outline-offset:3px;
+  }
+  /* The dialog itself is the scroll container; pin the EXISTING heading and X.
+     No form fields, buttons, dialog IDs, or JavaScript handlers are moved. */
+  dialog.admin-dialog { overflow-y:auto; overscroll-behavior-y:contain; scroll-padding-top:115px; }
+  .admin-dialog .admin-dialog-header {
+    position:sticky; top:0; z-index:3;
+    background:var(--piws-ui-surface);
+    align-items:flex-start;
+    box-shadow:0 3px 7px var(--piws-ui-shadow);
+  }
+  .admin-dialog .admin-dialog-header > div { min-width:0; }
+  .admin-dialog .admin-dialog-header h2 { overflow-wrap:anywhere; }
+  .admin-dialog .admin-dialog-close {
+    flex:0 0 44px; min-width:44px; min-height:44px; align-self:flex-start;
+  }
+  /* Account for the original padding on shell-based and direct-header dialogs. */
+  .admin-dialog-shell:has(> .admin-dialog-header) { padding-top:0; }
+  .admin-dialog-shell > .admin-dialog-header {
+    margin-inline:-26px; padding:16px 26px 14px;
+  }
+  dialog.piws-lead-dialog, dialog.quotes-dialog { padding-top:0; }
+  .piws-lead-dialog > .admin-dialog-header { margin-inline:-34px; padding:16px 34px 14px; }
+  .quotes-dialog > .admin-dialog-header { margin-inline:-30px; padding:16px 30px 14px; }
+
+  @media (max-width:1050px) {
+    .admin-header[data-piws-ui-ready] .admin-header-inner {
+      min-height:64px; width:calc(100% - 24px); display:flex;
+      flex-direction:row; align-items:center; justify-content:space-between;
+      gap:10px; padding:8px 0; flex-wrap:wrap;
+    }
+    .admin-header[data-piws-ui-ready] .admin-logo-link { gap:6px; font-size:.94rem; }
+    .admin-header[data-piws-ui-ready] .admin-logo { width:36px; height:36px; flex-shrink:0; }
+    .admin-header[data-piws-ui-ready] .admin-header-actions { width:auto; justify-content:flex-end; gap:6px; flex-wrap:nowrap; }
+    .admin-header[data-piws-ui-ready] .admin-header-actions > button { flex:0 0 auto; padding:8px 10px; font-size:.86rem; min-height:44px; }
+    .admin-header[data-piws-ui-ready] .piws-admin-menu-toggle { display:inline-flex; align-items:center; justify-content:center; }
+    .admin-header[data-piws-ui-ready] .piws-admin-menu-panel {
+      display:none; position:absolute; top:100%; right:0; left:0; z-index:2;
+      background:var(--piws-ui-surface); border-bottom:1px solid var(--piws-ui-line);
+      box-shadow:0 8px 18px var(--piws-ui-shadow);
+      padding:14px 16px; max-height: min(60vh, 460px); overflow-y:auto;
+      flex-direction:column; align-items:stretch; justify-content:flex-start; gap:8px;
+    }
+    .admin-header[data-piws-menu-open] .piws-admin-menu-panel { display:flex; }
+    .piws-admin-menu-panel > a,.piws-admin-menu-panel > button { min-height:44px; text-align:left; white-space:normal; flex:none; }
+    .piws-admin-menu-panel .admin-user-email { width:auto; overflow-wrap:anywhere; padding:3px 2px 8px; }
+  }
+  @media(max-width:680px) {
+    .admin-dialog-shell > .admin-dialog-header { margin-inline:-16px; padding:14px 16px 12px; }
+    .admin-dialog .admin-dialog-header h2 { font-size:1.25rem; line-height:1.25; }
+    .admin-dialog .admin-dialog-header .admin-section-label,.admin-dialog .admin-dialog-header .admin-eyebrow { margin-bottom:4px; }
+  }
+  @media(max-width:760px) {
+    .piws-lead-dialog > .admin-dialog-header { margin-inline:-18px; padding:14px 18px 12px; }
+    .quotes-dialog > .admin-dialog-header { margin-inline:-15px; padding:14px 15px 12px; }
+  }
+  @media(max-width:480px) {
+    .admin-header[data-piws-ui-ready] .admin-header-inner { gap:5px; padding:7px 0 9px; }
+    .admin-header[data-piws-ui-ready] .admin-header-actions { width:100%; justify-content:space-between; }
+    .admin-header[data-piws-ui-ready] .admin-header-actions > button { flex:1 1 auto; }
+    .admin-header[data-piws-ui-ready] .admin-logo { width:32px; height:32px; }
+  }
+
+  /* Dark mode: opaque surfaces with restrained navy/gold PIWS accent colors. */
+  html[data-piws-admin-mode="dark"] {
+    color-scheme:dark;
+    --admin-bg:#101b2a; --admin-card:#1b293b; --admin-text:#e7edf6;
+    --admin-muted:#adbbcc; --admin-border:#37465a; --admin-navy:#deebff;
+    --admin-success:#a3e8ba; --admin-success-bg:#173c2d;
+    --admin-error:#ffb6b3; --admin-error-bg:#48292f;
+    --admin-info:#b9dafe; --admin-info-bg:#213a56;
+    --piws-ui-surface:#1b293b; --piws-ui-raised:#243449;
+    --piws-ui-line:#37465a; --piws-ui-shadow:rgba(0,0,0,.28);
+    --piws-ui-gold:#efd08a;
+  }
+  html[data-piws-admin-mode="dark"] :is(.admin-auth-page,.admin-dashboard-page) {
+    background:var(--admin-bg); color:var(--admin-text);
+  }
+  html[data-piws-admin-mode="dark"] .admin-auth-brand {
+    background:radial-gradient(circle at 90% 10%,rgba(199,154,74,.24),transparent 28%),linear-gradient(145deg,#0f2239,#173153);
+  }
+  html[data-piws-admin-mode="dark"] .admin-auth-card,
+  html[data-piws-admin-mode="dark"] :is(.admin-stat-card,.admin-panel,.admin-dialog,.piws-lead-activity-item,.quote-line-item,.quote-activity,.admin-onboarding-progress,.admin-onboarding-checklist,.admin-staff-photo-preview-wrap) {
+    background:var(--piws-ui-surface); color:var(--admin-text); border-color:var(--piws-ui-line);
+  }
+  html[data-piws-admin-mode="dark"] :is(.admin-detail-item,.admin-status-history-item,.admin-status-history-empty,.admin-interview-section,.admin-interview-timezone,.admin-onboarding-section,.admin-staff-photo-section,.admin-staff-photo-placeholder,.piws-lead-summary-card,.quotes-summary > div,.quotes-totals) {
+    background:var(--piws-ui-raised); color:var(--admin-text); border-color:var(--piws-ui-line);
+  }
+  html[data-piws-admin-mode="dark"] :is(.admin-table th,.admin-status-badge,.admin-dialog-close,.admin-onboarding-progress-bar) {
+    background:var(--piws-ui-raised); color:var(--admin-text);
+  }
+  html[data-piws-admin-mode="dark"] :is(.admin-table td,.admin-onboarding-check,.piws-lead-activity-notes,.quotes-totals,.quotes-item-preview) {
+    color:var(--admin-text); border-color:var(--piws-ui-line);
+  }
+  html[data-piws-admin-mode="dark"] :is(.admin-table th,.admin-table td,.admin-status-history,.admin-onboarding-check,.piws-lead-management,.piws-lead-activity,.quotes-section,.quotes-totals .quote-grand-total) {
+    border-color:var(--piws-ui-line);
+  }
+  html[data-piws-admin-mode="dark"] :is(.admin-field input,.admin-field select,.admin-field textarea,.quotes-dialog [readonly]) {
+    background:#111e30; color:var(--admin-text); border-color:#4c5c70;
+  }
+  html[data-piws-admin-mode="dark"] :is(input,textarea)::placeholder { color:#9aaabe; opacity:1; }
+  html[data-piws-admin-mode="dark"] :is(.admin-secondary-button,.admin-table-button) { background:#21344b; color:#e5efff; border-color:#7691b2; }
+  html[data-piws-admin-mode="dark"] .admin-primary-button { background:#d6ad60; border-color:#d6ad60; color:#182334; }
+  html[data-piws-admin-mode="dark"] .admin-primary-button:hover { background:#efc77e; }
+  html[data-piws-admin-mode="dark"] .admin-danger-button { background:#b42318; border-color:#d44b3e; color:#fff; }
+  html[data-piws-admin-mode="dark"] :is(.admin-eyebrow,.admin-section-label,.piws-lead-number,.quote-number) { color:var(--piws-ui-gold); }
+  html[data-piws-admin-mode="dark"] :is(.admin-status-history-header h3,.admin-status-history-change,.admin-interview-heading h3,.admin-interview-timezone strong,.admin-onboarding-heading h3,.admin-onboarding-progress-heading strong,.admin-onboarding-checklist h4,.admin-onboarding-security strong,.admin-staff-photo-heading h3,.piws-lead-primary,.piws-lead-section-heading h3,.piws-lead-summary-card span,.piws-lead-summary-card a,.piws-lead-activity-item h4,.quotes-auth-gate,.quote-title,.quote-line-item h4,.quote-line-price,.quotes-summary dd,.quotes-section-heading h3,.quote-activity h4) { color:var(--admin-navy); }
+  html[data-piws-admin-mode="dark"] :is(.admin-status-history-meta,.admin-status-history-empty,.admin-interview-help,.admin-field-help,.admin-interview-timezone span,.admin-onboarding-help,#onboarding-progress-text,.admin-onboarding-security p,.admin-staff-photo-help,.piws-lead-secondary,.piws-lead-summary-card strong,.piws-lead-section-heading p:last-child,.piws-lead-activity-meta,.quote-muted,.quotes-help,.quotes-section-heading p,.quotes-summary dt,.quote-empty) { color:var(--admin-muted); }
+  html[data-piws-admin-mode="dark"] :is(.piws-lead-status,.piws-lead-priority,.quote-status) { background:#253e59; border-color:#526984; color:#d7e8ff; }
+  html[data-piws-admin-mode="dark"] :is(.piws-lead-status[data-status="qualified"],.quote-status[data-status="accepted"],.admin-onboarding-section.is-complete) { background:#173c2d; border-color:#427457; color:#a3e8ba; }
+  html[data-piws-admin-mode="dark"] :is(.piws-lead-status[data-status="follow_up"],.piws-lead-priority[data-priority="high"],.quote-status[data-status="approved"],.quote-status[data-status="sent"],.admin-onboarding-security) { background:#483821; border-color:#806132; color:#f5d595; }
+  html[data-piws-admin-mode="dark"] :is(.piws-lead-status[data-status="lost"],.piws-lead-status[data-status="spam_invalid"],.piws-lead-priority[data-priority="urgent"],.quote-status[data-status="declined"],.quote-status[data-status="cancelled"],.quote-status[data-status="expired"]) { background:#48292f; border-color:#925256; color:#ffb6b3; }
+  html[data-piws-admin-mode="dark"] .piws-followup-overdue { color:#ffb6b3; }
+  html[data-piws-admin-mode="dark"] .piws-followup-today { color:#f5d595; }
+  html[data-piws-admin-mode="dark"] .admin-message.success { border-color:#427457; }
+  html[data-piws-admin-mode="dark"] .admin-message.error { border-color:#925256; }
+  html[data-piws-admin-mode="dark"] .admin-message.info { border-color:#526984; }
+  html[data-piws-admin-mode="dark"] :is(.admin-dashboard,.admin-dialog,.admin-auth-card) a:not([class]) { color:#b9dafe; }
+  /* White staff badge preview is a document, not an admin panel. Preserve its colors. */
+  html[data-piws-admin-mode="dark"] :is(.piws-staff-card,.piws-staff-badge) { color:#263444; color-scheme:light; }
+}
+@media print {
+  .admin-header,.piws-admin-auth-preferences,.piws-admin-theme-toggle,.piws-admin-menu-toggle { display:none !important; }
+  .admin-dialog .admin-dialog-header { position:static; box-shadow:none; }
+}
