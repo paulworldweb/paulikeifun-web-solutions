@@ -1,0 +1,110 @@
+/* Shared mobile navigation for PIWS demonstration sites.
+   Load AFTER each sample's original stylesheet. Desktop layout is unchanged. */
+.piws-demo-nav > .piws-menu-toggle { display: none; }
+.piws-demo-nav > .piws-menu-toggle[hidden] { display: none !important; }
+
+@media (max-width: 900px) {
+  /* Avoid the "All samples" float overlapping the text on narrow screens. */
+  .top > .container {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 12px;
+  }
+  .top > .container > span { float: none !important; margin-left: auto; }
+
+  header .piws-demo-nav {
+    flex-wrap: wrap;
+    column-gap: 12px;
+    row-gap: 0;
+    padding: 12px 0;
+    min-height: 68px;
+  }
+  .piws-demo-nav > .brand {
+    flex: 1 1 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .piws-demo-nav > .brand > .mark,
+  .piws-demo-nav > .brand > .brand-mark { flex-shrink: 0; }
+
+  /* The links remain visible if JavaScript is disabled or fails to load. */
+  header .piws-demo-nav > .piws-demo-links {
+    display: flex;
+    flex: 0 0 100%;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+    min-width: 0;
+    margin-top: 10px;
+    padding: 10px 0 4px;
+    border-top: 1px solid var(--line, #d9d9d9);
+    max-height: 55vh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  header .piws-demo-nav > .piws-demo-links > a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 10px 12px;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+  header .piws-demo-nav > .piws-demo-links > a[aria-current="page"] {
+    font-weight: 800;
+    border-left: 3px solid currentColor;
+  }
+  header .piws-demo-nav > .piws-demo-links > a.phone,
+  header .piws-demo-nav > .piws-demo-links > a.nav-cta {
+    justify-content: center;
+    margin-top: 4px;
+    text-align: center;
+  }
+
+  header .piws-demo-nav[data-menu-ready] > .piws-demo-links { display: none; }
+  header .piws-demo-nav[data-menu-ready][data-menu-open] > .piws-demo-links { display: flex; }
+  header .piws-demo-nav[data-menu-ready] > .piws-menu-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    flex: 0 0 auto;
+    min-width: 84px;
+    min-height: 44px;
+    padding: 8px 10px;
+    border-radius: 6px;
+    border: 1px solid currentColor;
+    color: var(--text, #1f2937);
+    background: transparent;
+    font-family: inherit;
+    font-weight: 700;
+    font-size: 13px;
+    line-height: 1.2;
+    cursor: pointer;
+  }
+  .piws-menu-toggle:focus-visible, .piws-demo-links > a:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
+  }
+  .piws-menu-icon { display: inline-flex; flex-direction: column; gap: 4px; width: 18px; }
+  .piws-menu-icon > span {
+    display: block;
+    width: 18px;
+    height: 2px;
+    border-radius: 1px;
+    background: currentColor;
+  }
+  .piws-demo-nav[data-menu-open] .piws-menu-icon > span:nth-child(1) { transform: translateY(6px) rotate(45deg); }
+  .piws-demo-nav[data-menu-open] .piws-menu-icon > span:nth-child(2) { opacity: 0; }
+  .piws-demo-nav[data-menu-open] .piws-menu-icon > span:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
+  /* Ivie & Co. uses same-page links; leave room for the sticky header. */
+  main section[id] { scroll-margin-top: 90px; }
+}
+
+@media (max-width: 350px) {
+  header .piws-demo-nav { column-gap: 8px; }
+  .piws-demo-nav > .brand { gap: 7px; font-size: 14px; }
+  header .piws-demo-nav[data-menu-ready] > .piws-menu-toggle { min-width: 74px; padding: 8px; }
+}

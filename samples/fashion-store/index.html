@@ -291,6 +291,8 @@
       .cta { flex-direction: column; align-items: flex-start; padding: 34px; }
     }
   </style>
+  <link rel="stylesheet" href="../mobile-nav.css">
+  <script defer src="../mobile-nav.js"></script>
 </head>
 <body>
 
@@ -303,12 +305,13 @@
 
   <header>
     <div class="container">
-      <nav>
+      <nav class="piws-demo-nav" aria-label="Main navigation">
         <a class="brand" href="#">
           <span class="brand-mark">I</span>
           <span>Ivie & Co.</span>
         </a>
-        <div class="nav-links">
+        <button class="piws-menu-toggle" type="button" aria-controls="sample-navigation" aria-expanded="false" aria-label="Open navigation menu" hidden><span class="piws-menu-icon" aria-hidden="true"><span></span><span></span><span></span></span><span class="piws-menu-label">Menu</span></button>
+                <div class="nav-links piws-demo-links" id="sample-navigation">
           <a href="#about">About</a>
           <a href="#highlights">Highlights</a>
           <a href="#contact">Contact</a>
