@@ -322,6 +322,15 @@
     $("edit-help").textContent=draft?"Edit draft details before issuing.":closed?"Cancelled invoices are locked.":"Issued invoice terms are locked; only private notes may be saved.";
     $("cancel-form").hidden=true;$("cancel-reason").value="";
     const action=$("workflow-actions");action.replaceChildren();
+    if(i.status==="issued"&&i.is_test===true){
+      const preview=el("a","Preview / Save PDF","admin-secondary-button");
+      preview.href="invoice-document.html?id="+encodeURIComponent(i.id);
+      preview.target="_blank";preview.rel="noopener noreferrer";
+      preview.addEventListener("click",event=>{
+        if(!authorized||detailBusy||active?.invoice.id!==i.id||active.invoice.status!=="issued")event.preventDefault();
+      });
+      action.append(preview);
+    }
     if(draft)action.append(button("Issue Test Invoice","admin-primary-button admin-inline-button",issueInvoice));
     if(!closed){
       const cancel=button("Cancel Invoice","admin-danger-button",()=>{

@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>PIWS | Invoice — Test Copy</title>
+  <link rel="stylesheet" href="invoice-document.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../join-us/supabase-config.js"></script>
+  <script defer src="invoice-document.js"></script>
+</head>
+<body>
+  <main>
+    <section id="gate" class="gate" role="status">
+      <img src="../images/logo.png" width="60" alt="PIWS">
+      <p id="gate-message">Checking administrator access…</p>
+      <a href="invoices.html">Back to Invoices</a>
+    </section>
+    <div id="document-app" hidden>
+      <div class="toolbar">
+        <div><a href="invoices.html">← Client Invoices</a><p>Preview the saved test invoice in its printable layout.</p></div>
+        <button id="print-button" type="button" disabled>Print / Save PDF</button>
+        <p id="print-notice" class="notice" role="status" aria-live="polite">Test copy only. Printing does not issue, send, or collect payment.</p>
+      </div>
+      <article class="sheet" aria-label="Test invoice">
+        <header class="masthead">
+          <div class="brand">
+            <img id="brand-logo" src="../images/logo.png" width="64" height="64" alt="PIWS logo">
+            <div><strong>Paul Ikeifun Web Solutions</strong><p>Benin City, Edo State, Nigeria</p><p>paulikeifun.com</p></div>
+          </div>
+          <div class="document-type">INVOICE<br><span>TEST COPY</span></div>
+        </header>
+        <div class="test-banner">TEST COPY — NOT FOR CLIENT DELIVERY OR PAYMENT</div>
+        <div class="intro">
+          <div>
+            <p class="caption">INSTALLMENT INVOICE</p>
+            <h1 id="invoice-description"></h1>
+            <p id="payment-status" class="status-label"></p>
+          </div>
+          <dl class="reference">
+            <div><dt>Invoice no.</dt><dd id="invoice-number"></dd></div>
+            <div><dt>Contract no.</dt><dd id="contract-number"></dd></div>
+            <div><dt>Test issued</dt><dd id="issue-date"></dd></div>
+            <div><dt>Due date</dt><dd id="due-date"></dd></div>
+            <div><dt>Currency</dt><dd>NGN</dd></div>
+          </dl>
+        </div>
+        <section>
+          <h2>Billing details</h2>
+          <div class="party-grid">
+            <div class="party"><p class="caption">SERVICE PROVIDER</p><h3 id="provider-name"></h3><p class="multiline" id="provider-address"></p></div>
+            <div class="party"><p class="caption">BILL TO</p><h3 id="client-name"></h3><p class="multiline" id="client-address"></p></div>
+          </div>
+        </section>
+        <section>
+          <h2>Invoice breakdown</h2>
+          <p class="project"><span class="caption">PROJECT </span><span id="project-title"></span></p>
+          <table>
+            <thead><tr><th scope="col">Description</th><th class="amount" scope="col">Amount (NGN)</th></tr></thead>
+            <tbody><tr><td id="line-description" class="multiline"></td><td id="line-amount" class="amount"></td></tr></tbody>
+          </table>
+          <dl class="totals">
+            <div><dt>Invoice amount</dt><dd id="invoice-amount"></dd></div>
+            <div><dt>Verified test payments</dt><dd id="verified-amount"></dd></div>
+            <div class="total"><dt>Outstanding balance (test)</dt><dd id="balance-due"></dd></div>
+          </dl>
+          <p class="as-of">Balance checked: <span id="checked-at"></span>. Only verified test payments are included.</p>
+        </section>
+        <section class="terms">
+          <h2>Contract reference</h2>
+          <dl class="contract-ref">
+            <div><dt>Full contract value (reference only)</dt><dd id="contract-total"></dd></div>
+          </dl>
+          <p class="caption">AGREED PAYMENT TERMS</p>
+          <p class="multiline" id="payment-terms"></p>
+        </section>
+        <section class="test-payment">
+          <h2>Test payment notice</h2>
+          <p>No payment is requested or accepted with this copy. It is not a tax invoice, a payment receipt, or confirmation of funds received. No bank details are included.</p>
+        </section>
+        <footer><p>Development test document. All amounts are in Nigerian naira (NGN). Do not deliver this copy to a real client.</p><p class="footer-brand">PIWS · Paul Ikeifun Web Solutions · paulikeifun.com</p></footer>
+      </article>
+    </div>
+    <p class="print-blocked">Use the Print / Save PDF button in the authorized invoice preview.</p>
+  </main>
+</body>
+</html>
