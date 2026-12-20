@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>PIWS Admin | Quotes &amp; Proposals</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="admin.css">
+  <link rel="stylesheet" href="quotes.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../join-us/supabase-config.js"></script>
+  <script defer src="quotes.js"></script>
+</head>
+<body class="admin-dashboard-page">
+  <div id="auth-gate" class="quotes-auth-gate" role="status">
+    <img src="../images/logo.png" alt="PIWS" width="72">
+    <strong>Checking administrator access…</strong>
+    <a id="auth-return" href="./" hidden>Return to sign in</a>
+  </div>
+  <!-- Unlike the older pages, protected content stays hidden until auth passes. -->
+  <div id="quotes-app" hidden>
+    <header class="admin-header">
+      <div class="admin-header-inner">
+        <a href="../" class="admin-logo-link">
+          <img src="../images/logo.png" alt="PIWS logo" class="admin-logo">
+          <span>PIWS Admin</span>
+        </a>
+        <div class="admin-header-actions">
+          <span id="admin-email" class="admin-user-email"></span>
+          <a href="dashboard.html" class="admin-secondary-button">Applicants</a>
+          <a href="employees.html" class="admin-secondary-button">Employees</a>
+          <a href="leads.html" class="admin-secondary-button">Leads</a>
+          <button id="logout-button" type="button" class="admin-danger-button">Log Out</button>
+        </div>
+      </div>
+    </header>
+    <main class="admin-dashboard">
+      <section class="admin-dashboard-heading">
+        <div>
+          <p class="admin-eyebrow">Client Acquisition</p>
+          <h1>Quotes &amp; Proposals</h1>
+          <p>Prepare itemized quotations from qualified leads, review the proposed scope and track the client's response.</p>
+        </div>
+        <div class="quotes-actions">
+          <button id="new-quote" type="button" class="admin-primary-button admin-inline-button">+ Create Quote</button>
+          <button id="refresh-quotes" type="button" class="admin-secondary-button">Refresh Quotes</button>
+        </div>
+      </section>
+      <section class="admin-stat-grid" aria-label="Quote summary">
+        <article class="admin-stat-card"><span>Total Quotes</span><strong id="count-all">0</strong></article>
+        <article class="admin-stat-card"><span>Draft</span><strong id="count-draft">0</strong></article>
+        <article class="admin-stat-card"><span>Approved</span><strong id="count-approved">0</strong></article>
+        <article class="admin-stat-card"><span>Sent</span><strong id="count-sent">0</strong></article>
+        <article class="admin-stat-card"><span>Accepted</span><strong id="count-accepted">0</strong></article>
+      </section>
+      <section class="admin-panel quotes-filter-panel">
+        <div class="quotes-filters">
+          <div class="admin-field">
+            <label for="quote-search">Search quotations</label>
+            <input id="quote-search" type="search" placeholder="Quote ID, lead ID, client or project…">
+          </div>
+          <div class="admin-field">
+            <label for="status-filter">Status</label>
+            <select id="status-filter">
+              <option value="">All statuses</option><option value="draft">Draft</option>
+              <option value="approved">Approved</option><option value="sent">Sent</option>
+              <option value="accepted">Accepted</option><option value="declined">Declined</option>
+              <option value="expired">Expired</option><option value="cancelled">Cancelled</option>
+            </select>
+          </div>
+        </div>
+      </section>
+      <div id="dashboard-message" class="admin-message" role="status" aria-live="polite"></div>
+      <section class="admin-panel quotes-table-panel">
+        <div class="quotes-table-wrap">
+          <table class="admin-table quotes-table">
+            <thead><tr><th>Quotation</th><th>Client</th><th>Lead</th><th>Total (NGN)</th><th>Valid until</th><th>Status</th><th>Details</th></tr></thead>
+            <tbody id="quote-rows"><tr><td colspan="7" class="admin-empty-cell">Loading quotations…</td></tr></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+  <dialog id="create-dialog" class="admin-dialog quotes-dialog">
+    <div class="admin-dialog-header">
+      <div><p class="admin-eyebrow">Qualified leads</p><h2>Create Quote</h2></div>
+      <button id="close-create" class="admin-dialog-close" type="button" aria-label="Close Create Quote">×</button>
+    </div>
+    <form id="create-form" class="quotes-stack">
+      <div class="admin-field">
+        <label for="qualified-lead">Qualified lead *</label>
+        <select id="qualified-lead" required><option value="">Loading qualified leads…</option></select>
+        <p id="lead-preview" class="quotes-help">Only qualified leads can be quoted.</p>
+      </div>
+      <div class="admin-field"><label for="new-title">Quote / proposal title</label>
+        <input id="new-title" maxlength="180" placeholder="Optional — defaults to the lead's service and client">
+      </div>
+      <p id="revision-source" class="quotes-help" hidden></p>
+      <div id="create-message" class="admin-message" role="status"></div>
+      <div class="quotes-actions"><button type="button" id="cancel-create" class="admin-secondary-button">Cancel</button>
+        <button id="create-submit" class="admin-primary-button admin-inline-button" type="submit">Create Draft Quote</button></div>
+    </form>
+  </dialog>
+  <dialog id="detail-dialog" class="admin-dialog quotes-dialog quotes-detail-dialog">
+    <div class="admin-dialog-header">
+      <div><p id="detail-ref" class="admin-eyebrow">Quotation</p><h2 id="detail-heading">Quote Details</h2></div>
+      <button id="close-detail" type="button" class="admin-dialog-close" aria-label="Close Quote Details">×</button>
+    </div>
+    <div id="detail-message" class="admin-message" role="status" aria-live="polite"></div>
+    <div class="quotes-stack">
+      <section class="quotes-section">
+        <div class="quotes-section-heading"><h3>Client &amp; quotation</h3><span id="detail-status" class="quote-status"></span></div>
+        <dl id="client-summary" class="quotes-summary"></dl>
+      </section>
+      <form id="details-form" class="quotes-section quotes-stack">
+        <div class="quotes-section-heading"><h3>Proposal details</h3><p id="details-help"></p></div>
+        <div class="admin-field"><label for="quote-title">Project title *</label><input id="quote-title" required maxlength="180"></div>
+        <div class="admin-field"><label for="quote-scope">Scope of work *</label><textarea id="quote-scope" rows="4" maxlength="12000"></textarea></div>
+        <div class="admin-field"><label for="quote-deliverables">Deliverables *</label><textarea id="quote-deliverables" rows="4" maxlength="12000" placeholder="Pages, responsive layout, contact form, integrations…"></textarea></div>
+        <div class="quotes-grid">
+          <div class="admin-field"><label for="quote-timeline">Estimated timeline *</label><input id="quote-timeline" maxlength="200" placeholder="e.g. 3–4 weeks after kickoff"></div>
+          <div class="admin-field"><label for="quote-valid-until">Valid until *</label><input id="quote-valid-until" type="date"></div>
+        </div>
+        <div class="admin-field"><label for="quote-payment">Proposed payment terms *</label><textarea id="quote-payment" rows="3" maxlength="4000"></textarea></div>
+        <div class="quotes-grid">
+          <div class="admin-field"><label for="quote-discount">Approved discount (₦)</label><input id="quote-discount" type="number" step="0.01" min="0" max="999999999999.99"></div>
+          <div class="admin-field"><label for="quote-tax">Applicable tax amount (₦)</label><input id="quote-tax" type="number" step="0.01" min="0" max="999999999999.99"></div>
+        </div>
+        <div class="admin-field"><label for="quote-tax-note">Tax note (if applicable)</label><input id="quote-tax-note" maxlength="500" placeholder="Enter only confirmed applicable tax details"></div>
+        <div class="admin-field"><label for="quote-private-notes">Private PIWS notes</label><textarea id="quote-private-notes" rows="3" maxlength="5000" placeholder="Internal notes — not part of the customer document"></textarea></div>
+        <div class="quotes-actions"><button id="save-details" class="admin-primary-button admin-inline-button" type="submit">Save Quote Details</button></div>
+      </form>
+
+      <section class="quotes-section quotes-stack">
+        <div class="quotes-section-heading"><h3>Itemized services</h3><p>Enter actual reviewed prices in Nigerian naira.</p></div>
+        <div id="items-list" class="quotes-items"></div>
+        <form id="item-form" class="quotes-stack">
+          <div class="admin-field"><label for="item-description">Service or deliverable *</label><input id="item-description" required maxlength="600" placeholder="e.g. Corporate website development"></div>
+          <div class="quotes-grid">
+            <div class="admin-field"><label for="item-qty">Quantity *</label><input id="item-qty" type="number" min="0.01" max="99999999.99" step="0.01" value="1" required></div>
+            <div class="admin-field"><label for="item-price">Unit price (₦) *</label><input id="item-price" type="number" min="0" max="999999999999.99" step="0.01" required></div>
+          </div>
+          <div class="quotes-item-preview"><span>Estimated line total</span><strong id="item-preview">₦0.00</strong></div>
+          <div class="quotes-actions"><button id="cancel-item-edit" type="button" class="admin-secondary-button" hidden>Cancel Edit</button>
+            <button id="save-item" type="submit" class="admin-primary-button admin-inline-button">+ Add Item</button></div>
+        </form>
+        <dl id="quote-totals" class="quotes-totals"></dl>
+      </section>
+
+      <section class="quotes-section quotes-stack">
+        <div class="quotes-section-heading"><h3>Quotation workflow</h3><p id="workflow-help">Save the details and items before approving a draft.</p></div>
+        <div id="workflow-actions" class="quotes-actions"></div>
+        <p class="quotes-help">Recording “Sent” or “Accepted” does not send an email, sign a contract, or collect payment. Record those statuses only after the corresponding action occurs.</p>
+      </section>
+      <section class="quotes-section quotes-stack">
+        <div class="quotes-section-heading"><h3>Quote activity history</h3><p>Automatic records of creation, updates, item changes and status transitions.</p></div>
+        <div id="activity-list"></div>
+      </section>
+    </div>
+  </dialog>
+</body>
+</html>
