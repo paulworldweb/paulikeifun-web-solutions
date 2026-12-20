@@ -1,0 +1,36 @@
+/* Shared quote styles + PIWS admin-ui.css preserve the existing visual system. */
+.contract-test-notice {
+  display:flex; flex-wrap:wrap; gap:7px 16px; align-items:center;
+  border:1px solid #e2cc98; border-left:4px solid #c99d4a; border-radius:9px;
+  background:#fff8e8; color:#79551a; padding:12px 15px; margin:0 0 20px;
+  font-size:.88rem; line-height:1.5;
+}
+.contract-test-notice strong {white-space:normal;}
+.contract-test-tag {display:inline-flex; border:1px solid #e2cc98; background:#fff8e8; color:#79551a; border-radius:999px; padding:5px 10px; font-size:.78rem; font-weight:800;}
+.contract-stat-grid {grid-template-columns:repeat(6,minmax(0,1fr));}
+.contract-table {min-width:860px;}
+.contract-table td {overflow-wrap:anywhere;}
+.contract-pagination {border-top:1px solid var(--piws-ui-line); padding:12px 16px; display:flex; gap:12px; flex-wrap:wrap; align-items:center; justify-content:space-between;}
+.contract-scope {margin:0;}
+.contract-scope dd {white-space:pre-wrap; font-weight:500; line-height:1.6;}
+.contract-scope > div:first-child,.contract-scope > div:nth-child(2) {grid-column:1/-1;}
+#contracts-app button:disabled {cursor:not-allowed; opacity:.65;}
+#contracts-app .admin-message.show {overflow-wrap:anywhere;}
+.quote-status[data-status="signed"] {color:#1e7048; background:#edf8f1; border-color:#bee0cc;}
+html[data-piws-admin-mode="dark"] :is(.contract-test-notice,.contract-test-tag) {background:#483821; border-color:#806132; color:#f5d595;}
+html[data-piws-admin-mode="dark"] .quote-status[data-status="signed"] {background:#173c2d; border-color:#427457; color:#a3e8ba;}
+@media(max-width:1100px) {.contract-stat-grid {grid-template-columns:repeat(3,minmax(0,1fr));}}
+@media(max-width:760px) {
+  .contract-stat-grid {grid-template-columns:repeat(2,minmax(0,1fr));}
+  .contract-table {min-width:0;width:100%;}
+  .contract-table thead {position:absolute; width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
+  .contract-table tr {display:grid; padding:11px 14px; border-bottom:1px solid var(--piws-ui-line);gap:0;}
+  .contract-table td {display:grid;grid-template-columns:minmax(5.8em,0.8fr) minmax(0,1.6fr);gap:10px;
+    border:0;padding:9px 0; align-items:start;white-space:normal;min-width:0;}
+  .contract-table td[data-label]::before {content:attr(data-label);font-weight:700;color:var(--admin-muted);font-size:.8rem;}
+  .contract-table td.admin-empty-cell {display:block; text-align:left;}
+  .contract-table td > div {min-width:0;}
+  .contract-table td .admin-secondary-button {justify-self:start;}
+  .contract-pagination .quotes-actions {width:auto;}
+  .contract-pagination {padding:12px;}
+}

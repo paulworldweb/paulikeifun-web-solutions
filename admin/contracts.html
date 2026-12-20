@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>PIWS Admin | Client Contracts</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="admin.css">
+  <link rel="stylesheet" href="quotes.css">
+  <link rel="stylesheet" href="admin-ui.css">
+  <link rel="stylesheet" href="contracts.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../join-us/supabase-config.js"></script>
+  <script src="admin-ui.js"></script>
+  <script defer src="contracts.js"></script>
+</head>
+<body class="admin-dashboard-page">
+  <div id="auth-gate" class="quotes-auth-gate" role="status">
+    <img src="../images/logo.png" alt="PIWS" width="72">
+    <strong>Checking administrator access…</strong>
+    <a id="auth-return" href="./" hidden>Return to sign in</a>
+  </div>
+  <div id="contracts-app" hidden>
+    <header class="admin-header">
+      <div class="admin-header-inner">
+        <a href="../" class="admin-logo-link"><img src="../images/logo.png" alt="PIWS logo" class="admin-logo"><span>PIWS Admin</span></a>
+        <div class="admin-header-actions">
+          <span id="admin-email" class="admin-user-email"></span>
+          <a href="dashboard.html" class="admin-secondary-button">Applicants</a>
+          <a href="employees.html" class="admin-secondary-button">Employees</a>
+          <a href="leads.html" class="admin-secondary-button">Leads</a>
+          <a href="quotes.html" class="admin-secondary-button">Quotes</a>
+          <button id="logout-button" type="button" class="admin-danger-button">Log Out</button>
+        </div>
+      </div>
+    </header>
+    <main class="admin-dashboard">
+      <section class="admin-dashboard-heading">
+        <div>
+          <p class="admin-eyebrow">Client Agreements</p>
+          <h1>Client Contracts</h1>
+          <p>Prepare service agreements from accepted quotations, review the terms and track their status.</p>
+        </div>
+        <div class="quotes-actions">
+          <button id="new-contract" class="admin-primary-button admin-inline-button" type="button">+ Create Contract</button>
+          <button id="refresh-contracts" class="admin-secondary-button" type="button">Refresh Contracts</button>
+        </div>
+      </section>
+      <aside class="contract-test-notice"><strong>Development mode — TEST ONLY</strong><span>No real contracts, client delivery or signatures. PDF and private signed-document storage will be added separately.</span></aside>
+      <section class="admin-stat-grid contract-stat-grid" aria-label="Contract summary">
+        <article class="admin-stat-card"><span>Total Contracts</span><strong id="count-all">0</strong></article>
+        <article class="admin-stat-card"><span>Draft</span><strong id="count-draft">0</strong></article>
+        <article class="admin-stat-card"><span>Approved</span><strong id="count-approved">0</strong></article>
+        <article class="admin-stat-card"><span>Sent</span><strong id="count-sent">0</strong></article>
+        <article class="admin-stat-card"><span>Signed</span><strong id="count-signed">0</strong></article>
+        <article class="admin-stat-card"><span>Cancelled</span><strong id="count-cancelled">0</strong></article>
+      </section>
+      <section class="admin-panel quotes-filter-panel">
+        <div class="quotes-filters">
+          <div class="admin-field"><label for="contract-search">Search contracts</label><input id="contract-search" type="search" placeholder="Contract ID, quote ID, lead ID, client or project…"></div>
+          <div class="admin-field"><label for="status-filter">Status</label><select id="status-filter">
+            <option value="">All statuses</option><option value="draft">Draft</option><option value="approved">Approved</option><option value="sent">Sent</option><option value="signed">Signed</option><option value="cancelled">Cancelled</option>
+          </select></div>
+        </div>
+      </section>
+      <div id="dashboard-message" class="admin-message" role="status" aria-live="polite"></div>
+      <section class="admin-panel quotes-table-panel contract-table-panel">
+        <div class="quotes-table-wrap">
+          <table class="admin-table quotes-table contract-table">
+            <thead><tr><th>Contract</th><th>Client</th><th>Source quote</th><th>Total (NGN)</th><th>Status</th><th>Details</th></tr></thead>
+            <tbody id="contract-rows"><tr><td colspan="6" class="admin-empty-cell">Loading contracts…</td></tr></tbody>
+          </table>
+        </div>
+        <div class="contract-pagination">
+          <span id="page-label" class="quotes-help" aria-live="polite"></span>
+          <div class="quotes-actions"><button id="previous-page" class="admin-secondary-button" type="button" disabled>Previous</button><button id="next-page" class="admin-secondary-button" type="button" disabled>Next</button></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="create-dialog" class="admin-dialog quotes-dialog" aria-labelledby="create-heading">
+    <div class="admin-dialog-header"><div><p class="admin-eyebrow">Accepted quotations</p><h2 id="create-heading">Create Test Contract</h2></div><button id="close-create" class="admin-dialog-close" type="button" aria-label="Close Create Contract">×</button></div>
+    <form id="create-form" class="quotes-stack">
+      <div class="admin-field">
+        <label for="accepted-quote">Accepted quotation *</label>
+        <select id="accepted-quote" required><option value="">Loading accepted quotations…</option></select>
+        <p class="quotes-help">Only accepted quotations without an existing non-cancelled contract can be selected.</p>
+      </div>
+      <dl id="selected-quote-summary" class="quotes-summary" hidden></dl>
+      <p class="quotes-help">The approved scope, itemized services, totals, timeline and payment terms will be copied by the database. This record is for testing only.</p>
+      <div id="create-message" class="admin-message" role="status" aria-live="polite"></div>
+      <div class="quotes-actions"><button id="cancel-create" type="button" class="admin-secondary-button">Cancel</button><button id="create-submit" type="submit" class="admin-primary-button admin-inline-button" disabled>Create Draft Contract</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="detail-dialog" class="admin-dialog quotes-dialog quotes-detail-dialog" aria-labelledby="detail-heading">
+    <div class="admin-dialog-header"><div><p id="detail-ref" class="admin-eyebrow">Contract</p><h2 id="detail-heading">Contract Details</h2></div><button id="close-detail" type="button" class="admin-dialog-close" aria-label="Close Contract Details">×</button></div>
+    <div id="detail-message" class="admin-message" role="status" aria-live="polite"></div>
+    <div id="detail-content" class="quotes-stack" hidden>
+      <section class="quotes-section">
+        <div class="quotes-section-heading"><h3>Contract &amp; client</h3><div class="quotes-actions"><span class="contract-test-tag">TEST ONLY</span><span id="detail-status" class="quote-status"></span></div></div>
+        <dl id="contract-summary" class="quotes-summary"></dl>
+      </section>
+      <section class="quotes-section quotes-stack">
+        <div class="quotes-section-heading"><h3>Accepted quotation snapshot</h3><p>Read-only — changing scope or price requires a new accepted quotation.</p></div>
+        <dl id="scope-summary" class="quotes-summary contract-scope"></dl>
+        <div id="contract-items" class="quotes-items"></div>
+        <dl id="contract-totals" class="quotes-totals"></dl>
+        <p id="tax-note" class="quotes-help" hidden></p>
+      </section>
+      <form id="agreement-form" class="quotes-section quotes-stack">
+        <div class="quotes-section-heading"><h3>Agreement details</h3><p id="agreement-help"></p></div>
+        <div class="quotes-actions"><button id="fill-test" class="admin-secondary-button" type="button">Fill Fictional Test Details</button></div>
+        <div class="quotes-grid">
+          <div class="admin-field"><label for="provider-name">Provider legal name</label><input id="provider-name" maxlength="200" autocomplete="off"></div>
+          <div class="admin-field"><label for="client-name">Client legal name</label><input id="client-name" maxlength="200" autocomplete="off"></div>
+          <div class="admin-field"><label for="provider-address">Provider address</label><textarea id="provider-address" rows="3" maxlength="1000"></textarea></div>
+          <div class="admin-field"><label for="client-address">Client address</label><textarea id="client-address" rows="3" maxlength="1000"></textarea></div>
+        </div>
+        <div class="admin-field"><label for="agreement-terms">Additional agreement terms</label><textarea id="agreement-terms" rows="6" maxlength="30000" placeholder="Enter test-only terms now. Actual service agreement terms require review before launch."></textarea></div>
+        <div class="admin-field"><label for="template-version">Template version</label><input id="template-version" maxlength="100" placeholder="e.g. TEST-v1"></div>
+        <div class="admin-field"><label for="private-notes">Private PIWS notes</label><textarea id="private-notes" rows="3" maxlength="5000" placeholder="Internal management notes — not part of the customer document."></textarea></div>
+        <div class="quotes-actions"><button id="save-agreement" class="admin-primary-button admin-inline-button" type="submit">Save Contract Details</button></div>
+      </form>
+      <section class="quotes-section quotes-stack">
+        <div class="quotes-section-heading"><h3>Contract workflow</h3><p id="workflow-help"></p></div>
+        <div id="workflow-actions" class="quotes-actions"></div>
+        <p class="quotes-help">Approved and Sent are simulated test statuses. No email is sent, no legal agreement is created and no payment is collected. Signature recording is not available until secure signed-document storage is configured.</p>
+      </section>
+      <section class="quotes-section quotes-stack">
+        <div class="quotes-section-heading"><h3>Contract activity history</h3><p>Automatically recorded as changes are saved.</p></div>
+        <div id="activity-list"></div>
+        <div class="quotes-actions"><button id="more-activity" class="admin-secondary-button" type="button" hidden>Load More Activity</button></div>
+      </section>
+    </div>
+  </dialog>
+</body>
+</html>
