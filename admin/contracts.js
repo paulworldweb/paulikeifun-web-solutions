@@ -1,12 +1,14 @@
-/* PIWS Step 9B | Test-only contract management.
-   Existing Supabase Auth and database-enforced RLS/quote snapshots.
-   No document delivery, legal signing, payments, or storage writes. */
+/* PIWS Step 9D.3 | Test-only contract management and private PDF evidence.
+   Existing Supabase Auth, RLS and database-enforced snapshots/evidence.
+   No document delivery, real legal signing or payments. */
 (() => {
   "use strict";
   const $ = id => document.getElementById(id);
   const gate = $("auth-gate"), app = $("contracts-app");
   const createDialog = $("create-dialog"), detailDialog = $("detail-dialog");
   const PAGE_SIZE = 25, HISTORY_PAGE = 20, IDLE_TIMEOUT = 30 * 60 * 1000;
+  const EVIDENCE_BUCKET = "piws-signed-agreements", MAX_PDF_BYTES = 5242880;
+  const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
   const statuses = {draft:"Draft",approved:"Approved",sent:"Sent",signed:"Signed",cancelled:"Cancelled"};
   const transitions = {
     draft:[["approved","Approve Test Contract"],["cancelled","Cancel Contract"]],
@@ -28,6 +30,7 @@
   let contracts = [], page = 0, eligible = [], eligibleTotals = new Map();
   let createBusy = false, createLoading = false, createToken = 0;
   let active = null, baseline = "", openBusy = false, detailBusy = false;
+  let evidenceFiles = [];
   let historyRows = [], historyMore = false, historyBusy = false, detailToken = 0;
 
   function el(tag,text,cls) {
@@ -81,7 +84,7 @@
     createToken++;detailToken++;active=null;eligible=[];contracts=[];historyRows=[];
     if(createDialog.open)createDialog.close();
     if(detailDialog.open)detailDialog.close();
-    $("detail-content").hidden=true;
+    $("detail-content").hidden=true; resetEvidence();
     $("contract-rows").replaceChildren();
     $("accepted-quote").replaceChildren();
     for(const id of ["selected-quote-summary","contract-summary","scope-summary","contract-items","contract-totals","activity-list","workflow-actions"])$(id).replaceChildren();
@@ -251,6 +254,7 @@
       renderDetail(info);message("detail-message","");
       if(!detailDialog.open)detailDialog.showModal();
       detailDialog.scrollTop=0;
+      if (isSentTest()) await refreshEvidence();
     }catch(e){if(authorized)message("dashboard-message","Unable to open contract: "+issue(e),"error");}
     finally{openBusy=false;}
   }
@@ -285,7 +289,7 @@
     $("save-agreement").textContent=draft?"Save Contract Details":"Save Private Notes";
     baseline=fingerprint();
     historyRows=info.activity.slice(0,HISTORY_PAGE);historyMore=info.activity.length>HISTORY_PAGE;
-    renderHistory();renderWorkflow();$("detail-content").hidden=false;
+    renderHistory();renderWorkflow();renderEvidence();$("detail-content").hidden=false;
   }
   function renderHistory(){
     const list=$("activity-list");list.replaceChildren();
@@ -303,7 +307,7 @@
   }
   async function loadMoreHistory(){
     if(!authorized||!active||historyBusy||detailBusy||!historyMore)return;
-    historyBusy=true;$("more-activity").disabled=true;
+    historyBusy=true;$("more-activity").disabled=true;updateEvidenceControls();
     const id=active.id,token=detailToken;
     try{
       const more=await fetchHistory(id,historyRows.length);
@@ -314,11 +318,11 @@
       const newRows=more.slice(0,HISTORY_PAGE).filter(a=>!seen.has(a.id));
       historyRows.push(...newRows);historyMore=more.length>HISTORY_PAGE&&newRows.length>0;renderHistory();
     }catch(e){if(authorized&&token===detailToken)message("detail-message","Could not load more activity: "+issue(e),"error");}
-    finally{historyBusy=false;$("more-activity").disabled=false;}
+    finally{historyBusy=false;$("more-activity").disabled=false;updateEvidenceControls();}
   }
   function renderWorkflow(){
     const actions=$("workflow-actions");actions.replaceChildren();
-    $("workflow-help").textContent=active.status==="draft"?"Save complete test agreement details before approving.":active.status==="approved"?"Internally approved for testing. You may return to Draft or simulate Sent.":active.status==="sent"?"Test delivery recorded. Signature recording will be added in a later stage.":"This contract is closed.";
+    $("workflow-help").textContent=active.status==="draft"?"Save complete test agreement details before approving.":active.status==="approved"?"Internally approved for testing. You may return to Draft or simulate Sent.":active.status==="sent"?"Test delivery recorded. Upload and review a fictional PDF below before recording Signed.":active.status==="signed"?"Test signature recorded. This contract is closed and read-only.":"This contract is closed.";
     if(active.is_test!==true){$("workflow-help").textContent="Only test contracts can be managed by this version.";return;}
     if(["approved","sent"].includes(active.status)){
       const preview=el("a","Preview / Save PDF","admin-secondary-button");
@@ -331,6 +335,174 @@
       const cls=next==="cancelled"?"admin-danger-button":next==="draft"?"admin-secondary-button":"admin-primary-button admin-inline-button";
       actions.append(button(label,cls,()=>changeStatus(next)));
     }
+  }
+  function isSentTest(){return active?.is_test===true&&active.status==="sent";}
+  function isSignedTest(){return active?.is_test===true&&active.status==="signed";}
+  function validEvidencePath(path,id){
+    if(typeof path!=="string"||typeof id!=="string"||!UUID.test(id))return false;
+    const parts=path.split("/");
+    return parts.length===2&&parts[0]===id&&parts[1].endsWith(".pdf")&&UUID.test(parts[1].slice(0,-4));
+  }
+  function sizeLabel(size){return Number.isFinite(Number(size))&&Number(size)>0?Number(size).toLocaleString("en-NG")+" bytes":"—";}
+  function selectedEvidence(){
+    return evidenceFiles.find(f=>f.path===$("evidence-select").value&&validEvidencePath(f.path,active?.id));
+  }
+  function updateEvidenceControls(){
+    const busy=!authorized||detailBusy||historyBusy;
+    const selected=selectedEvidence();
+    $("evidence-file").disabled=busy||!isSentTest();
+    $("evidence-upload-confirm").disabled=busy||!isSentTest();
+    $("upload-evidence").disabled=busy||!isSentTest()||!$("evidence-file").files?.length||!$("evidence-upload-confirm").checked;
+    $("evidence-select").disabled=busy||!isSentTest()||!evidenceFiles.length;
+    $("refresh-evidence").disabled=busy||!isSentTest();
+    $("download-candidate").disabled=busy||!isSentTest()||!selected;
+    $("evidence-record-confirm").disabled=busy||!isSentTest()||!selected;
+    $("record-signed").disabled=busy||!isSentTest()||!selected||!$("evidence-record-confirm").checked;
+    $("download-evidence").disabled=busy||!isSignedTest()||!validEvidencePath(active?.signed_document_path,active?.id);
+  }
+  function resetEvidence(){
+    evidenceFiles=[];
+    $("evidence-file").value="";
+    $("evidence-upload-confirm").checked=false;
+    $("evidence-record-confirm").checked=false;
+    $("evidence-select").replaceChildren(new Option("No eligible PDF selected",""));
+    $("evidence-select").value="";
+    $("evidence-summary").replaceChildren();
+    $("evidence-help").textContent="";
+    $("evidence-section").hidden=true;
+    $("evidence-upload-panel").hidden=true;
+    $("evidence-linked-panel").hidden=true;
+    message("evidence-message","");
+    updateEvidenceControls();
+  }
+  function renderEvidence(){
+    resetEvidence();
+    if(!active?.is_test||!["sent","signed","cancelled"].includes(active.status))return;
+    $("evidence-section").hidden=false;
+    $("evidence-upload-panel").hidden=!isSentTest();
+    $("evidence-linked-panel").hidden=!isSignedTest();
+    if(isSentTest()){
+      $("evidence-help").textContent="Upload only a marked fictional test PDF. Storage is private and the status stays Sent until you explicitly record a test signature.";
+    }else if(isSignedTest()){
+      $("evidence-help").textContent="The linked test PDF and contract are read-only. This record is not proof of a real signature.";
+      facts($("evidence-summary"),[
+        ["Evidence reference",active.signed_document_path?.split("/").pop()],
+        ["File size",sizeLabel(active.signed_document_size)],
+        ["Uploaded",date(active.signed_document_uploaded_at)],
+        ["Test signed recorded",date(active.signed_at)],
+        ["Recorded by",active.signed_recorded_by===currentUser.id?administratorName:active.signed_recorded_by?"PIWS Administrator ("+String(active.signed_recorded_by).slice(0,8)+")":"—"]
+      ]);
+      if(!validEvidencePath(active.signed_document_path,active.id))message("evidence-message","Linked evidence is missing or invalid. Do not use this record; contact the administrator.","error");
+    }else{
+      $("evidence-help").textContent="Cancelled test contract. Any unlinked PDF uploads are retained for controlled administrator maintenance.";
+    }
+    updateEvidenceControls();
+  }
+  async function verifyEvidenceSession(){
+    if(!authorized)return false;
+    const {data,error}=await client.auth.refreshSession();
+    if(!authorized)return false;
+    if(error||data?.session?.user?.id!==currentUser.id){goLogin();return false;}
+    const admin=dataOrThrow(await client.from("piws_admins").select("user_id").eq("user_id",currentUser.id).maybeSingle());
+    if(!authorized)return false;
+    if(!admin){await signOut("unauthorized");return false;}
+    return true;
+  }
+  function sameDetail(id,token){return authorized&&detailDialog.open&&active?.id===id&&detailToken===token;}
+  async function listEvidence(id,token,preferred=""){
+    const files=[];
+    for(let page=0;page<10;page++){
+      const rows=dataOrThrow(await client.storage.from(EVIDENCE_BUCKET).list(id,{limit:100,offset:page*100,sortBy:{column:"created_at",order:"desc"}}))||[];
+      if(!sameDetail(id,token))return;
+      for(const row of rows){
+        const path=id+"/"+row.name, size=Number(row.metadata?.size), created=Date.parse(row.created_at), sent=Date.parse(active.sent_at);
+        if(validEvidencePath(path,id)&&row.metadata?.mimetype==="application/pdf"&&Number.isInteger(size)&&size>0&&size<=MAX_PDF_BYTES&&Number.isFinite(created)&&Number.isFinite(sent)&&created>=sent){
+          if(!files.some(f=>f.path===path))files.push({path,size,created:row.created_at});
+        }
+      }
+      if(rows.length<100)break;
+      if(page===9)throw new Error("Too many uploaded files. Administrator maintenance is needed.");
+    }
+    if(!sameDetail(id,token))return;
+    evidenceFiles=files;
+    const select=$("evidence-select");
+    select.replaceChildren(new Option(files.length?"Choose a test PDF":"No eligible uploaded PDFs",""));
+    for(const f of files)select.add(new Option(date(f.created)+" • "+sizeLabel(f.size)+" • "+f.path.split("/")[1],f.path));
+    select.value=files.some(f=>f.path===preferred)?preferred:files.length===1?files[0].path:"";
+    $("evidence-record-confirm").checked=false;
+    updateEvidenceControls();
+  }
+  async function refreshEvidence(){
+    if(!authorized||!isSentTest()||detailBusy||historyBusy)return;
+    const id=active.id,token=detailToken,preferred=$("evidence-select").value;
+    setDetailBusy(true);
+    message("evidence-message","Checking uploaded test PDFs…");
+    try{
+      if(!await verifyEvidenceSession()||!sameDetail(id,token))return;
+      await listEvidence(id,token,preferred);
+      if(sameDetail(id,token))message("evidence-message",evidenceFiles.length?evidenceFiles.length+" eligible test PDF(s) found.":"No eligible test PDFs uploaded yet.");
+    }catch(e){
+      if(sameDetail(id,token)){
+        evidenceFiles=[];$("evidence-select").replaceChildren(new Option("Refresh required",""));$("evidence-select").value="";$("evidence-record-confirm").checked=false;
+        message("evidence-message","Could not refresh uploaded PDFs: "+issue(e)+". Refresh before retrying an upload.","error");
+      }
+    }finally{setDetailBusy(false);}
+  }
+  async function uploadEvidence(){
+    if(!authorized||!isSentTest()||detailBusy||historyBusy||!$("evidence-upload-confirm").checked)return;
+    const file=$("evidence-file").files?.[0];
+    if(!file||!/\.pdf$/i.test(file.name)||!["","application/pdf","application/octet-stream"].includes(file.type)||file.size<5||file.size>MAX_PDF_BYTES){
+      message("evidence-message","Choose a nonempty PDF file no larger than 5 MB.","error");return;
+    }
+    const id=active.id,token=detailToken;
+    setDetailBusy(true);message("evidence-message","Validating and uploading test PDF…");
+    let uploaded=false,attempted=false;
+    try{
+      const prefix=String.fromCharCode(...new Uint8Array(await file.slice(0,5).arrayBuffer()));
+      if(prefix!=="%PDF-")throw new Error("The file does not have a valid PDF header.");
+      if(!await verifyEvidenceSession()||!sameDetail(id,token))return;
+      const path=id+"/"+window.crypto.randomUUID()+".pdf";
+      if(!validEvidencePath(path,id))throw new Error("Could not generate a secure evidence reference.");
+      attempted=true;
+      dataOrThrow(await client.storage.from(EVIDENCE_BUCKET).upload(path,file,{contentType:"application/pdf",upsert:false,cacheControl:"0"}));
+      uploaded=true;
+      if(!sameDetail(id,token))return;
+      $("evidence-file").value="";$("evidence-upload-confirm").checked=false;
+      await listEvidence(id,token,path);
+      if(sameDetail(id,token))message("evidence-message",selectedEvidence()?.path===path?"Test PDF uploaded privately. Download and review it before recording Signed.":"Test PDF uploaded. Refresh Uploaded PDFs to locate it before recording Signed.","success");
+    }catch(e){
+      if(sameDetail(id,token))message("evidence-message",(uploaded?"PDF uploaded, but the list could not refresh. ":attempted?"Upload could not be confirmed. ":"")+issue(e)+(attempted?" Refresh Uploaded PDFs before retrying.":""),"error");
+    }finally{setDetailBusy(false);}
+  }
+  async function downloadEvidence(linked=false){
+    if(!authorized||detailBusy||historyBusy||!(linked?isSignedTest():isSentTest()))return;
+    const path=linked?active.signed_document_path:selectedEvidence()?.path;
+    if(!validEvidencePath(path,active.id))return;
+    const id=active.id,token=detailToken;
+    const name=String(active.contract_number).replace(/[^A-Za-z0-9-]/g,"-")+(linked?"-SIGNED-TEST.pdf":"-CANDIDATE-TEST.pdf");
+    setDetailBusy(true);message("evidence-message","Downloading privately…");
+    try{
+      if(!await verifyEvidenceSession()||!sameDetail(id,token))return;
+      const blob=dataOrThrow(await client.storage.from(EVIDENCE_BUCKET).download(path));
+      if(!sameDetail(id,token))return;
+      if(!blob||!blob.size||blob.size>MAX_PDF_BYTES)throw new Error("Unexpected download size.");
+      const url=URL.createObjectURL(blob);
+      try{
+        const link=el("a");link.href=url;link.download=name;document.body.append(link);link.click();link.remove();
+      }finally{setTimeout(()=>URL.revokeObjectURL(url),60000);}
+      message("evidence-message","Test PDF download requested. Review the saved file.");
+    }catch(e){if(sameDetail(id,token))message("evidence-message","Download failed: "+issue(e),"error");}
+    finally{setDetailBusy(false);}
+  }
+  async function recordSigned(){
+    if(!authorized||!isSentTest()||detailBusy||historyBusy||!$("evidence-record-confirm").checked)return;
+    const selected=selectedEvidence();
+    if(!selected)return;
+    if(dirty()){message("evidence-message","Save or discard unsaved private notes before recording Signed.","error");return;}
+    if(!confirm("Record the selected fictional PDF as test evidence? This permanently closes the test contract. It does not sign a real agreement."))return;
+    // The database checks the object, status, bucket, timestamp, identity and metadata.
+    // Only the path and new status are submitted; timestamps and actor are server-owned.
+    await updateContract({status:"signed",signed_document_path:selected.path},"Test Signed recorded. The contract is now closed and its evidence is read-only.");
   }
   function fillTest(){
     if(!authorized||active?.status!=="draft"||!active.is_test||detailBusy)return;
@@ -348,14 +520,16 @@
   }
   function setDetailBusy(value){
     detailBusy=value;detailDialog.setAttribute("aria-busy",String(value));
-    for(const node of detailDialog.querySelectorAll("button,input,textarea"))node.disabled=value;
+    for(const node of detailDialog.querySelectorAll("button,input,textarea,select"))node.disabled=value;
     if(!value)$("more-activity").disabled=historyBusy;
+    updateEvidenceControls();
   }
   async function updateContract(payload,note){
     if(!authorized||!active||detailBusy||historyBusy)return;
     const id=active.id,old=active.status,version=active.updated_at,token=++detailToken;
     setDetailBusy(true);message("detail-message","");
     try{
+      if(payload.status==="signed"&&(!await verifyEvidenceSession()||!sameDetail(id,token)))return;
       const row=dataOrThrow(await client.from("client_contracts").update(payload).eq("id",id).eq("status",old).eq("updated_at",version).select("id").maybeSingle());
       if(!row)throw new Error("The record may have changed in another session. Close and reopen it before retrying.");
       if(!authorized||token!==detailToken)return;
@@ -369,6 +543,7 @@
       }
     }catch(e){if(authorized&&token===detailToken)message("detail-message",issue(e),"error");}
     finally{setDetailBusy(false);}
+    if(authorized&&token===detailToken&&isSentTest()&&detailDialog.open)await refreshEvidence();
   }
   async function saveAgreement(e){
     e.preventDefault();
@@ -399,7 +574,7 @@
   function closeDetail(){
     if(detailBusy)return;
     if(dirty()&&!confirm("Discard unsaved contract changes?"))return;
-    detailToken++;active=null;detailDialog.close();$("detail-content").hidden=true;
+    detailToken++;active=null;resetEvidence();detailDialog.close();$("detail-content").hidden=true;
   }
   $("new-contract").addEventListener("click",showCreate);
   $("refresh-contracts").addEventListener("click",loadContracts);
@@ -412,13 +587,22 @@
   $("close-create").addEventListener("click",closeCreate);
   $("cancel-create").addEventListener("click",closeCreate);
   createDialog.addEventListener("cancel",e=>{e.preventDefault();closeCreate();});
+  $("evidence-file").addEventListener("change",()=>{$("evidence-upload-confirm").checked=false;updateEvidenceControls();});
+  $("evidence-upload-confirm").addEventListener("change",updateEvidenceControls);
+  $("evidence-select").addEventListener("change",()=>{$("evidence-record-confirm").checked=false;updateEvidenceControls();});
+  $("evidence-record-confirm").addEventListener("change",updateEvidenceControls);
+  $("refresh-evidence").addEventListener("click",refreshEvidence);
+  $("upload-evidence").addEventListener("click",uploadEvidence);
+  $("download-candidate").addEventListener("click",()=>downloadEvidence(false));
+  $("download-evidence").addEventListener("click",()=>downloadEvidence(true));
+  $("record-signed").addEventListener("click",recordSigned);
   $("fill-test").addEventListener("click",fillTest);
   $("agreement-form").addEventListener("submit",saveAgreement);
   $("more-activity").addEventListener("click",loadMoreHistory);
   $("close-detail").addEventListener("click",closeDetail);
   detailDialog.addEventListener("cancel",e=>{e.preventDefault();closeDetail();});
   $("logout-button").addEventListener("click",()=>signOut("","global"));
-  window.addEventListener("pagehide",()=>{app.hidden=true;});
+  window.addEventListener("pagehide",()=>{hidePrivate();});
   window.addEventListener("pageshow",e=>{if(e.persisted)location.reload();});
   initialize();
 })();

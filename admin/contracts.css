@@ -34,3 +34,11 @@ html[data-piws-admin-mode="dark"] .quote-status[data-status="signed"] {backgroun
   .contract-pagination .quotes-actions {width:auto;}
   .contract-pagination {padding:12px;}
 }
+
+/* Test evidence controls share the dashboard palette and adapt to narrow screens. */
+.contract-evidence-check {display:flex;align-items:flex-start;gap:10px;line-height:1.5;cursor:pointer;}
+.contract-evidence-check input[type="checkbox"] {width:1.15rem;height:1.15rem;min-width:1.15rem;flex:0 0 1.15rem;margin:3px 0 0;padding:0;accent-color:#c99d4a;}
+#evidence-file,#evidence-select {max-width:100%;min-width:0;}
+#evidence-summary dd,#evidence-message {overflow-wrap:anywhere;}
+#evidence-section button:disabled {opacity:.6;cursor:not-allowed;}
+@media(max-width:760px) {#evidence-section .quotes-actions > button {width:100%;}}

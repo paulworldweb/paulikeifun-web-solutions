@@ -47,7 +47,7 @@
           <button id="refresh-contracts" class="admin-secondary-button" type="button">Refresh Contracts</button>
         </div>
       </section>
-      <aside class="contract-test-notice"><strong>Development mode — TEST ONLY</strong><span>No real contracts, client delivery or signatures. PDF and private signed-document storage will be added separately.</span></aside>
+      <aside class="contract-test-notice"><strong>Development mode — TEST ONLY</strong><span>Fictional test contracts only. PDF evidence is stored privately; no real client delivery or signatures are performed.</span></aside>
       <section class="admin-stat-grid contract-stat-grid" aria-label="Contract summary">
         <article class="admin-stat-card"><span>Total Contracts</span><strong id="count-all">0</strong></article>
         <article class="admin-stat-card"><span>Draft</span><strong id="count-draft">0</strong></article>
@@ -127,7 +127,35 @@
       <section class="quotes-section quotes-stack">
         <div class="quotes-section-heading"><h3>Contract workflow</h3><p id="workflow-help"></p></div>
         <div id="workflow-actions" class="quotes-actions"></div>
-        <p class="quotes-help">Approved and Sent are simulated test statuses. No email is sent, no legal agreement is created and no payment is collected. Signature recording is not available until secure signed-document storage is configured.</p>
+        <p class="quotes-help">Approved, Sent and Signed are simulated test statuses. No email is sent, no legal signing is performed and no payment is collected.</p>
+      </section>
+      <section id="evidence-section" class="quotes-section quotes-stack" hidden>
+        <div class="quotes-section-heading"><h3>Signed document evidence (test only)</h3><p id="evidence-help"></p></div>
+        <div id="evidence-upload-panel" class="quotes-stack" hidden>
+          <div class="admin-field">
+            <label for="evidence-file">Fictional test PDF (maximum 5 MB)</label>
+            <input id="evidence-file" type="file" accept=".pdf,application/pdf">
+            <p class="quotes-help">Use only the permanently marked TEST COPY saved from Preview / Save PDF. Do not upload real client documents or signatures.</p>
+          </div>
+          <label class="contract-evidence-check"><input id="evidence-upload-confirm" type="checkbox"><span>I confirm this file is fictional test evidence only.</span></label>
+          <div class="quotes-actions"><button id="upload-evidence" type="button" class="admin-primary-button admin-inline-button" disabled>Upload Test PDF</button></div>
+          <div class="admin-field">
+            <label for="evidence-select">Uploaded test PDFs for this contract</label>
+            <select id="evidence-select" disabled><option value="">No eligible PDF selected</option></select>
+            <p class="quotes-help">Download and review the selected PDF before recording Signed. Uploading alone does not change the status. Files cannot be overwritten or deleted in this dashboard.</p>
+          </div>
+          <div class="quotes-actions">
+            <button id="refresh-evidence" type="button" class="admin-secondary-button">Refresh Uploaded PDFs</button>
+            <button id="download-candidate" type="button" class="admin-secondary-button" disabled>Download Selected PDF</button>
+          </div>
+          <label class="contract-evidence-check"><input id="evidence-record-confirm" type="checkbox"><span>I have reviewed the selected fictional PDF and understand this only records a simulated signature.</span></label>
+          <div class="quotes-actions"><button id="record-signed" type="button" class="admin-primary-button admin-inline-button" disabled>Record Test Signed</button></div>
+        </div>
+        <div id="evidence-linked-panel" class="quotes-stack" hidden>
+          <dl id="evidence-summary" class="quotes-summary"></dl>
+          <div class="quotes-actions"><button id="download-evidence" type="button" class="admin-secondary-button">Download Test Evidence PDF</button></div>
+        </div>
+        <div id="evidence-message" class="admin-message" role="status" aria-live="polite"></div>
       </section>
       <section class="quotes-section quotes-stack">
         <div class="quotes-section-heading"><h3>Contract activity history</h3><p>Automatically recorded as changes are saved.</p></div>
