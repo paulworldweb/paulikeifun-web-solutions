@@ -1,4 +1,4 @@
-/* PIWS Step 10B — extends shared admin and quote styles. */
+/* PIWS Step 10D — extends shared admin and quote styles. */
 .invoice-test-notice {
   display:flex; flex-wrap:wrap; gap:7px 16px; align-items:center;
   border:1px solid #e2cc98; border-left:4px solid #c99d4a; border-radius:9px;
@@ -46,3 +46,23 @@ html[data-piws-admin-mode="dark"] :is(.quote-status[data-status="overdue"],.quot
   .invoice-table-panel .quotes-actions{width:auto;}
 }
 @media(max-width:380px){.invoice-stat-grid .admin-stat-card{padding:12px;}}
+
+/* Step 10D: fictional payment records, existing light/dark theme. */
+.invoice-payment-box,.invoice-payment-card {
+  border:1px solid var(--piws-ui-line); border-radius:9px; padding:15px;
+  background:var(--piws-ui-raised); min-width:0; overflow-wrap:anywhere;
+}
+.invoice-payment-card {display:grid;gap:12px;}
+.invoice-payment-card h4,.invoice-payment-box h4 {margin:0;}
+.invoice-payment-card dd {white-space:pre-wrap;}
+.invoice-payment-card .quotes-section-heading {flex-wrap:wrap;gap:8px;}
+#payment-pagination[hidden],#payment-form[hidden],#correction-form[hidden]{display:none!important;}
+#detail-dialog button:disabled{opacity:.6;cursor:not-allowed;}
+.quote-status[data-status="pending"] {color:#735413;background:#fff7e6;border-color:#e9d49b;}
+.quote-status[data-status="verified"] {color:#1e7048;background:#edf8f1;border-color:#bee0cc;}
+.quote-status[data-status="voided"],.quote-status[data-status="reversed"] {color:#9b2c2c;background:#fff1f1;border-color:#efcaca;}
+html[data-piws-admin-mode="dark"] .quote-status[data-status="pending"]{background:#483821;border-color:#806132;color:#f5d595;}
+html[data-piws-admin-mode="dark"] .quote-status[data-status="verified"]{background:#173c2d;border-color:#427457;color:#a3e8ba;}
+html[data-piws-admin-mode="dark"] :is(.quote-status[data-status="voided"],.quote-status[data-status="reversed"]){background:#48292f;border-color:#925256;color:#ffb6b3;}
+@media(max-width:600px){.invoice-payment-card,.invoice-payment-box{padding:11px;}.invoice-payment-card .quotes-actions button{width:100%;}}
+html[data-piws-admin-mode="dark"] :is(.invoice-payment-card h4,.invoice-payment-box h4,#correction-heading){color:var(--admin-navy);}

@@ -48,7 +48,7 @@
           <button id="refresh-invoices" type="button" class="admin-secondary-button">Refresh Invoices</button>
         </div>
       </section>
-      <aside class="invoice-test-notice"><strong>Development mode — TEST ONLY</strong><span>No real invoices are delivered, no funds are collected, and payment recording is not available in this stage.</span></aside>
+      <aside class="invoice-test-notice"><strong>Development mode — TEST ONLY</strong><span>Manual fictional payment records only. No invoices are delivered, funds collected, bank transactions checked or refunds performed.</span></aside>
       <section class="admin-stat-grid invoice-stat-grid" aria-label="Invoice summary">
         <article class="admin-stat-card"><span>Total Invoices</span><strong id="count-all">—</strong></article>
         <article class="admin-stat-card"><span>Draft Allocation</span><strong id="sum-draft">—</strong></article>
@@ -115,7 +115,31 @@
       <section class="quotes-section">
         <div class="quotes-section-heading"><h3>Payment summary</h3><p>Only verified payments reduce the invoice balance.</p></div>
         <dl id="payment-summary" class="quotes-summary"></dl>
-        <p class="quotes-help">Payment entry and verification will be enabled in a later development stage.</p>
+        <p class="quotes-help">Pending entries reserve the available amount but do not reduce the balance until verified.</p>
+      </section>
+      <section id="payment-panel" class="quotes-section quotes-stack">
+        <div class="quotes-section-heading"><h3>Test payment records</h3><p>Record first, then verify separately.</p></div>
+        <p id="payment-help" class="quotes-help"></p>
+        <form id="payment-form" class="quotes-stack invoice-payment-box" hidden>
+          <h4>Record a fictional payment</h4>
+          <div class="quotes-grid">
+            <div class="admin-field"><label for="payment-amount">Amount (NGN) *</label><input id="payment-amount" type="text" inputmode="decimal" required maxlength="30" placeholder="120000.00"></div>
+            <div class="admin-field"><label for="payment-method">Test payment method *</label><select id="payment-method" required><option value="">Select method</option><option value="bank_transfer">Bank transfer (test)</option><option value="cash">Cash (test)</option><option value="other">Other (test)</option></select></div>
+            <div class="admin-field"><label for="payment-reference">Fictional reference *</label><input id="payment-reference" required maxlength="120" placeholder="TEST-DEPOSIT-001" autocomplete="off"><p class="quotes-help">Start with TEST-; never enter real transaction or bank details.</p></div>
+            <div class="admin-field"><label for="payment-date">Test payment date (WAT) *</label><input id="payment-date" type="date" required></div>
+          </div>
+          <div class="admin-field"><label for="payment-notes">Private test notes</label><textarea id="payment-notes" rows="2" maxlength="5000" placeholder="Optional fictional test notes"></textarea></div>
+          <p id="payment-preview" class="invoice-allocation-preview" aria-live="polite"></p>
+          <div class="quotes-actions"><button id="record-payment" class="admin-primary-button admin-inline-button" type="submit" disabled>Record Pending Payment</button></div>
+        </form>
+        <div id="payment-list" class="quotes-stack"></div>
+        <div class="invoice-pagination" id="payment-pagination" hidden><span id="payment-page-label" class="quotes-help" aria-live="polite"></span><div class="quotes-actions"><button id="previous-payment" class="admin-secondary-button" type="button">Previous</button><button id="next-payment" class="admin-secondary-button" type="button">Next</button></div></div>
+        <form id="correction-form" class="quotes-stack invoice-cancel-box" hidden>
+          <h4 id="correction-heading">Correct a test payment</h4>
+          <p id="correction-help" class="quotes-help"></p>
+          <div class="admin-field"><label for="correction-reason">Reason *</label><textarea id="correction-reason" rows="2" required maxlength="1000"></textarea></div>
+          <div class="quotes-actions"><button id="cancel-correction" class="admin-secondary-button" type="button">Keep Payment</button><button id="confirm-correction" class="admin-danger-button" type="submit">Confirm Correction</button></div>
+        </form>
       </section>
       <form id="edit-form" class="quotes-section quotes-stack">
         <div class="quotes-section-heading"><h3>Invoice details</h3><p id="edit-help"></p></div>
