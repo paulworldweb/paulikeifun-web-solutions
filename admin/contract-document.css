@@ -65,7 +65,28 @@ footer p{margin:4px 0}
   .amount{width:26%}
   .brand img{width:48px;height:48px}
 }
-@page{size:A4;margin:12mm 13mm 19mm}
+/* Reserve the footer in the page margin, outside the document content.
+   Chrome/Edge 131+ support margin boxes; older engines can ignore the box.
+   The on-document TEST COPY banner and closing warning always remain. */
+@page{
+  size:A4;
+  margin:12mm 13mm 17mm;
+  @bottom-center{
+    content:"PIWS — TEST COPY · NOT FOR SIGNING";
+    font-family:Arial,Helvetica,sans-serif;
+    font-size:8pt;
+    font-weight:700;
+    color:#795a21;
+    vertical-align:middle;
+  }
+  @bottom-right{
+    content:counter(page) " / " counter(pages);
+    font-family:Arial,Helvetica,sans-serif;
+    font-size:8pt;
+    color:#566477;
+    vertical-align:middle;
+  }
+}
 @media print{
   html,body{background:white!important;color:#263746;font-size:10pt;line-height:1.4}
   .toolbar,.gate{display:none!important}
@@ -78,13 +99,18 @@ footer p{margin:4px 0}
   section h2{padding-bottom:4px;margin-bottom:5px}
   th,td{padding:5px}
   .party{padding:7px 9px}
-  .masthead,.intro,.party,.totals,.signature-note,footer,.closing{break-inside:avoid}
+  .masthead,.intro,.party,.totals,.signature-note,footer{break-inside:avoid}
+  /* Allow the closing to flow naturally instead of moving all of it to an
+     otherwise mostly empty second page. Long agreement terms can paginate. */
+  .closing{break-inside:auto}
   thead{display:table-header-group}
   tr{break-inside:avoid}
   h1,h2,h3{break-after:avoid}
   p{orphans:2;widows:2}
   footer{margin-top:12px;padding-top:6px}
-  .print-warning{display:block;position:fixed;bottom:-10mm;left:0;right:0;border-top:1px solid #aa823b;padding-top:2mm;text-align:center;color:#795a21;font-size:8pt;font-weight:700;background:white}
+  /* The old fixed-position footer overlapped the first line on continuation
+     pages. Keep it hidden; the margin box above is the repeating warning. */
+  .print-warning{display:none!important}
   /* Direct Ctrl+P does not print the unrefreshed record. Use the page button. */
   body:not([data-print-ready="true"]) #document-app{display:none!important}
   body:not([data-print-ready="true"]) .print-blocked{display:block;font-size:11pt;color:#263746}
