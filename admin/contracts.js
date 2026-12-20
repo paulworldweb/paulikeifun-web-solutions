@@ -320,6 +320,13 @@
     const actions=$("workflow-actions");actions.replaceChildren();
     $("workflow-help").textContent=active.status==="draft"?"Save complete test agreement details before approving.":active.status==="approved"?"Internally approved for testing. You may return to Draft or simulate Sent.":active.status==="sent"?"Test delivery recorded. Signature recording will be added in a later stage.":"This contract is closed.";
     if(active.is_test!==true){$("workflow-help").textContent="Only test contracts can be managed by this version.";return;}
+    if(["approved","sent"].includes(active.status)){
+      const preview=el("a","Preview / Save PDF","admin-secondary-button");
+      preview.href="contract-document.html?id="+encodeURIComponent(active.id);
+      preview.target="_blank";preview.rel="noopener noreferrer";
+      preview.addEventListener("click",event=>{if(!authorized||detailBusy||!active)event.preventDefault();});
+      actions.append(preview);
+    }
     for(const [next,label] of transitions[active.status]||[]){
       const cls=next==="cancelled"?"admin-danger-button":next==="draft"?"admin-secondary-button":"admin-primary-button admin-inline-button";
       actions.append(button(label,cls,()=>changeStatus(next)));

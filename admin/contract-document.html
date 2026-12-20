@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>PIWS | Service Agreement — Test Copy</title>
+  <link rel="stylesheet" href="contract-document.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../join-us/supabase-config.js"></script>
+  <script defer src="contract-document.js"></script>
+</head>
+<body>
+  <main>
+    <section id="gate" class="gate" role="status">
+      <img src="../images/logo.png" width="60" alt="PIWS">
+      <p id="gate-message">Checking administrator access…</p>
+      <a href="contracts.html">Back to Contracts</a>
+    </section>
+    <div id="document-app" hidden>
+      <div class="toolbar">
+        <div>
+          <a href="contracts.html">← Client Contracts</a>
+          <p>Preview the saved test agreement in its printable layout.</p>
+        </div>
+        <button id="print-button" type="button" disabled>Print / Save PDF</button>
+        <p id="print-notice" class="notice" role="status" aria-live="polite">Test copy only. Printing does not send, sign, or change the contract.</p>
+      </div>
+      <article class="sheet" aria-label="Test service agreement">
+        <header class="masthead">
+          <div class="brand">
+            <img id="brand-logo" src="../images/logo.png" width="64" height="64" alt="PIWS logo">
+            <div><strong>Paul Ikeifun Web Solutions</strong><p>Benin City, Edo State, Nigeria</p><p>paulikeifun.com</p></div>
+          </div>
+          <div class="document-type">SERVICE AGREEMENT<br><span>TEST COPY</span></div>
+        </header>
+        <div class="test-banner">TEST COPY — NOT FOR CLIENT DELIVERY OR SIGNING</div>
+        <div class="intro">
+          <div>
+            <p class="caption">PROJECT</p>
+            <h1 id="project-title"></h1>
+            <p id="internal-status" class="status-label"></p>
+          </div>
+          <dl class="reference">
+            <div><dt>Contract no.</dt><dd id="contract-number"></dd></div>
+            <div><dt>Source quotation</dt><dd id="quote-number"></dd></div>
+            <div><dt>Quote accepted</dt><dd id="accepted-date"></dd></div>
+            <div><dt>Test approved</dt><dd id="approved-date"></dd></div>
+            <div><dt>Template version</dt><dd id="template-version"></dd></div>
+          </dl>
+        </div>
+        <section>
+          <h2>1. Parties to the test agreement</h2>
+          <div class="party-grid">
+            <div class="party"><p class="caption">SERVICE PROVIDER</p><h3 id="provider-name"></h3><p class="multiline" id="provider-address"></p></div>
+            <div class="party"><p class="caption">CLIENT</p><h3 id="client-name"></h3><p class="multiline" id="client-address"></p></div>
+          </div>
+        </section>
+        <section><h2>2. Scope of work</h2><p class="multiline" id="scope"></p></section>
+        <section><h2>3. Deliverables</h2><p class="multiline" id="deliverables"></p></section>
+        <section><h2>4. Estimated project timeline</h2><p class="multiline" id="timeline"></p></section>
+        <section class="pricing">
+          <h2>5. Agreed quotation breakdown (test)</h2>
+          <table>
+            <thead><tr><th scope="col">Service / deliverable</th><th class="qty" scope="col">Qty</th><th class="amount" scope="col">Unit price</th><th class="amount" scope="col">Amount</th></tr></thead>
+            <tbody id="items"></tbody>
+          </table>
+          <dl class="totals">
+            <div><dt>Subtotal</dt><dd id="subtotal"></dd></div>
+            <div><dt>Discount</dt><dd id="discount"></dd></div>
+            <div><dt>Tax amount</dt><dd id="tax"></dd></div>
+            <div class="total"><dt>Contract total (NGN)</dt><dd id="total"></dd></div>
+          </dl>
+          <p id="tax-note" class="multiline note" hidden></p>
+        </section>
+        <div class="closing">
+        <section><h2>6. Payment terms</h2><p class="multiline" id="payment-terms"></p></section>
+        <section><h2>7. Additional test agreement terms</h2><p class="multiline" id="agreement-terms"></p></section>
+        <section class="signature-note"><h2>8. Signature recording</h2><p>Not available in this test document. Do not sign or submit this copy as a real service agreement.</p></section>
+        <footer><p>This is a development test copy, not an issued legal agreement, invoice, or confirmation of payment. All displayed amounts are in Nigerian naira (NGN).</p><p class="footer-brand">PIWS · Paul Ikeifun Web Solutions · paulikeifun.com</p></footer>
+        </div>
+      </article>
+      <div class="print-warning" aria-hidden="true">PIWS — TEST COPY · NOT FOR SIGNING</div>
+    </div>
+    <p class="print-blocked">Use the Print / Save PDF button in the authorized contract preview.</p>
+  </main>
+</body>
+</html>
