@@ -1,0 +1,48 @@
+/* PIWS Step 10B — extends shared admin and quote styles. */
+.invoice-test-notice {
+  display:flex; flex-wrap:wrap; gap:7px 16px; align-items:center;
+  border:1px solid #e2cc98; border-left:4px solid #c99d4a; border-radius:9px;
+  background:#fff8e8; color:#79551a; padding:12px 15px; margin:0 0 20px;
+  font-size:.88rem; line-height:1.5;
+}
+.invoice-test-tag {
+  display:inline-flex; border:1px solid #e2cc98; background:#fff8e8; color:#79551a;
+  border-radius:999px; padding:5px 10px; font-size:.78rem; font-weight:800;
+}
+.invoice-stat-grid {grid-template-columns:repeat(3,minmax(0,1fr));}
+.invoice-stat-grid strong {font-size:clamp(1.2rem,2.1vw,1.9rem);font-variant-numeric:tabular-nums;overflow-wrap:anywhere;}
+.invoice-table-panel {padding:0;}
+.invoice-table {min-width:1000px;}
+.invoice-table td {overflow-wrap:anywhere; vertical-align:middle;}
+.invoice-table .quote-status {margin:2px 4px 2px 0;}
+.invoice-status-group {display:flex; flex-wrap:wrap; gap:4px;}
+.invoice-pagination {border-top:1px solid var(--piws-ui-line); padding:12px 16px; display:flex; gap:12px; flex-wrap:wrap; align-items:center; justify-content:space-between;}
+.invoice-allocation-preview {margin:0; padding:10px 13px; background:var(--piws-ui-raised); border:1px solid var(--piws-ui-line); border-radius:8px; font-size:.89rem; color:var(--admin-navy); line-height:1.5;}
+.invoice-cancel-box {border:1px solid var(--piws-ui-line); border-radius:9px; padding:13px;}
+#invoices-app button:disabled {opacity:.65;cursor:not-allowed;}
+#invoices-app .admin-message.show, #create-dialog .admin-message.show, #detail-dialog .admin-message.show {overflow-wrap:anywhere;}
+#selected-contract-summary dd, #billing-summary dd {white-space:pre-wrap;}
+.quote-status[data-status="paid"] {color:#1e7048;background:#edf8f1;border-color:#bee0cc;}
+.quote-status[data-status="issued"],.quote-status[data-status="partially_paid"] {color:#735413;background:#fff7e6;border-color:#e9d49b;}
+.quote-status[data-status="overdue"],.quote-status[data-status="unpaid"] {color:#9b2c2c;background:#fff1f1;border-color:#efcaca;}
+html[data-piws-admin-mode="dark"] :is(.invoice-test-notice,.invoice-test-tag) {background:#483821;border-color:#806132;color:#f5d595;}
+html[data-piws-admin-mode="dark"] .quote-status[data-status="paid"] {background:#173c2d;border-color:#427457;color:#a3e8ba;}
+html[data-piws-admin-mode="dark"] :is(.quote-status[data-status="issued"],.quote-status[data-status="partially_paid"]) {background:#483821;border-color:#806132;color:#f5d595;}
+html[data-piws-admin-mode="dark"] :is(.quote-status[data-status="overdue"],.quote-status[data-status="unpaid"]) {background:#48292f;border-color:#925256;color:#ffb6b3;}
+@media(min-width:1480px){.invoice-stat-grid{grid-template-columns:repeat(6,minmax(0,1fr));}}
+@media(max-width:960px){.invoice-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media(max-width:760px){
+  .invoice-table{min-width:0;width:100%;}
+  .invoice-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
+  .invoice-table tr{display:grid;padding:11px 14px;border-bottom:1px solid var(--piws-ui-line);gap:0;}
+  .invoice-table td{display:grid;grid-template-columns:minmax(5.8em,.8fr) minmax(0,1.6fr);gap:10px;border:0;padding:9px 0;align-items:start;white-space:normal;min-width:0;}
+  .invoice-table td[data-label]::before{content:attr(data-label);font-weight:700;color:var(--admin-muted);font-size:.8rem;}
+  .invoice-table td.admin-empty-cell{display:block;text-align:left;}
+  .invoice-table td > div{min-width:0;}
+  .invoice-table td .admin-secondary-button{justify-self:start;}
+  .invoice-pagination{padding:12px;}
+  .invoice-stat-grid .admin-stat-card{min-width:0;}
+  .invoice-filters{grid-template-columns:minmax(0,1fr);}
+  .invoice-table-panel .quotes-actions{width:auto;}
+}
+@media(max-width:380px){.invoice-stat-grid .admin-stat-card{padding:12px;}}

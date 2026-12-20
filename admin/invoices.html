@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>PIWS Admin | Client Invoices</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="admin.css">
+  <link rel="stylesheet" href="quotes.css">
+  <link rel="stylesheet" href="admin-ui.css">
+  <link rel="stylesheet" href="invoices.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../join-us/supabase-config.js"></script>
+  <script src="admin-ui.js"></script>
+  <script defer src="invoices.js"></script>
+</head>
+<body class="admin-dashboard-page">
+  <div id="auth-gate" class="quotes-auth-gate" role="status">
+    <img src="../images/logo.png" alt="PIWS" width="72">
+    <strong id="auth-message">Checking administrator access…</strong>
+    <a id="auth-return" href="./" hidden>Return to sign in</a>
+  </div>
+  <div id="invoices-app" hidden>
+    <header class="admin-header">
+      <div class="admin-header-inner">
+        <a href="../" class="admin-logo-link"><img src="../images/logo.png" alt="PIWS logo" class="admin-logo"><span>PIWS Admin</span></a>
+        <div class="admin-header-actions">
+          <span id="admin-email" class="admin-user-email"></span>
+          <a href="dashboard.html" class="admin-secondary-button">Applicants</a>
+          <a href="employees.html" class="admin-secondary-button">Employees</a>
+          <a href="leads.html" class="admin-secondary-button">Leads</a>
+          <a href="quotes.html" class="admin-secondary-button">Quotes</a>
+          <a href="contracts.html" class="admin-secondary-button">Contracts</a>
+          <button id="logout-button" type="button" class="admin-danger-button">Log Out</button>
+        </div>
+      </div>
+    </header>
+    <main class="admin-dashboard">
+      <section class="admin-dashboard-heading">
+        <div>
+          <p class="admin-eyebrow">Invoice Management</p>
+          <h1>Client Invoices</h1>
+          <p>Create installment invoices from signed contracts and track their outstanding balances.</p>
+        </div>
+        <div class="quotes-actions">
+          <button id="new-invoice" type="button" class="admin-primary-button admin-inline-button" disabled>+ Create Invoice</button>
+          <button id="refresh-invoices" type="button" class="admin-secondary-button">Refresh Invoices</button>
+        </div>
+      </section>
+      <aside class="invoice-test-notice"><strong>Development mode — TEST ONLY</strong><span>No real invoices are delivered, no funds are collected, and payment recording is not available in this stage.</span></aside>
+      <section class="admin-stat-grid invoice-stat-grid" aria-label="Invoice summary">
+        <article class="admin-stat-card"><span>Total Invoices</span><strong id="count-all">—</strong></article>
+        <article class="admin-stat-card"><span>Draft Allocation</span><strong id="sum-draft">—</strong></article>
+        <article class="admin-stat-card"><span>Issued Amount</span><strong id="sum-issued">—</strong></article>
+        <article class="admin-stat-card"><span>Verified Payments</span><strong id="sum-verified">—</strong></article>
+        <article class="admin-stat-card"><span>Outstanding (Issued)</span><strong id="sum-outstanding">—</strong></article>
+        <article class="admin-stat-card"><span>Overdue Invoices</span><strong id="count-overdue">—</strong></article>
+      </section>
+      <section class="admin-panel quotes-filter-panel">
+        <div class="quotes-filters invoice-filters">
+          <div class="admin-field"><label for="invoice-search">Search invoices</label><input id="invoice-search" type="search" placeholder="Invoice, contract, client or project…"></div>
+          <div class="admin-field"><label for="status-filter">Status</label><select id="status-filter">
+            <option value="">All statuses</option>
+            <option value="draft">Draft</option><option value="issued">Issued (all)</option>
+            <option value="unpaid">Unpaid</option><option value="partially_paid">Partially Paid</option>
+            <option value="paid">Paid</option><option value="overdue">Overdue</option><option value="cancelled">Cancelled</option>
+          </select></div>
+        </div>
+      </section>
+      <div id="dashboard-message" class="admin-message" role="status" aria-live="polite"></div>
+      <section class="admin-panel quotes-table-panel invoice-table-panel">
+        <div class="quotes-table-wrap">
+          <table class="admin-table quotes-table invoice-table">
+            <thead><tr><th scope="col">Invoice</th><th scope="col">Contract / client</th><th scope="col">Invoice amount</th><th scope="col">Balance due</th><th scope="col">Due date (WAT)</th><th scope="col">Status</th><th scope="col">Details</th></tr></thead>
+            <tbody id="invoice-rows"><tr><td colspan="7" class="admin-empty-cell">Loading invoices…</td></tr></tbody>
+          </table>
+        </div>
+        <div class="invoice-pagination"><span id="page-label" class="quotes-help" aria-live="polite"></span><div class="quotes-actions"><button id="previous-page" class="admin-secondary-button" type="button" disabled>Previous</button><button id="next-page" class="admin-secondary-button" type="button" disabled>Next</button></div></div>
+      </section>
+    </main>
+  </div>
+  <dialog id="create-dialog" class="admin-dialog quotes-dialog" aria-labelledby="create-heading">
+    <div class="admin-dialog-header"><div><p class="admin-eyebrow">Signed test contracts</p><h2 id="create-heading">Create Test Invoice</h2></div><button id="close-create" class="admin-dialog-close" type="button" aria-label="Close create invoice">×</button></div>
+    <form id="create-form" class="quotes-stack">
+      <div class="admin-field">
+        <label for="signed-contract">Signed contract *</label>
+        <select id="signed-contract" required disabled><option value="">Loading signed contracts…</option></select>
+        <p class="quotes-help">Only signed test contracts with an unallocated balance are eligible.</p>
+      </div>
+      <dl id="selected-contract-summary" class="quotes-summary" hidden></dl>
+      <div class="admin-field"><label for="create-description">Invoice description *</label><input id="create-description" required maxlength="500" placeholder="e.g. Initial deposit (60%)"></div>
+      <div class="quotes-grid">
+        <div class="admin-field"><label for="create-amount">Amount (NGN) *</label><input id="create-amount" type="text" inputmode="decimal" required maxlength="30" pattern="[0-9]+([.][0-9]{1,2})?" placeholder="360000.00"><p class="quotes-help">Enter an amount without commas.</p></div>
+        <div class="admin-field"><label for="create-due">Due date *</label><input id="create-due" type="date" required></div>
+      </div>
+      <div class="admin-field"><label for="create-notes">Private PIWS notes</label><textarea id="create-notes" rows="3" maxlength="5000" placeholder="Optional internal test notes (not on the client document)."></textarea></div>
+      <p id="allocation-preview" class="invoice-allocation-preview" aria-live="polite"></p>
+      <div id="create-message" class="admin-message" role="status" aria-live="polite"></div>
+      <div class="quotes-actions"><button id="cancel-create" type="button" class="admin-secondary-button">Close</button><button id="create-submit" type="submit" class="admin-primary-button admin-inline-button" disabled>Create Draft Invoice</button></div>
+    </form>
+  </dialog>
+  <dialog id="detail-dialog" class="admin-dialog quotes-dialog quotes-detail-dialog" aria-labelledby="detail-heading">
+    <div class="admin-dialog-header"><div><p id="detail-ref" class="admin-eyebrow">Invoice</p><h2 id="detail-heading">Invoice Details</h2></div><button id="close-detail" type="button" class="admin-dialog-close" aria-label="Close invoice details">×</button></div>
+    <div id="detail-message" class="admin-message" role="status" aria-live="polite"></div>
+    <div id="detail-content" class="quotes-stack" hidden>
+      <section class="quotes-section">
+        <div class="quotes-section-heading"><h3>Invoice &amp; client</h3><div id="detail-status" class="quotes-actions"></div></div>
+        <dl id="invoice-summary" class="quotes-summary"></dl>
+      </section>
+      <section class="quotes-section">
+        <div class="quotes-section-heading"><h3>Contract billing summary</h3><p>Includes all test invoices for this contract.</p></div>
+        <dl id="billing-summary" class="quotes-summary"></dl>
+      </section>
+      <section class="quotes-section">
+        <div class="quotes-section-heading"><h3>Payment summary</h3><p>Only verified payments reduce the invoice balance.</p></div>
+        <dl id="payment-summary" class="quotes-summary"></dl>
+        <p class="quotes-help">Payment entry and verification will be enabled in a later development stage.</p>
+      </section>
+      <form id="edit-form" class="quotes-section quotes-stack">
+        <div class="quotes-section-heading"><h3>Invoice details</h3><p id="edit-help"></p></div>
+        <div class="admin-field"><label for="edit-description">Description</label><input id="edit-description" required maxlength="500"></div>
+        <div class="quotes-grid">
+          <div class="admin-field"><label for="edit-amount">Amount (NGN)</label><input id="edit-amount" type="text" inputmode="decimal" required maxlength="30" pattern="[0-9]+([.][0-9]{1,2})?"></div>
+          <div class="admin-field"><label for="edit-due">Due date</label><input id="edit-due" type="date" required></div>
+        </div>
+        <div class="admin-field"><label for="edit-notes">Private PIWS notes</label><textarea id="edit-notes" rows="3" maxlength="5000"></textarea></div>
+        <div class="quotes-actions"><button id="save-invoice" class="admin-primary-button admin-inline-button" type="submit">Save Invoice Details</button></div>
+      </form>
+      <section class="quotes-section quotes-stack">
+        <div class="quotes-section-heading"><h3>Invoice workflow</h3><p id="workflow-help"></p></div>
+        <div id="workflow-actions" class="quotes-actions"></div>
+        <form id="cancel-form" class="quotes-stack invoice-cancel-box" hidden>
+          <div class="admin-field"><label for="cancel-reason">Cancellation reason *</label><textarea id="cancel-reason" rows="2" required maxlength="1000" placeholder="Explain why this test invoice is being cancelled."></textarea></div>
+          <div class="quotes-actions"><button id="keep-invoice" type="button" class="admin-secondary-button">Keep Invoice</button><button id="confirm-cancel" class="admin-danger-button" type="submit">Confirm Cancellation</button></div>
+        </form>
+        <p class="quotes-help">Issuing here is a simulation only. It does not send email, create a legally issued invoice or collect payment. Printable test invoices are planned for Step 10C.</p>
+      </section>
+      <section class="quotes-section quotes-stack">
+        <div class="quotes-section-heading"><h3>Invoice activity history</h3><p>Automatically recorded when changes are saved.</p></div>
+        <div id="activity-list"></div>
+        <div class="quotes-actions"><button id="more-activity" type="button" class="admin-secondary-button" hidden>Load More Activity</button></div>
+      </section>
+    </div>
+  </dialog>
+</body>
+</html>

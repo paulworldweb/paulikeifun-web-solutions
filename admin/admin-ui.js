@@ -61,7 +61,7 @@
       const route = window.location.pathname.split("/").pop();
       const routes = [
         ["dashboard.html", "Applicants"], ["employees.html", "Employees"],
-        ["leads.html", "Leads"], ["quotes.html", "Quotes"], ["contracts.html", "Contracts"]
+        ["leads.html", "Leads"], ["quotes.html", "Quotes"], ["contracts.html", "Contracts"], ["invoices.html", "Invoices"]
       ];
       const existing = new Set(Array.from(panel.querySelectorAll("a[href]"), a =>
         new URL(a.getAttribute("href"), window.location.href).pathname.split("/").pop()));
