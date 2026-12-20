@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>PIWS | Quotation &amp; Proposal</title>
+  <link rel="stylesheet" href="quote-document.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../join-us/supabase-config.js"></script>
+  <script defer src="quote-document.js"></script>
+</head>
+<body>
+  <main>
+    <section id="gate" class="gate" role="status">
+      <img src="../images/logo.png" alt="PIWS" width="60">
+      <p id="gate-message">Checking administrator access…</p>
+      <a href="quotes.html">Back to Quotes</a>
+    </section>
+    <div id="document-app" hidden>
+      <div class="toolbar">
+        <div><a href="quotes.html">← Quotes &amp; Proposals</a><p>Review the document before sending it.</p></div>
+        <div class="toolbar-actions">
+          <label class="test-toggle"><input type="checkbox" id="test-copy" checked> Test copy</label>
+          <button id="print-button" type="button">Print / Save PDF</button>
+        </div>
+        <p id="print-notice" role="status" class="notice">Printing does not send the quote or change its status.</p>
+      </div>
+      <article id="quote-document" class="sheet" aria-label="Quotation and proposal">
+        <header class="masthead">
+          <div class="brand">
+            <img src="../images/logo.png" alt="PIWS logo" width="64" height="64">
+            <div><strong>Paul Ikeifun Web Solutions</strong><p>Benin City, Edo State, Nigeria</p><p>paulikeifun.com</p></div>
+          </div>
+          <div class="document-type">QUOTATION &amp; PROPOSAL</div>
+        </header>
+        <div id="test-banner" class="test-banner">TEST COPY — NOT FOR CLIENT DELIVERY</div>
+        <div class="intro">
+          <div><p class="caption">PREPARED FOR</p><h2 id="client-name"></h2><p id="contact-name"></p></div>
+          <dl class="reference">
+            <div><dt>Quotation no.</dt><dd id="quote-number"></dd></div>
+            <div><dt>Approved on</dt><dd id="approved-date"></dd></div>
+            <div><dt>Valid until</dt><dd id="valid-until"></dd></div>
+          </dl>
+        </div>
+        <h1 id="project-title"></h1>
+        <section><h2>Scope of work</h2><p class="multiline" id="scope"></p></section>
+        <section><h2>Deliverables</h2><p class="multiline" id="deliverables"></p></section>
+        <section><h2>Estimated timeline</h2><p class="multiline" id="timeline"></p></section>
+        <section class="pricing">
+          <h2>Investment breakdown</h2>
+          <table>
+            <thead><tr><th scope="col">Service / deliverable</th><th scope="col" class="qty">Qty</th><th scope="col" class="amount">Unit price</th><th scope="col" class="amount">Amount</th></tr></thead>
+            <tbody id="items"></tbody>
+          </table>
+          <dl class="totals">
+            <div><dt>Subtotal</dt><dd id="subtotal"></dd></div>
+            <div><dt>Discount</dt><dd id="discount"></dd></div>
+            <div><dt>Tax amount</dt><dd id="tax"></dd></div>
+            <div class="total"><dt>Total (NGN)</dt><dd id="total"></dd></div>
+          </dl>
+          <p id="tax-note" class="multiline note" hidden></p>
+        </section>
+        <section><h2>Proposed payment terms</h2><p class="multiline" id="payment-terms"></p></section>
+        <footer><p>All amounts are in Nigerian naira (NGN). This quotation is a proposed scope and price, not an invoice or confirmation of payment.</p><p class="footer-brand">PIWS · Paul Ikeifun Web Solutions · paulikeifun.com</p></footer>
+      </article>
+    </div>
+  </main>
+</body>
+</html>

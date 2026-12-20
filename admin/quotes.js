@@ -496,6 +496,14 @@
   }
   function renderWorkflow() {
     const actions=$("workflow-actions");actions.replaceChildren();
+    if (["approved","sent","accepted"].includes(active.status)) {
+      const preview = el("a", "Preview / Save PDF", "admin-secondary-button");
+      preview.href = "quote-document.html?id=" + encodeURIComponent(active.id);
+      preview.target = "_blank";
+      preview.rel = "noopener noreferrer";
+      preview.addEventListener("click", event => { if (detailBusy || !authorized) event.preventDefault(); });
+      actions.append(preview);
+    }
     $("workflow-help").textContent = active.status === "draft" ?
       "Save complete details, a validity date and positive itemized totals before approving." :
       active.status === "approved" ? "The quotation is approved internally. Record Sent only after actual delivery." :
