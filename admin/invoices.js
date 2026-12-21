@@ -1,4 +1,4 @@
-/* PIWS Step 10D | TEST-only invoices and manual fictional payment records.
+/* PIWS Step 10E | TEST-only invoices and manual fictional payment records.
    Step 10A RLS, triggers and views remain authoritative. No real collection, verification or refund. */
 (() => {
   "use strict";
@@ -471,11 +471,22 @@
       if(i.status==="issued"&&p.status==="pending"){
         actions.append(button("Verify Test Payment","admin-primary-button admin-inline-button",()=>verifyPayment(p)),button("Void Pending Entry","admin-danger-button",()=>startCorrection(p)));
       }else if(i.status==="issued"&&p.status==="verified"){
+        if(p.is_test===true&&p.currency==="NGN"&&p.receipt_number&&p.verified_at&&!p.closed_at){
+          const receipt=el("a","Preview / Save Receipt","admin-secondary-button");
+          receipt.href="receipt-document.html?id="+encodeURIComponent(p.id);
+          receipt.target="_blank";receipt.rel="noopener noreferrer";
+          receipt.addEventListener("click",event=>{
+            const current=active?.payments.find(q=>q.id===p.id);
+            if(!authorized||detailBusy||openBusy||active?.invoice.id!==i.id||active.invoice.status!=="issued"||
+              current?.status!=="verified"||current?.receipt_number!==p.receipt_number||current?.closed_at)event.preventDefault();
+          });
+          actions.append(receipt);
+        }
         actions.append(button("Reverse Test Payment","admin-danger-button",()=>startCorrection(p)));
       }
       if(actions.children.length)card.append(actions);
-      if(p.status==="verified")card.append(el("p","Printable test receipt will be enabled in Step 10E.","quotes-help"));
-      if(p.status==="reversed")card.append(el("p","Reversed — original receipt reference retained; no refund was performed.","quotes-help"));
+      if(p.status==="verified")card.append(el("p","Receipt is for this individual fictional payment only. The preview rechecks its current status before printing.","quotes-help"));
+      if(p.status==="reversed")card.append(el("p","Reversed — original receipt reference retained; active receipt unavailable. No refund was performed.","quotes-help"));
       n.append(card);
     }
     for(const b of n.querySelectorAll("button"))b.disabled=detailBusy;

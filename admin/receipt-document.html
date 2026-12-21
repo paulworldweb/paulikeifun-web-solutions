@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>PIWS | Payment Receipt — Test Copy</title>
+  <link rel="stylesheet" href="receipt-document.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../join-us/supabase-config.js"></script>
+  <script defer src="receipt-document.js"></script>
+</head>
+<body>
+  <main>
+    <section id="gate" class="gate" role="status">
+      <img src="../images/logo.png" width="60" alt="PIWS">
+      <p id="gate-message">Checking administrator access…</p>
+      <a href="invoices.html">Back to Client Invoices</a>
+    </section>
+    <div id="document-app" hidden>
+      <div class="toolbar">
+        <div><a href="invoices.html">← Client Invoices</a><p>Preview a verified fictional payment receipt.</p></div>
+        <button id="print-button" type="button" disabled>Print / Save PDF</button>
+        <p id="print-notice" class="notice" role="status" aria-live="polite">Development test only. No real funds have been received or verified.</p>
+      </div>
+      <article class="sheet" aria-label="Test payment receipt">
+        <header class="masthead">
+          <div class="brand">
+            <img id="brand-logo" src="../images/logo.png" width="64" height="64" alt="PIWS logo">
+            <div><strong>Paul Ikeifun Web Solutions</strong><p>Benin City, Edo State, Nigeria</p><p>paulikeifun.com</p></div>
+          </div>
+          <div class="document-type">PAYMENT RECEIPT<br><span>TEST COPY</span></div>
+        </header>
+        <div class="test-banner">TEST COPY — NOT PROOF OF PAYMENT OR FOR CLIENT DELIVERY</div>
+        <div class="intro">
+          <div>
+            <p class="caption">INDIVIDUAL TEST PAYMENT</p>
+            <h1 id="receipt-number"></h1>
+            <p class="status-label">VERIFIED (SIMULATION ONLY)</p>
+          </div>
+          <dl class="reference">
+            <div><dt>Payment no.</dt><dd id="payment-number"></dd></div>
+            <div><dt>Invoice no.</dt><dd id="invoice-number"></dd></div>
+            <div><dt>Contract no.</dt><dd id="contract-number"></dd></div>
+            <div><dt>Currency</dt><dd>NGN</dd></div>
+          </dl>
+        </div>
+        <section>
+          <h2>Payment parties (fictional)</h2>
+          <div class="party-grid">
+            <div class="party"><p class="caption">SERVICE PROVIDER</p><h3 id="provider-name"></h3><p class="multiline" id="provider-address"></p></div>
+            <div class="party"><p class="caption">TEST CLIENT</p><h3 id="client-name"></h3><p class="multiline" id="client-address"></p></div>
+          </div>
+        </section>
+        <section>
+          <h2>Individual payment details</h2>
+          <p class="project"><span class="caption">PROJECT </span><span id="project-title"></span></p>
+          <p class="project"><span class="caption">INVOICE DESCRIPTION </span><span id="invoice-description"></span></p>
+          <dl class="receipt-meta">
+            <div><dt>Fictional reference</dt><dd id="payment-reference"></dd></div>
+            <div><dt>Simulated payment method</dt><dd id="payment-method"></dd></div>
+            <div><dt>Test payment date (WAT)</dt><dd id="payment-date"></dd></div>
+            <div><dt>Verified (test, WAT)</dt><dd id="verified-date"></dd></div>
+          </dl>
+          <div class="receipt-amount-box">
+            <p class="caption">THIS VERIFIED TEST PAYMENT</p>
+            <strong id="receipt-amount"></strong>
+          </div>
+        </section>
+        <section class="receipt-context">
+          <h2>Current invoice summary (test)</h2>
+          <p class="as-of">Snapshot checked <span id="checked-at"></span>. These are current invoice totals, not historical balances at the payment date. This receipt covers only the individual amount above.</p>
+          <dl class="totals">
+            <div><dt>Invoice amount</dt><dd id="invoice-amount"></dd></div>
+            <div><dt>Total verified test payments</dt><dd id="verified-amount"></dd></div>
+            <div class="total"><dt>Outstanding invoice balance</dt><dd id="balance-due"></dd></div>
+          </dl>
+        </section>
+        <section class="test-payment">
+          <h2>Test receipt notice</h2>
+          <p>This is a simulated receipt from the development system. It is not evidence of funds received, a tax document, or confirmation of a bank transaction. No actual payment, refund or client delivery has occurred. A saved copy is a point-in-time preview; later corrections may invalidate it.</p>
+        </section>
+        <footer>
+          <p>Fictional test record only. All amounts are in Nigerian naira (NGN).</p>
+          <p class="footer-brand">PIWS · Paul Ikeifun Web Solutions · paulikeifun.com</p>
+        </footer>
+      </article>
+    </div>
+    <p class="print-blocked">Use the Print / Save PDF button in an authorized verified test receipt preview.</p>
+  </main>
+</body>
+</html>
