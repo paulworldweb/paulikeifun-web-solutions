@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>PIWS Admin | Client Projects</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="admin.css">
+  <link rel="stylesheet" href="quotes.css">
+  <link rel="stylesheet" href="admin-ui.css">
+  <link rel="stylesheet" href="projects.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../join-us/supabase-config.js"></script>
+  <script src="admin-ui.js"></script>
+  <script defer src="projects.js"></script>
+</head>
+<body class="admin-dashboard-page">
+  <div id="auth-gate" class="quotes-auth-gate" role="status">
+    <img src="../images/logo.png" alt="PIWS" width="72">
+    <strong id="auth-message">Checking administrator access…</strong>
+    <a id="auth-return" href="./" hidden>Return to sign in</a>
+  </div>
+  <div id="projects-app" hidden>
+    <header class="admin-header">
+      <div class="admin-header-inner">
+        <a href="../" class="admin-logo-link"><img src="../images/logo.png" alt="PIWS logo" class="admin-logo"><span>PIWS Admin</span></a>
+        <div class="admin-header-actions">
+          <span id="admin-email" class="admin-user-email"></span>
+          <a href="dashboard.html" class="admin-secondary-button">Applicants</a>
+          <a href="employees.html" class="admin-secondary-button">Employees</a>
+          <a href="leads.html" class="admin-secondary-button">Leads</a>
+          <a href="quotes.html" class="admin-secondary-button">Quotes</a>
+          <a href="contracts.html" class="admin-secondary-button">Contracts</a>
+          <a href="invoices.html" class="admin-secondary-button">Invoices</a>
+          <button id="logout-button" type="button" class="admin-danger-button">Log Out</button>
+        </div>
+      </div>
+    </header>
+    <main class="admin-dashboard">
+      <section class="admin-dashboard-heading">
+        <div>
+          <p class="admin-eyebrow">Project management</p>
+          <h1>Client Projects</h1>
+          <p>Plan client projects from signed contracts, assign a project lead and monitor progress.</p>
+        </div>
+        <div class="quotes-actions">
+          <button id="new-project" type="button" class="admin-primary-button admin-inline-button" disabled>+ Create Project</button>
+          <button id="refresh-projects" type="button" class="admin-secondary-button" disabled>Refresh Projects</button>
+        </div>
+      </section>
+      <aside class="project-test-notice"><strong>Development mode — TEST ONLY</strong><span>Fictional projects only. Planning does not initiate work, collect payment or deliver anything to a client.</span></aside>
+      <section class="admin-stat-grid project-stat-grid" aria-label="Project summary">
+        <article class="admin-stat-card"><span>Total Projects</span><strong id="count-all">—</strong></article>
+        <article class="admin-stat-card"><span>Planning</span><strong id="count-planning">—</strong></article>
+        <article class="admin-stat-card"><span>In Progress</span><strong id="count-progress">—</strong></article>
+        <article class="admin-stat-card"><span>Review / Delivery</span><strong id="count-review">—</strong></article>
+        <article class="admin-stat-card"><span>Completed</span><strong id="count-completed">—</strong></article>
+        <article class="admin-stat-card"><span>Overdue Projects</span><strong id="count-overdue">—</strong></article>
+      </section>
+      <section class="admin-panel quotes-filter-panel">
+        <div class="quotes-filters project-filters">
+          <div class="admin-field"><label for="project-search">Search projects</label><input id="project-search" type="search" placeholder="Project, contract, client or lead…"></div>
+          <div class="admin-field"><label for="status-filter">Status</label><select id="status-filter">
+            <option value="">All statuses</option><option value="planning">Planning</option><option value="in_progress">In Progress</option>
+            <option value="on_hold">On Hold</option><option value="in_review">In Review</option><option value="ready_for_delivery">Ready for Delivery</option>
+            <option value="completed">Completed</option><option value="cancelled">Cancelled</option><option value="overdue">Overdue</option>
+          </select></div>
+          <div class="admin-field"><label for="priority-filter">Priority</label><select id="priority-filter"><option value="">All priorities</option><option value="low">Low</option><option value="normal">Normal</option><option value="high">High</option><option value="urgent">Urgent</option></select></div>
+        </div>
+      </section>
+      <div id="dashboard-message" class="admin-message" role="status" aria-live="polite"></div>
+      <section class="admin-panel quotes-table-panel project-table-panel">
+        <div class="quotes-table-wrap">
+          <table class="admin-table quotes-table project-table">
+            <thead><tr><th scope="col">Project</th><th scope="col">Contract / client</th><th scope="col">Project lead</th><th scope="col">Progress</th><th scope="col">Due date (WAT)</th><th scope="col">Status / priority</th><th scope="col">Details</th></tr></thead>
+            <tbody id="project-rows"><tr><td colspan="7" class="admin-empty-cell">Loading projects…</td></tr></tbody>
+          </table>
+        </div>
+        <div class="project-pagination"><span id="page-label" class="quotes-help" aria-live="polite"></span><div class="quotes-actions"><button id="previous-page" class="admin-secondary-button" type="button" disabled>Previous</button><button id="next-page" class="admin-secondary-button" type="button" disabled>Next</button></div></div>
+      </section>
+    </main>
+  </div>
+  <dialog id="create-dialog" class="admin-dialog quotes-dialog" aria-labelledby="create-heading">
+    <div class="admin-dialog-header"><div><p class="admin-eyebrow">Signed test contracts</p><h2 id="create-heading">Create Test Project</h2></div><button id="close-create" class="admin-dialog-close" type="button" aria-label="Close create project">×</button></div>
+    <form id="create-form" class="quotes-stack">
+      <div class="admin-field"><label for="signed-contract">Signed contract *</label><select id="signed-contract" required disabled><option value="">Loading signed contracts…</option></select><p class="quotes-help">One project per signed test contract, including cancelled projects. Title and contract number are copied automatically.</p></div>
+      <dl id="selected-contract-summary" class="quotes-summary" hidden></dl>
+      <div class="quotes-grid">
+        <div class="admin-field"><label for="create-lead">Project lead (optional)</label><select id="create-lead" disabled><option value="">Unassigned</option></select><p class="quotes-help">Assign an active employee or leave unassigned. This does not grant login access.</p></div>
+        <div class="admin-field"><label for="create-priority">Priority *</label><select id="create-priority" required><option value="low">Low</option><option value="normal" selected>Normal</option><option value="high">High</option><option value="urgent">Urgent</option></select></div>
+        <div class="admin-field"><label for="create-start">Planned start date (WAT) *</label><input id="create-start" type="date" required></div>
+        <div class="admin-field"><label for="create-due">Due date (WAT) *</label><input id="create-due" type="date" required></div>
+      </div>
+      <div class="admin-field"><label for="create-notes">Private PIWS project notes</label><textarea id="create-notes" rows="3" maxlength="5000" placeholder="Optional fictional planning notes"></textarea></div>
+      <div id="create-message" class="admin-message" role="status" aria-live="polite"></div>
+      <div class="quotes-actions"><button id="cancel-create" type="button" class="admin-secondary-button">Close</button><button id="create-submit" type="submit" class="admin-primary-button admin-inline-button" disabled>Create Planning Project</button></div>
+    </form>
+  </dialog>
+  <dialog id="detail-dialog" class="admin-dialog quotes-dialog quotes-detail-dialog" aria-labelledby="detail-heading">
+    <div class="admin-dialog-header"><div><p id="detail-ref" class="admin-eyebrow">Project</p><h2 id="detail-heading">Project details</h2></div><button id="close-detail" type="button" class="admin-dialog-close" aria-label="Close project details">×</button></div>
+    <div id="detail-message" class="admin-message" role="status" aria-live="polite"></div>
+    <div id="detail-content" class="quotes-stack" hidden>
+      <section class="quotes-section">
+        <div class="quotes-section-heading"><h3>Project &amp; client</h3><div id="detail-status" class="project-status-group"></div></div>
+        <dl id="project-summary" class="quotes-summary"></dl>
+      </section>
+      <section class="quotes-section">
+        <div class="quotes-section-heading"><h3>Signed contract scope</h3><p>Read-only. Change requests are not part of this test stage.</p></div>
+        <dl id="contract-summary" class="quotes-summary project-full-summary"></dl>
+      </section>
+      <section class="quotes-section">
+        <div class="quotes-section-heading"><h3>Contract billing summary</h3><p>Current totals from Step 10. No payment changes here.</p></div>
+        <dl id="billing-summary" class="quotes-summary"></dl>
+        <p class="quotes-help">Review the actual agreed payment terms before starting work. A verified amount alone does not indicate that all contractual conditions have been satisfied.</p>
+      </section>
+      <section class="quotes-section">
+        <div class="quotes-section-heading"><h3>Project progress</h3><p>Count-based task completion, not estimated hours or effort.</p></div>
+        <div id="detail-progress" class="project-detail-progress"></div>
+        <dl id="progress-summary" class="quotes-summary"></dl>
+        <p class="quotes-help">Task and milestone management will be enabled in Step 11C; status transitions and simulated delivery are planned for Step 11D.</p>
+      </section>
+      <form id="edit-form" class="quotes-section quotes-stack">
+        <div class="quotes-section-heading"><h3>Planning details</h3><p id="edit-help"></p></div>
+        <div class="quotes-grid">
+          <div class="admin-field"><label for="edit-lead">Project lead (optional)</label><select id="edit-lead"></select></div>
+          <div class="admin-field"><label for="edit-priority">Priority</label><select id="edit-priority"><option value="low">Low</option><option value="normal">Normal</option><option value="high">High</option><option value="urgent">Urgent</option></select></div>
+          <div class="admin-field"><label for="edit-start">Planned start date (WAT)</label><input id="edit-start" type="date" required></div>
+          <div class="admin-field"><label for="edit-due">Due date (WAT)</label><input id="edit-due" type="date" required></div>
+        </div>
+        <div class="admin-field"><label for="edit-notes">Private PIWS project notes</label><textarea id="edit-notes" rows="3" maxlength="5000"></textarea></div>
+        <div class="quotes-actions"><button id="save-project" class="admin-primary-button admin-inline-button" type="submit">Save Planning Details</button></div>
+      </form>
+      <section class="quotes-section quotes-stack">
+        <div class="quotes-section-heading"><h3>Project activity history</h3><p>Recorded automatically as changes are saved.</p></div>
+        <div id="activity-list"></div>
+        <div class="quotes-actions"><button id="more-activity" type="button" class="admin-secondary-button" hidden>Load More Activity</button></div>
+      </section>
+    </div>
+  </dialog>
+</body>
+</html>
