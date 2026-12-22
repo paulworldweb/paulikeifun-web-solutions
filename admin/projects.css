@@ -64,3 +64,14 @@ html[data-piws-admin-mode="dark"] :is(.quote-status[data-status="overdue"],.quot
 .quote-status[data-status="blocked"] {color:#9b2c2c;background:#fff1f1;border-color:#efcaca;}
 html[data-piws-admin-mode="dark"] .quote-status[data-status="blocked"] {background:#48292f;border-color:#925256;color:#ffb6b3;}
 @media(max-width:600px){.project-work-card,.project-work-editor{padding:12px;}.project-work-subheading{align-items:stretch;}.project-work-card .quotes-actions{justify-content:flex-start;}}
+
+/* Step 11D: guarded status decisions. */
+#workflow-section [hidden] {display:none !important;}
+.project-workflow-actions {justify-content:flex-start;flex-wrap:wrap;}
+.project-workflow-confirm {display:flex;gap:10px;align-items:flex-start;color:var(--admin-text);border:1px solid var(--piws-ui-line);border-radius:9px;padding:12px;line-height:1.5;cursor:pointer;}
+.project-workflow-confirm input {flex:none;width:18px;height:18px;margin:3px 0 0;accent-color:var(--admin-gold);}
+#workflow-amount-feedback[data-valid="true"] {color:#26794e;font-weight:700;}
+#workflow-amount-feedback[data-valid="false"] {color:#9b2c2c;font-weight:700;}
+html[data-piws-admin-mode="dark"] #workflow-amount-feedback[data-valid="true"] {color:#a3e8ba;}
+html[data-piws-admin-mode="dark"] #workflow-amount-feedback[data-valid="false"] {color:#ffb6b3;}
+#workflow-summary dd,#workflow-payment-facts dd {white-space:pre-wrap;}

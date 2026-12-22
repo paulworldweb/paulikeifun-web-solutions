@@ -9,11 +9,11 @@
   <link rel="stylesheet" href="admin.css">
   <link rel="stylesheet" href="quotes.css">
   <link rel="stylesheet" href="admin-ui.css">
-  <link rel="stylesheet" href="projects.css?v=11C">
+  <link rel="stylesheet" href="projects.css?v=11D">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="../join-us/supabase-config.js"></script>
   <script src="admin-ui.js"></script>
-  <script defer src="projects.js?v=11C"></script>
+  <script defer src="projects.js?v=11D"></script>
 </head>
 <body class="admin-dashboard-page">
   <div id="auth-gate" class="quotes-auth-gate" role="status">
@@ -49,7 +49,7 @@
           <button id="refresh-projects" type="button" class="admin-secondary-button" disabled>Refresh Projects</button>
         </div>
       </section>
-      <aside class="project-test-notice"><strong>Development mode — TEST ONLY</strong><span>Fictional projects only. Planning does not initiate work, collect payment or deliver anything to a client.</span></aside>
+      <aside class="project-test-notice"><strong>Development mode — TEST ONLY</strong><span>Fictional projects only. Workflow records simulate administrative decisions; they do not initiate actual work, collect funds or deliver anything to a client.</span></aside>
       <section class="admin-stat-grid project-stat-grid" aria-label="Project summary">
         <article class="admin-stat-card"><span>Total Projects</span><strong id="count-all">—</strong></article>
         <article class="admin-stat-card"><span>Planning</span><strong id="count-planning">—</strong></article>
@@ -118,7 +118,37 @@
         <div class="quotes-section-heading"><h3>Project progress</h3><p>Count-based task completion, not estimated hours or effort.</p></div>
         <div id="detail-progress" class="project-detail-progress"></div>
         <dl id="progress-summary" class="quotes-summary"></dl>
-        <p class="quotes-help">Cancelled tasks and milestones are excluded from completion totals. Project kickoff and delivery controls are planned for Step 11D.</p>
+        <p class="quotes-help">Cancelled tasks and milestones are excluded from completion totals. Progress is not proof of customer approval, payment or delivery.</p>
+      </section>
+      <section id="workflow-section" class="quotes-section quotes-stack">
+        <div class="quotes-section-heading"><h3>Project workflow</h3><p>Record simulated project status changes after reviewing the signed agreement.</p></div>
+        <p class="quotes-help" id="workflow-help"></p>
+        <dl id="workflow-summary" class="quotes-summary"></dl>
+        <div id="workflow-message" class="admin-message" role="status" aria-live="polite"></div>
+        <div id="workflow-actions" class="quotes-actions project-workflow-actions"></div>
+        <form id="workflow-form" class="quotes-stack project-work-editor" hidden>
+          <h4 id="workflow-heading"></h4>
+          <p id="workflow-context" class="quotes-help"></p>
+          <div id="workflow-payment" class="quotes-stack" hidden>
+            <dl id="workflow-payment-facts" class="quotes-summary project-full-summary"></dl>
+            <div class="admin-field">
+              <label id="workflow-amount-label" for="workflow-amount">Cumulative payment requirement (NGN) *</label>
+              <input id="workflow-amount" type="text" inputmode="decimal" maxlength="24" placeholder="Enter agreed cumulative amount">
+              <p class="quotes-help">Review the signed payment terms. Enter the total amount required to have been verified by this stage, not just the next installment. No amount is assumed automatically.</p>
+              <p id="workflow-amount-feedback" class="quotes-help" aria-live="polite"></p>
+            </div>
+          </div>
+          <div class="admin-field">
+            <label for="workflow-note">Reason / workflow note *</label>
+            <textarea id="workflow-note" rows="3" maxlength="1000" placeholder="Record the decision and relevant evidence for this fictional workflow"></textarea>
+            <p class="quotes-help">Required and recorded in activity history. Use only fictional training evidence.</p>
+          </div>
+          <label class="project-workflow-confirm"><input id="workflow-confirm" type="checkbox"><span id="workflow-confirm-text"></span></label>
+          <div class="quotes-actions">
+            <button id="workflow-close" type="button" class="admin-secondary-button">Close Editor</button>
+            <button id="workflow-submit" type="submit" class="admin-primary-button admin-inline-button" disabled>Save Status</button>
+          </div>
+        </form>
       </section>
       <form id="edit-form" class="quotes-section quotes-stack">
         <div class="quotes-section-heading"><h3>Planning details</h3><p id="edit-help"></p></div>

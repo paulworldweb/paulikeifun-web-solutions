@@ -1,5 +1,5 @@
-/* PIWS Step 11C — TEST-only planning, milestone and task management.
-   Existing Step 11A database is authoritative; no project status/payment/contract/employee writes. */
+/* PIWS Step 11D — TEST-only project planning, work items and guarded workflow.
+   Existing Step 11A database is authoritative; no payment/contract/employee writes. */
 (() => {
   "use strict";
   const $ = id => document.getElementById(id);
@@ -82,7 +82,7 @@
   const workLabel=k=>k==="milestone"?"Milestone":"Task";
   function workList(k){return k==="milestone"?active.milestones:active.tasks;}
   function findMilestone(id){return active?.milestones.find(m=>m.id===id);}
-  function canWork(){return authorized&&editable()&&!detailBusy&&!detailLoading&&!historyBusy;}
+  function canWork(){return authorized&&editable()&&!detailBusy&&!detailLoading&&!historyBusy&&!workflowEditor;}
   function linkedOpen(item){return !item?.milestone_id||openWorkStatuses.includes(findMilestone(item.milestone_id)?.status);}
   function canEditItem(k,item){return openWorkStatuses.includes(item.status)&&(k==="milestone"||linkedOpen(item));}
   function allowedMoves(k,item){
@@ -148,7 +148,7 @@
   }
   function renderWork(){
     workButtons=[];const editableNow=editable();
-    $("work-help").textContent=!editableNow?"Read-only in this project state.":active.project.status==="planning"?"Create and edit To Do items. Work progress is locked until the project is started in Step 11D. You may cancel unused planning items.":"Create, edit, assign and record progress for this project.";
+    $("work-help").textContent=!editableNow?"Read-only in this project state.":active.project.status==="planning"?"Create and edit To Do items. Work progress is locked until the project is started using Project workflow. You may cancel unused planning items.":"Create, edit, assign and record progress for this project.";
     for(const k of ["milestone","task"]){
       const list=$(k+"-list");list.replaceChildren();
       const rows=workList(k);
@@ -256,8 +256,158 @@
     }finally{detailBusy=false;if(authorized&&token===detailToken)updateEdit();}
   }
 
+  // Step 11D: project-state decisions. Database triggers re-check payment
+  // totals and child-work completion atomically; this editor never writes
+  // payment, contract, work item, or workflow evidence/timestamp columns.
+  const projectMoves={planning:["in_progress","cancelled"],in_progress:["on_hold","in_review","cancelled"],on_hold:["in_progress","cancelled"],in_review:["in_progress","ready_for_delivery","cancelled"],ready_for_delivery:["in_progress","completed","cancelled"],completed:[],cancelled:[]};
+  let workflowEditor=null,workflowButtons=[];
+  function readyWork(r){
+    return Number(r.total.task_count)>0&&Number(r.total.completed_task_count)===Number(r.total.task_count)&&r.milestones.every(m=>["completed","cancelled"].includes(m.status));
+  }
+  function canTransition(r,next){
+    return !!r&&!!projectMoves[r.project.status]?.includes(next)&&(!["in_review","ready_for_delivery","completed"].includes(next)||readyWork(r));
+  }
+  function workflowAllowed(){
+    return authorized&&!!active&&!detailUncertain&&!detailBusy&&!detailLoading&&!historyBusy&&!workEditor&&formState()===baseline;
+  }
+  function moveLabel(old,next){
+    if(next==="in_progress")return old==="planning"?"Start Project":old==="on_hold"?"Resume Project":"Return to In Progress";
+    return {on_hold:"Place On Hold",in_review:"Submit for Review",ready_for_delivery:"Mark Ready for Delivery",completed:"Record Project Completion",cancelled:"Cancel Project"}[next];
+  }
+  function workflowAdvice(r,next){
+    if(next==="in_progress"&&r.project.status==="planning")return ["Review required verified deposit and signed kickoff prerequisites before recording simulated project start. The recorded date is the current time; planned dates are unchanged.","I reviewed the signed terms and confirmed the required kickoff conditions in this training scenario."];
+    if(next==="on_hold")return ["Pauses work-item edits while the project is on hold. Record what needs resolution.","I confirm the project should be paused in this training scenario."];
+    if(next==="in_progress")return ["Return to working status. Existing work and recorded kickoff payment evidence remain unchanged.","I have reviewed the reason for returning to work in this training scenario."];
+    if(next==="in_review")return ["All active tasks and milestones must be completed before formal management review. A completed task count alone does not prove approval.","I reviewed the completed work records and confirmed readiness for simulated management review."];
+    if(next==="ready_for_delivery")return ["Record readiness after reviewing scope, quality and customer approval. This does not deliver anything; the remaining required payment must still be verified before completion.","I reviewed the agreed scope, quality and fictional customer approval; this project is ready for delivery, not delivered."];
+    if(next==="completed")return ["Review cumulative payment owed before launch or transfer. Record this only after simulated delivery and verification of the required payment; completion locks the project and work items.","I confirmed the agreed payment requirement and simulated delivery/handover evidence. No actual delivery occurred."];
+    return ["Cancellation is permanent. It does not cancel the signed contract, invoices or payments; resolve those separately through the relevant workflow.","I understand this permanently locks the project and does not change billing or the contract."];
+  }
+  function gateKey(r,next){return r.project.status==="planning"&&next==="in_progress"?"kickoff_required_amount":next==="completed"?"delivery_required_amount":null;}
+  function decimalAmount(n){return String(n/100n)+"."+String(n%100n).padStart(2,"0");}
+  function workflowAmount(r,next,raw){
+    const key=gateKey(r,next);if(!key)return null;
+    if(!/^\d+(?:\.\d{1,2})?$/.test(raw.trim())||raw.trim().length>24)throw Error("Enter a nonnegative NGN amount with at most two decimal places (no commas).");
+    const n=cents(raw),total=cents(r.total.contract_total),verified=cents(r.total.verified_amount);
+    if(n>total)throw Error("Requirement cannot exceed the signed contract total.");
+    if(key==="delivery_required_amount"&&(r.project.kickoff_required_amount==null||n<cents(r.project.kickoff_required_amount)))throw Error("Cumulative delivery requirement cannot be below the recorded kickoff requirement.");
+    if(verified<n)throw Error("Verified test payments are short by "+money(decimalAmount(n-verified))+". Record and verify the required payment in Invoices first.");
+    return {key,value:decimalAmount(n),amount:n,verified};
+  }
+  function workflowState(){
+    return JSON.stringify([$("workflow-amount").value,$("workflow-note").value,!!$("workflow-confirm").checked]);
+  }
+  function resetWorkflowEditor(){
+    workflowEditor=null;$("workflow-form").hidden=true;$("workflow-payment").hidden=true;
+    $("workflow-amount").value="";$("workflow-note").value="";$("workflow-confirm").checked=false;
+    for(const id of ["workflow-heading","workflow-context","workflow-confirm-text","workflow-amount-feedback","workflow-payment-facts"])$(id).textContent="";
+    $("workflow-amount-feedback").dataset.valid="";
+    $("workflow-submit").disabled=true;
+  }
+  function clearWorkflow(){
+    resetWorkflowEditor();workflowButtons=[];
+    for(const id of ["workflow-actions","workflow-summary","workflow-help"])$(id).textContent="";
+    message("workflow-message");
+  }
+  function renderWorkflow(){
+    const r=active,p=r.project,t=r.total;
+    workflowButtons=[];$("workflow-actions").replaceChildren();
+    const readOnly=["completed","cancelled"].includes(p.status);
+    const notes={
+      planning:"The signed terms and kickoff prerequisites must be reviewed before recording a start. Work progress remains locked until kickoff.",
+      in_progress:readyWork(r)?"All active work is resolved. Review records before submitting for management review.":"Complete at least one task and resolve all open tasks and milestones before submitting for review.",
+      on_hold:"Project and work-item edits are paused. Resume when the issue has been addressed.",
+      in_review:"Management reviews all completed work and approved deliverables. Return to In Progress if corrections are required.",
+      ready_for_delivery:"Ready for delivery is not delivered. Verify the required cumulative payment and record simulated handover before completing.",
+      completed:"Completed projects and work items are read-only.",
+      cancelled:"Cancelled projects and work items are read-only. Contracts and billing remain separate."
+    };
+    $("workflow-help").textContent=notes[p.status]+(t.kickoff_payment_condition_met===false?" Warning: current verified payments have fallen below the recorded kickoff requirement; review billing.":"")+(t.delivery_payment_condition_met===false?" Warning: current verified payments have fallen below the recorded delivery requirement; review billing.":"");
+    facts($("workflow-summary"),[["Work items complete",t.completed_task_count+" of "+t.task_count+" tasks"],["Milestones complete",t.completed_milestone_count+" of "+t.milestone_count],["Recorded kickoff (WAT)",date(p.started_at)],["Recorded completion (WAT)",date(p.completed_at)],...(p.cancelled_at?[["Recorded cancellation (WAT)",date(p.cancelled_at)]]:[])]);
+    if(!readOnly){
+      for(const next of projectMoves[p.status]||[]){
+        const b=button(moveLabel(p.status,next),()=>beginWorkflow(next));
+        b.className=next==="cancelled"?"admin-danger-button":next==="on_hold"||next==="in_progress"&&p.status!=="planning"?"admin-secondary-button":"admin-primary-button admin-inline-button";
+        workflowButtons.push({b,next});$("workflow-actions").append(b);
+      }
+    }
+    updateWorkflow();
+  }
+  function beginWorkflow(next){
+    if(!workflowAllowed()||workflowEditor||!canTransition(active,next))return;
+    resetWorkflowEditor();message("workflow-message");
+    const p=active.project,[context,attestation]=workflowAdvice(active,next);
+    workflowEditor={next,baseline:""};$("workflow-form").hidden=false;
+    $("workflow-heading").textContent=moveLabel(p.status,next);
+    $("workflow-context").textContent=context;
+    $("workflow-confirm-text").textContent=attestation;
+    const key=gateKey(active,next);
+    $("workflow-payment").hidden=!key;
+    if(key){
+      $("workflow-amount-label").textContent=key==="kickoff_required_amount"?"Cumulative payment required before kickoff (NGN) *":"Cumulative payment required before completion (NGN) *";
+      facts($("workflow-payment-facts"),[["Signed payment terms",active.contract.payment_terms],["Contract total",money(active.total.contract_total)],["Verified test payments",money(active.total.verified_amount)],["Remaining contract balance",money(active.total.remaining_contract_balance)],...(key==="delivery_required_amount"?[["Recorded kickoff requirement",money(p.kickoff_required_amount)]]:[])]);
+    }
+    $("workflow-submit").textContent=moveLabel(p.status,next);
+    $("workflow-submit").className=next==="cancelled"?"admin-danger-button":"admin-primary-button admin-inline-button";
+    workflowEditor.baseline=workflowState();updateEdit();
+    $("workflow-form").scrollIntoView?.({block:"nearest"});$(key?"workflow-amount":"workflow-note").focus();
+  }
+  function workflowPayload(r){
+    const next=workflowEditor.next,note=$("workflow-note").value.trim();
+    if(!canTransition(r,next))throw Error("The requested transition is no longer allowed. Check all active tasks and milestones.");
+    if(!note||note.length>1000||note===r.project.status_note)throw Error("Enter a new workflow note (1–1000 characters).");
+    if(!$("workflow-confirm").checked)throw Error("Confirm the workflow conditions before saving.");
+    const amount=workflowAmount(r,next,$("workflow-amount").value);
+    return {status:next,status_note:note,...(amount?{[amount.key]:amount.value}:{})};
+  }
+  function updateWorkflow(){
+    const ready=workflowAllowed(),editing=!!workflowEditor,can=ready&&editing;
+    for(const {b,next} of workflowButtons)b.disabled=!ready||editing||!canTransition(active,next);
+    $("workflow-note").disabled=!can;$("workflow-confirm").disabled=!can;$("workflow-amount").disabled=!can||!gateKey(active,workflowEditor?.next);
+    $("workflow-close").disabled=detailBusy;
+    let valid=false;
+    if(can){
+      const feedback=$("workflow-amount-feedback");
+      if(gateKey(active,workflowEditor.next)){
+        if(!$("workflow-amount").value.trim()){feedback.textContent="Enter the reviewed requirement. No percentage is assumed.";feedback.dataset.valid="";}
+        else try{const amount=workflowAmount(active,workflowEditor.next,$("workflow-amount").value);feedback.textContent="Current verified total meets the entered requirement"+(amount.amount===0n?" (zero requires an intentional, documented decision).":".");feedback.dataset.valid="true";}
+        catch(err){feedback.textContent=errorText(err);feedback.dataset.valid="false";}
+      }
+      try{workflowPayload(active);valid=true;}catch(_){}
+    }
+    $("workflow-submit").disabled=!valid;
+  }
+  function closeWorkflow(){
+    if(!workflowEditor||detailBusy)return;
+    if(workflowState()!==workflowEditor.baseline&&!confirm("Discard unsaved project workflow changes?"))return;
+    resetWorkflowEditor();message("workflow-message");updateEdit();
+  }
+  async function saveWorkflow(e){
+    e.preventDefault();if(!workflowAllowed()||!workflowEditor)return;
+    const r=active,p=r.project,token=detailToken;let payload;
+    try{payload=workflowPayload(r);}catch(err){message("workflow-message",errorText(err),"error");return;}
+    if(!confirm("Record "+words(p.status)+" → "+words(payload.status)+" for "+p.project_number+"? "+(payload.status==="cancelled"?"Cancellation is permanent.":payload.status==="completed"?"Project completion is permanent.":"This changes only the simulated project status.")))return;
+    detailBusy=true;updateEdit();message("workflow-message","Checking current project, work and billing records…");
+    try{
+      const fresh=await fetchDetail(p.id);
+      if(!authorized||token!==detailToken||!detailDialog.open)return;
+      if(fresh.project.updated_at!==p.updated_at||fresh.project.status!==p.status||fresh.contract.payment_terms!==r.contract.payment_terms||cents(fresh.total.contract_total)!==cents(r.total.contract_total)||cents(fresh.total.verified_amount)!==cents(r.total.verified_amount))throw Error("Project or payment records changed. Review the latest values before recording a decision.");
+      payload=workflowPayload(fresh);
+      const saved=dataOrThrow(await client.from("client_projects").update(payload).eq("id",p.id).eq("is_test",true).eq("status",p.status).eq("updated_at",p.updated_at).select("id").maybeSingle());
+      if(!saved?.id)throw Error("The project changed or is no longer available.");
+      const result=await fetchDetail(p.id);
+      if(!authorized||token!==detailToken||!detailDialog.open)return;
+      if(result.project.status!==payload.status)throw Error("Project status changed again. Reopen the project.");
+      resetWorkflowEditor();renderDetail(result);
+      message("workflow-message","Simulated project status updated to "+words(result.project.status)+".","success");
+      $("workflow-message").scrollIntoView?.({block:"nearest"});await loadDashboard();
+    }catch(err){
+      if(authorized&&token===detailToken){detailUncertain=true;message("workflow-message","Workflow change could not be confirmed: "+errorText(err)+" Close and reopen the project before retrying.","error");$("workflow-message").scrollIntoView?.({block:"nearest"});}
+    }finally{detailBusy=false;if(authorized&&token===detailToken)updateEdit();}
+  }
+
   function clearDetail(){
-    clearWork();
+    clearWork();clearWorkflow();
     active=null;baseline="";historyRows=[];historyMore=false;
     $("detail-content").hidden=true;$("more-activity").hidden=true;
     for(const id of ["detail-status","project-summary","contract-summary","billing-summary","detail-progress","progress-summary","activity-list","edit-lead"])$(id).replaceChildren();
@@ -423,12 +573,12 @@
   function editable(){return !!active&&["planning","in_progress"].includes(active.project.status)&&!detailUncertain;}
   function formState(){return JSON.stringify(editFields.map(id=>$(id).value));}
   function updateEdit(){
-    const can=editable()&&!detailBusy&&!detailLoading&&!workEditor;
+    const can=editable()&&!detailBusy&&!detailLoading&&!workEditor&&!workflowEditor;
     for(const id of editFields)$(id).disabled=!can;
     $("save-project").hidden=!editable();$("close-detail").disabled=detailBusy;
     let valid=false;
     if(can){try{inputDetails("edit",active.employees,active.project.lead_employee_id||"");valid=formState()!==baseline;}catch(_){}}
-    $("save-project").disabled=!can||!valid;$("more-activity").disabled=historyBusy||detailBusy||!!workEditor;updateWork();
+    $("save-project").disabled=!can||!valid;$("more-activity").disabled=historyBusy||detailBusy||!!workEditor||!!workflowEditor;updateWork();updateWorkflow();
   }
   function renderDetail(result){
     active=result;const p=result.project,t=result.total,c=result.contract;
@@ -441,7 +591,7 @@
     facts($("progress-summary"),[["Completed tasks",String(t.completed_task_count)],["Open tasks",String(t.open_task_count)],["Overdue tasks",String(t.overdue_task_count)],["Completed milestones",t.completed_milestone_count+" of "+t.milestone_count],["Project overdue",t.is_overdue?"Yes":"No"]]);
     fillEmployees($("edit-lead"),result.employees,p.lead_employee_id||"");$("edit-priority").value=p.priority;$("edit-start").value=p.planned_start_date;$("edit-due").value=p.due_date;$("edit-notes").value=p.private_notes||"";
     $("edit-help").textContent=editable()?"Save planning details separately. The signed contract and its payments remain unchanged.":"This project's status does not permit planning edits.";
-    baseline=formState();renderWork();historyRows=result.history.slice(0,HISTORY_PAGE);historyMore=result.history.length>HISTORY_PAGE;renderHistory();$("detail-content").hidden=false;updateEdit();
+    baseline=formState();renderWork();renderWorkflow();historyRows=result.history.slice(0,HISTORY_PAGE);historyMore=result.history.length>HISTORY_PAGE;renderHistory();$("detail-content").hidden=false;updateEdit();
   }
   function renderHistory(){
     const list=$("activity-list");list.replaceChildren();
@@ -457,10 +607,10 @@
       if(Array.isArray(h.changed_fields)&&h.changed_fields.length)card.append(el("p","Changed fields: "+h.changed_fields.map(v=>String(v).replaceAll("_"," ")).join(", "),"quote-muted"));
       list.append(card);
     }
-    $("more-activity").hidden=!historyMore;$("more-activity").disabled=historyBusy||detailBusy||!!workEditor;
+    $("more-activity").hidden=!historyMore;$("more-activity").disabled=historyBusy||detailBusy||!!workEditor||!!workflowEditor;
   }
   async function moreHistory(){
-    if(!active||!authorized||detailBusy||historyBusy||!!workEditor||!historyMore)return;const token=detailToken,id=active.project.id;
+    if(!active||!authorized||detailBusy||historyBusy||!!workEditor||!!workflowEditor||!historyMore)return;const token=detailToken,id=active.project.id;
     historyBusy=true;updateEdit();
     try{const more=await fetchHistory(id,historyRows.length);if(!authorized||token!==detailToken||!active)return;
       const seen=new Set(historyRows.map(h=>h.id));const newRows=more.slice(0,HISTORY_PAGE).filter(h=>!seen.has(h.id));historyRows.push(...newRows);historyMore=more.length>HISTORY_PAGE&&newRows.length>0;renderHistory();
@@ -468,7 +618,7 @@
     finally{if(token===detailToken){historyBusy=false;if(authorized)updateEdit();}}
   }
   async function saveDetails(e){
-    e.preventDefault();if(!authorized||!active||!editable()||detailBusy||detailLoading||historyBusy||!!workEditor||formState()===baseline)return;
+    e.preventDefault();if(!authorized||!active||!editable()||detailBusy||detailLoading||historyBusy||!!workEditor||!!workflowEditor||formState()===baseline)return;
     let payload;const p=active.project;
     try{payload=inputDetails("edit",active.employees,p.lead_employee_id||"");}catch(err){message("detail-message",errorText(err),"error");return;}
     // Only send changed authorized inputs. Compare last-known database version.
@@ -485,7 +635,7 @@
     }catch(err){if(authorized&&token===detailToken){detailUncertain=true;message("detail-message","Save could not be confirmed: "+errorText(err)+" Close and reopen the project to check its latest state before retrying.","error");}}
     finally{detailBusy=false;if(authorized&&token===detailToken)updateEdit();}
   }
-  function closeDetail(){if(detailBusy)return;if(workEditor&&workFormState()!==workEditor.baseline&&!confirm("Discard unsaved work item changes?"))return;if(active&&formState()!==baseline&&!confirm("Discard unsaved planning edits?"))return;detailToken++;detailLoading=false;historyBusy=false;clearDetail();detailDialog.close();}
+  function closeDetail(){if(detailBusy)return;if(workflowEditor&&workflowState()!==workflowEditor.baseline&&!confirm("Discard unsaved project workflow changes?"))return;if(workEditor&&workFormState()!==workEditor.baseline&&!confirm("Discard unsaved work item changes?"))return;if(active&&formState()!==baseline&&!confirm("Discard unsaved planning edits?"))return;detailToken++;detailLoading=false;historyBusy=false;clearDetail();detailDialog.close();}
   $("logout-button").addEventListener("click",()=>signOut());
   $("refresh-projects").addEventListener("click",()=>loadDashboard());
   $("new-project").addEventListener("click",showCreate);
@@ -505,5 +655,8 @@
   $("work-form").addEventListener("submit",saveWork);
   $("work-cancel").addEventListener("click",closeWork);
   for(const id of [...workDetailFields,...workStatusFields]){$(id).addEventListener("input",updateWork);$(id).addEventListener("change",updateWork);}
+  $("workflow-form").addEventListener("submit",saveWorkflow);
+  $("workflow-close").addEventListener("click",closeWorkflow);
+  for(const id of ["workflow-amount","workflow-note","workflow-confirm"]){$(id).addEventListener("input",updateWorkflow);$(id).addEventListener("change",updateWorkflow);}
   initialize();
 })();
