@@ -1,5 +1,5 @@
-/* PIWS Step 11B — TEST-only project planning. Existing Step 11A database is authoritative.
-   Writes only project planning inputs; no task/status/payment/contract/employee writes. */
+/* PIWS Step 11C — TEST-only planning, milestone and task management.
+   Existing Step 11A database is authoritative; no project status/payment/contract/employee writes. */
 (() => {
   "use strict";
   const $ = id => document.getElementById(id);
@@ -66,7 +66,198 @@
   async function allRows(factory){const out=[];for(let p=0;p<100;p++){const rows=dataOrThrow(await factory().range(p*200,p*200+199))||[];out.push(...rows);if(rows.length<200)return out;}throw Error("Too many records to load safely. Server-side pagination is needed.");}
   const mapBy=(rows,key)=>new Map(rows.map(x=>[x[key],x]));
 
+
+  // Step 11C — work item operations. The installed Step 11A triggers and RLS
+  // remain the authority; the UI mirrors their transition/association rules.
+  const workStatuses=["todo","in_progress","blocked","completed","cancelled"];
+  const openWorkStatuses=["todo","in_progress","blocked"];
+  const workMoves={todo:["in_progress","cancelled"],in_progress:["blocked","completed","cancelled"],blocked:["in_progress","cancelled"],completed:["in_progress"],cancelled:[]};
+  const milestoneCols="id,milestone_number,project_id,is_test,title,description,due_date,status,status_note,private_notes,completed_at,cancelled_at,created_at,updated_at";
+  const taskCols=milestoneCols.replace("milestone_number","task_number,milestone_id,assigned_employee_id,priority");
+  const workDetailFields=["work-title","work-description","work-due","work-priority","work-milestone","work-assignee","work-notes"];
+  const workStatusFields=["work-status","work-status-note"];
+  let workEditor=null,workButtons=[];
+  const workTable=k=>k==="milestone"?"project_milestones":"project_tasks";
+  const workNumber=(k,r)=>r[k+"_number"];
+  const workLabel=k=>k==="milestone"?"Milestone":"Task";
+  function workList(k){return k==="milestone"?active.milestones:active.tasks;}
+  function findMilestone(id){return active?.milestones.find(m=>m.id===id);}
+  function canWork(){return authorized&&editable()&&!detailBusy&&!detailLoading&&!historyBusy;}
+  function linkedOpen(item){return !item?.milestone_id||openWorkStatuses.includes(findMilestone(item.milestone_id)?.status);}
+  function canEditItem(k,item){return openWorkStatuses.includes(item.status)&&(k==="milestone"||linkedOpen(item));}
+  function allowedMoves(k,item){
+    if(!active||!editable()||!workStatuses.includes(item.status)||(k==="task"&&!linkedOpen(item)))return [];
+    return workMoves[item.status].filter(next=>{
+      if(active.project.status==="planning"&&next!=="cancelled")return false;
+      if(k==="milestone"){
+        const tasks=active.tasks.filter(t=>t.milestone_id===item.id);
+        if(next==="completed"&&tasks.some(t=>!["completed","cancelled"].includes(t.status)))return false;
+        if(next==="cancelled"&&tasks.some(t=>t.status!=="cancelled"))return false;
+      }
+      return true;
+    });
+  }
+  function reconcileWork(p,t,ms,ts){
+    const all=[...ms,...ts],valid=r=>r.id&&r.is_test===true&&r.project_id===p.id&&workStatuses.includes(r.status)&&typeof r.title==="string"&&r.title.trim()&&validDate(r.due_date)&&r.updated_at;
+    if(new Set(all.map(r=>r.id)).size!==all.length||all.some(r=>!valid(r))||ms.some(m=>!m.milestone_number)||ts.some(r=>!r.task_number||!Object.hasOwn(priorities,r.priority)||(r.milestone_id&&!ms.some(m=>m.id===r.milestone_id))))throw Error("Work item records could not be reconciled. Reopen the project.");
+    const counts=[ts.filter(r=>r.status!=="cancelled").length,ts.filter(r=>r.status==="completed").length,ms.filter(r=>r.status!=="cancelled").length,ms.filter(r=>r.status==="completed").length];
+    if(counts.some((n,i)=>n!==numericCount([t.task_count,t.completed_task_count,t.milestone_count,t.completed_milestone_count][i])))throw Error("Work item and progress counts changed during loading. Reopen the project.");
+  }
+  function resetWorkEditor(){
+    workEditor=null;$("work-form").hidden=true;
+    for(const id of [...workDetailFields,...workStatusFields])$(id).value="";
+    for(const id of ["work-assignee","work-milestone","work-status"])$(id).replaceChildren();
+    for(const id of ["work-heading","work-context"])$(id).textContent="";
+    $("work-details-fields").hidden=true;$("work-status-fields").hidden=true;
+  }
+  function clearWork(){
+    resetWorkEditor();workButtons=[];
+    for(const id of ["milestone-list","task-list","work-help"])$(id).textContent="";
+    message("work-message");$("add-milestone").disabled=true;$("add-task").disabled=true;
+  }
+  function itemName(k,item){return workNumber(k,item)+" · "+item.title;}
+  function workAction(label,fn,allowed=true){
+    const b=button(label,fn);workButtons.push({b,allowed});return b;
+  }
+  function workCard(k,item){
+    const card=el("article",null,"project-work-card"),head=el("div",null,"project-work-card-head"),ref=el("div",null,"project-work-ref");
+    ref.append(el("span",workNumber(k,item),"quote-number"),el("h5",item.title));head.append(ref,badge(item.status));card.append(head);
+    if(item.description)card.append(el("p",item.description));
+    const details=el("dl",null,"quotes-summary");
+    const pairs=[["Due date (WAT)",date(item.due_date)]];
+    if(k==="task"){pairs.push(["Milestone",item.milestone_id?itemName("milestone",findMilestone(item.milestone_id)):"No milestone"],["Assigned employee",employeeName(item.assigned_employee_id,active.employees)],["Priority",words(item.priority)]);}
+    else{
+      const linked=active.tasks.filter(t=>t.milestone_id===item.id&&t.status!=="cancelled");
+      pairs.push(["Linked tasks completed",linked.filter(t=>t.status==="completed").length+" of "+linked.length]);
+    }
+    if(item.private_notes)pairs.push(["Private PIWS notes",item.private_notes]);
+    if(item.status_note)pairs.push(["Last status note",item.status_note]);
+    if(item.completed_at)pairs.push(["Completed",date(item.completed_at)]);
+    if(item.cancelled_at)pairs.push(["Cancelled",date(item.cancelled_at)]);
+    facts(details,pairs);card.append(details);
+    if(editable()){
+      const actions=el("div",null,"quotes-actions");
+      if(canEditItem(k,item))actions.append(workAction("Edit",()=>beginWork(k,"edit",item.id)));
+      const moves=allowedMoves(k,item);
+      if(moves.length)actions.append(workAction("Change Status",()=>beginWork(k,"status",item.id)));
+      if(actions.children.length)card.append(actions);
+      if(k==="task"&&!linkedOpen(item))card.append(el("p","Tasks under completed or cancelled milestones are locked. Reopen the completed milestone first.","quotes-help"));
+      if(k==="milestone"&&item.status!=="cancelled"&&active.tasks.some(t=>t.milestone_id===item.id&&!["completed","cancelled"].includes(t.status)))card.append(el("p","Finish or cancel linked tasks before completing this milestone.","quotes-help"));
+    }
+    return card;
+  }
+  function renderWork(){
+    workButtons=[];const editableNow=editable();
+    $("work-help").textContent=!editableNow?"Read-only in this project state.":active.project.status==="planning"?"Create and edit To Do items. Work progress is locked until the project is started in Step 11D. You may cancel unused planning items.":"Create, edit, assign and record progress for this project.";
+    for(const k of ["milestone","task"]){
+      const list=$(k+"-list");list.replaceChildren();
+      const rows=workList(k);
+      if(!rows.length)list.append(el("p",k==="milestone"?"No milestones yet. Add the first major project stage.":"No tasks yet. Add a specific piece of work.","quote-empty"));
+      for(const item of rows)list.append(workCard(k,item));
+    }
+    $("add-milestone").hidden=!editableNow;$("add-task").hidden=!editableNow;
+    updateWork();
+  }
+  function workFormState(){return JSON.stringify([...workDetailFields,...workStatusFields].map(id=>$(id).value));}
+  function beginWork(k,mode,id=null){
+    if(!canWork()||workEditor)return;
+    if(formState()!==baseline){message("work-message","Save or discard your planning details before editing work items.","error");return;}
+    const item=id?workList(k).find(r=>r.id===id):null;
+    if(mode!=="create"&&!item)return;
+    if(mode==="edit"&&!canEditItem(k,item)||mode==="status"&&!allowedMoves(k,item).length)return;
+    resetWorkEditor();message("work-message");workEditor={k,mode,item,baseline:""};
+    $("work-form").hidden=false;$("work-heading").textContent=(mode==="create"?"Add ":mode==="edit"?"Edit ":"Change status — ")+workLabel(k);
+    $("work-context").textContent=item?itemName(k,item)+" · "+words(item.status):active.project.project_number+" · "+active.project.title;
+    const status=mode==="status",task=k==="task";
+    $("work-details-fields").hidden=status;$("work-status-fields").hidden=!status;
+    $("work-task-fields").hidden=status||!task;$("work-task-priority").hidden=status||!task;
+    if(status){
+      $("work-status").replaceChildren(new Option("Choose new status",""));
+      for(const next of allowedMoves(k,item))$("work-status").add(new Option(words(next),next));
+      $("work-status").value="";
+      $("work-status-note").value="";
+    }else{
+      $("work-title").value=item?.title||"";$("work-description").value=item?.description||"";$("work-due").value=item?.due_date||active.project.due_date;$("work-notes").value=item?.private_notes||"";
+      if(task){
+        $("work-priority").value=item?.priority||"normal";
+        $("work-milestone").replaceChildren(new Option("No milestone",""));
+        for(const m of active.milestones.filter(x=>openWorkStatuses.includes(x.status)))$("work-milestone").add(new Option(itemName("milestone",m),m.id));
+        $("work-milestone").value=item?.milestone_id||"";
+        fillEmployees($("work-assignee"),active.employees,item?.assigned_employee_id||"");
+      }
+    }
+    $("work-submit").textContent=mode==="create"?"Add "+workLabel(k):mode==="edit"?"Save "+workLabel(k):"Save Status";
+    workEditor.baseline=workFormState();updateEdit();
+    $("work-form").scrollIntoView?.({block:"nearest"});
+    $(status?"work-status":"work-title").focus();
+  }
+  function workPayload(){
+    const {k,mode,item}=workEditor;
+    if(mode==="status"){
+      const next=$("work-status").value,note=$("work-status-note").value.trim();
+      if(!allowedMoves(k,item).includes(next))throw Error("Choose an allowed status.");
+      if(!note||note.length>1000||note===item.status_note)throw Error("Enter a new reason or progress note (1–1000 characters).");
+      return {status:next,status_note:note};
+    }
+    const title=$("work-title").value.trim(),description=$("work-description").value.trim(),due=$("work-due").value,notes=$("work-notes").value.trim();
+    if(!title||title.length>200)throw Error("Enter a title (1–200 characters).");
+    if(!validDate(due))throw Error("Choose a valid due date.");
+    if(description.length>5000||notes.length>5000)throw Error("Description and private notes may contain at most 5000 characters each.");
+    const out={title,description:description||null,due_date:due,private_notes:notes||null};
+    if(k==="task"){
+      const milestone=$("work-milestone").value||null,employee=$("work-assignee").value||null,priority=$("work-priority").value;
+      if(milestone&&!openWorkStatuses.includes(findMilestone(milestone)?.status))throw Error("Choose an open milestone in this project.");
+      if(employee&&employee!==item?.assigned_employee_id&&!activeEmployee(employee,active.employees))throw Error("Choose an active employee or leave unassigned.");
+      if(!Object.hasOwn(priorities,priority))throw Error("Choose a task priority.");
+      Object.assign(out,{milestone_id:milestone,assigned_employee_id:employee,priority});
+    }
+    return mode==="create"?{project_id:active.project.id,...out}:Object.fromEntries(Object.entries(out).filter(([key,value])=>(item[key]??null)!==value));
+  }
+  function updateWork(){
+    const can=canWork(),editing=!!workEditor,ready=can&&!editing&&formState()===baseline;
+    $("add-milestone").disabled=!ready;$("add-task").disabled=!ready;
+    for(const {b,allowed} of workButtons)b.disabled=!ready||!allowed;
+    const status=workEditor?.mode==="status",task=workEditor?.k==="task";
+    for(const id of workDetailFields)$(id).disabled=!can||!editing||status||(!task&&["work-priority","work-milestone","work-assignee"].includes(id));
+    for(const id of workStatusFields)$(id).disabled=!can||!editing||!status;
+    $("work-cancel").disabled=detailBusy;
+    let valid=false;
+    if(can&&editing){try{valid=Object.keys(workPayload()).length>0;}catch(_){}}
+    $("work-submit").disabled=!valid;
+  }
+  function closeWork(){
+    if(!workEditor||detailBusy)return;
+    if(workFormState()!==workEditor.baseline&&!confirm("Discard unsaved work item changes?"))return;
+    resetWorkEditor();message("work-message");updateEdit();
+  }
+  async function saveWork(e){
+    e.preventDefault();if(!canWork()||!workEditor||formState()!==baseline)return;
+    const {k,mode,item}=workEditor,p=active.project,token=detailToken;
+    let payload;
+    try{payload=workPayload();if(!Object.keys(payload).length)return;}catch(err){message("work-message",errorText(err),"error");return;}
+    if(mode==="status"&&!confirm("Record "+words(payload.status)+" for "+itemName(k,item)+"? "+(payload.status==="cancelled"?"Cancellation is permanent.":"This is a simulated work status.")))return;
+    detailBusy=true;updateEdit();message("work-message","Saving "+k+"…");
+    try{
+      let query=client.from(workTable(k));
+      query=mode==="create"?query.insert(payload):query.update(payload).eq("id",item.id).eq("project_id",p.id).eq("is_test",true).eq("status",item.status).eq("updated_at",item.updated_at);
+      const result=dataOrThrow(await query.select("id").maybeSingle());
+      if(!result?.id)throw Error("No saved record returned. It may have changed or become unavailable.");
+      const fresh=await fetchDetail(p.id);
+      if(!authorized||token!==detailToken||!detailDialog.open)return;
+      resetWorkEditor();renderDetail(fresh);
+      message("work-message",workLabel(k)+(mode==="create"?" added.":mode==="status"?" status updated.":" details saved."),"success");
+      $("work-message").scrollIntoView?.({block:"nearest"});
+      await loadDashboard();
+    }catch(err){
+      if(authorized&&token===detailToken){
+        detailUncertain=true;message("work-message","Save could not be confirmed: "+errorText(err)+" Close and reopen this project to check the latest records before retrying.","error");
+        $("work-message").scrollIntoView?.({block:"nearest"});
+      }
+    }finally{detailBusy=false;if(authorized&&token===detailToken)updateEdit();}
+  }
+
   function clearDetail(){
+    clearWork();
     active=null;baseline="";historyRows=[];historyMore=false;
     $("detail-content").hidden=true;$("more-activity").hidden=true;
     for(const id of ["detail-status","project-summary","contract-summary","billing-summary","detail-progress","progress-summary","activity-list","edit-lead"])$(id).replaceChildren();
@@ -212,12 +403,14 @@
   async function fetchDetail(id){
     const p=dataOrThrow(await client.from("client_projects").select(projectCols).eq("id",id).eq("is_test",true).maybeSingle());
     if(!p)throw Error("Test project unavailable.");
-    const [t,c,es,history]=await Promise.all([
+    const [t,c,es,history,ms,ts]=await Promise.all([
       client.from("piws_project_progress").select(progressCols).eq("project_id",id).eq("is_test",true).maybeSingle().then(dataOrThrow),
       client.from("client_contracts").select(contractCols).eq("id",p.contract_id).eq("is_test",true).maybeSingle().then(dataOrThrow),
-      allRows(()=>client.from("piws_employees").select(employeeCols).order("id")),fetchHistory(id)
+      allRows(()=>client.from("piws_employees").select(employeeCols).order("id")),fetchHistory(id),
+      allRows(()=>client.from("project_milestones").select(milestoneCols).eq("project_id",id).eq("is_test",true).order("due_date").order("id")),
+      allRows(()=>client.from("project_tasks").select(taskCols).eq("project_id",id).eq("is_test",true).order("due_date").order("id"))
     ]);
-    reconcileProject(p,t,c);return {project:p,total:t,contract:c,employees:mapBy(es,"id"),history};
+    reconcileProject(p,t,c);reconcileWork(p,t,ms,ts);return {project:p,total:t,contract:c,employees:mapBy(es,"id"),history,milestones:ms,tasks:ts};
   }
   async function openDetail(id){
     if(!authorized||createDialog.open||detailDialog.open||detailLoading||detailBusy)return;
@@ -230,12 +423,12 @@
   function editable(){return !!active&&["planning","in_progress"].includes(active.project.status)&&!detailUncertain;}
   function formState(){return JSON.stringify(editFields.map(id=>$(id).value));}
   function updateEdit(){
-    const can=editable()&&!detailBusy&&!detailLoading;
+    const can=editable()&&!detailBusy&&!detailLoading&&!workEditor;
     for(const id of editFields)$(id).disabled=!can;
     $("save-project").hidden=!editable();$("close-detail").disabled=detailBusy;
     let valid=false;
     if(can){try{inputDetails("edit",active.employees,active.project.lead_employee_id||"");valid=formState()!==baseline;}catch(_){}}
-    $("save-project").disabled=!can||!valid;$("more-activity").disabled=historyBusy||detailBusy;
+    $("save-project").disabled=!can||!valid;$("more-activity").disabled=historyBusy||detailBusy||!!workEditor;updateWork();
   }
   function renderDetail(result){
     active=result;const p=result.project,t=result.total,c=result.contract;
@@ -248,7 +441,7 @@
     facts($("progress-summary"),[["Completed tasks",String(t.completed_task_count)],["Open tasks",String(t.open_task_count)],["Overdue tasks",String(t.overdue_task_count)],["Completed milestones",t.completed_milestone_count+" of "+t.milestone_count],["Project overdue",t.is_overdue?"Yes":"No"]]);
     fillEmployees($("edit-lead"),result.employees,p.lead_employee_id||"");$("edit-priority").value=p.priority;$("edit-start").value=p.planned_start_date;$("edit-due").value=p.due_date;$("edit-notes").value=p.private_notes||"";
     $("edit-help").textContent=editable()?"Save planning details separately. The signed contract and its payments remain unchanged.":"This project's status does not permit planning edits.";
-    baseline=formState();historyRows=result.history.slice(0,HISTORY_PAGE);historyMore=result.history.length>HISTORY_PAGE;renderHistory();$("detail-content").hidden=false;updateEdit();
+    baseline=formState();renderWork();historyRows=result.history.slice(0,HISTORY_PAGE);historyMore=result.history.length>HISTORY_PAGE;renderHistory();$("detail-content").hidden=false;updateEdit();
   }
   function renderHistory(){
     const list=$("activity-list");list.replaceChildren();
@@ -256,16 +449,18 @@
     for(const h of historyRows){
       const card=el("article",null,"quote-activity"),actor=h.created_by===user.id?administratorName:"PIWS Administrator";
       card.append(el("h4",eventLabels[h.event_type]||present(h.event_type)),el("p",date(h.created_at)+" · "+actor,"quote-muted"));
+      const subject=h.task_id?active.tasks.find(t=>t.id===h.task_id):h.milestone_id?active.milestones.find(m=>m.id===h.milestone_id):null;
+      if(subject)card.append(el("p",itemName(h.task_id?"task":"milestone",subject),"quote-muted"));
       if(h.old_status||h.new_status)card.append(el("p",h.old_status?words(h.old_status)+" → "+words(h.new_status):words(h.new_status)));
       if(h.old_assignee_id!==h.new_assignee_id)card.append(el("p","Assignment: "+employeeName(h.old_assignee_id,active.employees)+" → "+employeeName(h.new_assignee_id,active.employees)));
       if(h.event_note)card.append(el("p",h.event_note));
       if(Array.isArray(h.changed_fields)&&h.changed_fields.length)card.append(el("p","Changed fields: "+h.changed_fields.map(v=>String(v).replaceAll("_"," ")).join(", "),"quote-muted"));
       list.append(card);
     }
-    $("more-activity").hidden=!historyMore;$("more-activity").disabled=historyBusy||detailBusy;
+    $("more-activity").hidden=!historyMore;$("more-activity").disabled=historyBusy||detailBusy||!!workEditor;
   }
   async function moreHistory(){
-    if(!active||!authorized||detailBusy||historyBusy||!historyMore)return;const token=detailToken,id=active.project.id;
+    if(!active||!authorized||detailBusy||historyBusy||!!workEditor||!historyMore)return;const token=detailToken,id=active.project.id;
     historyBusy=true;updateEdit();
     try{const more=await fetchHistory(id,historyRows.length);if(!authorized||token!==detailToken||!active)return;
       const seen=new Set(historyRows.map(h=>h.id));const newRows=more.slice(0,HISTORY_PAGE).filter(h=>!seen.has(h.id));historyRows.push(...newRows);historyMore=more.length>HISTORY_PAGE&&newRows.length>0;renderHistory();
@@ -273,7 +468,7 @@
     finally{if(token===detailToken){historyBusy=false;if(authorized)updateEdit();}}
   }
   async function saveDetails(e){
-    e.preventDefault();if(!authorized||!active||!editable()||detailBusy||detailLoading||historyBusy||formState()===baseline)return;
+    e.preventDefault();if(!authorized||!active||!editable()||detailBusy||detailLoading||historyBusy||!!workEditor||formState()===baseline)return;
     let payload;const p=active.project;
     try{payload=inputDetails("edit",active.employees,p.lead_employee_id||"");}catch(err){message("detail-message",errorText(err),"error");return;}
     // Only send changed authorized inputs. Compare last-known database version.
@@ -290,7 +485,7 @@
     }catch(err){if(authorized&&token===detailToken){detailUncertain=true;message("detail-message","Save could not be confirmed: "+errorText(err)+" Close and reopen the project to check its latest state before retrying.","error");}}
     finally{detailBusy=false;if(authorized&&token===detailToken)updateEdit();}
   }
-  function closeDetail(){if(detailBusy)return;if(active&&formState()!==baseline&&!confirm("Discard unsaved planning edits?"))return;detailToken++;detailLoading=false;historyBusy=false;clearDetail();detailDialog.close();}
+  function closeDetail(){if(detailBusy)return;if(workEditor&&workFormState()!==workEditor.baseline&&!confirm("Discard unsaved work item changes?"))return;if(active&&formState()!==baseline&&!confirm("Discard unsaved planning edits?"))return;detailToken++;detailLoading=false;historyBusy=false;clearDetail();detailDialog.close();}
   $("logout-button").addEventListener("click",()=>signOut());
   $("refresh-projects").addEventListener("click",()=>loadDashboard());
   $("new-project").addEventListener("click",showCreate);
@@ -305,5 +500,10 @@
   for(const id of editFields){$(id).addEventListener("input",updateEdit);$(id).addEventListener("change",updateEdit);}
   $("close-detail").addEventListener("click",closeDetail);detailDialog.addEventListener("cancel",e=>{e.preventDefault();closeDetail();});
   $("more-activity").addEventListener("click",moreHistory);
+  $("add-milestone").addEventListener("click",()=>beginWork("milestone","create"));
+  $("add-task").addEventListener("click",()=>beginWork("task","create"));
+  $("work-form").addEventListener("submit",saveWork);
+  $("work-cancel").addEventListener("click",closeWork);
+  for(const id of [...workDetailFields,...workStatusFields]){$(id).addEventListener("input",updateWork);$(id).addEventListener("change",updateWork);}
   initialize();
 })();
