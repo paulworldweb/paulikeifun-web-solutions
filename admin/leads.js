@@ -245,6 +245,9 @@
   let employees = [];
   let selectedLead = null;
   let selectedLeadActivities = [];
+  // Resolve historical actors with the existing administrator-only RPC.
+  let employeeActivityActors = new Map();
+  let activityRequest = 0;
 
   let idleTimer = null;
   let lastActivityReset = 0;
@@ -1661,9 +1664,37 @@
   }
 
 
+  async function loadEmployeeActivityActors() {
+    const labels = new Map();
+    try {
+      const {data, error} = await client.rpc("piws_staff_admin_list_accounts");
+      if (!error && Array.isArray(data)) {
+        for (const account of data) {
+          if (typeof account.auth_user_id === "string" &&
+              typeof account.full_name === "string" &&
+              typeof account.employee_number === "string") {
+            labels.set(account.auth_user_id,
+              account.full_name + " · Employee (" + account.employee_number + ")");
+          }
+        }
+      }
+    } catch (_) {
+      // Lack of a directory response must never mislabel a staff actor as admin.
+    }
+    return labels;
+  }
+
+  function labelActivityActor(actorId) {
+    if (!actorId) return "System / actor unavailable";
+    if (actorId === currentUser?.id) return currentAdminDisplayName;
+    return employeeActivityActors.get(actorId) || "PIWS user (identity unavailable)";
+  }
+
   async function loadLeadActivities(
     leadId
   ) {
+    const request = ++activityRequest;
+    employeeActivityActors = new Map();
     leadActivityList.innerHTML = `
       <p class="admin-status-history-empty">
         Loading lead activity…
@@ -1693,12 +1724,16 @@
 
       if (error) throw error;
 
+      const labels = await loadEmployeeActivityActors();
+      if (request !== activityRequest || selectedLead?.id !== leadId) return;
+      employeeActivityActors = labels;
       selectedLeadActivities =
         data || [];
 
       renderLeadActivities();
 
     } catch (error) {
+      if (request !== activityRequest || selectedLead?.id !== leadId) return;
       console.error(
         "Unable to load lead activity:",
         error
@@ -1730,13 +1765,7 @@
       selectedLeadActivities
         .map((activity) => {
 
-          const author =
-            activity.created_by ===
-              currentUser.id
-              ? currentAdminDisplayName
-              : activity.created_by
-                ? "PIWS Administrator"
-                : "System";
+          const author = labelActivityActor(activity.created_by);
 
           return `
             <article class="piws-lead-activity-item">
