@@ -41,7 +41,7 @@
         <p class="identity-line" id="identity"></p>
       </div>
       <div class="heading-actions">
-        <span class="pill training">TRAINING · READ ONLY</span>
+        <span class="pill training">TRAINING WORKSPACE</span>
         <button id="refresh" class="secondary" type="button">Refresh records</button>
       </div>
     </div>
@@ -71,7 +71,9 @@
       </div>
     </section>
     <section id="view-leads" class="view card section-card" hidden>
-      <div class="section-heading"><div><h2>My assigned leads</h2><p>Only customer inquiries assigned to your employee account.</p></div></div>
+      <div class="section-heading"><div><h2>My assigned leads</h2><p>Create and view inquiries assigned to your employee account.</p></div>
+        <button id="create-lead" class="primary compact" type="button">+ Create Lead</button></div>
+      <p id="create-result" class="lead-notice" role="status" hidden></p>
       <div class="filters">
         <div><label for="lead-search">Search leads</label><input id="lead-search" type="search" placeholder="Name, business, lead number"></div>
         <div><label for="lead-status">Status</label><select id="lead-status"><option value="">All statuses</option><option value="new">New</option><option value="assigned">Assigned</option><option value="contacted">Contacted</option><option value="follow_up">Follow up</option><option value="qualified">Qualified</option><option value="not_ready">Not ready</option><option value="lost">Lost</option><option value="spam_invalid">Spam / invalid</option></select></div>
@@ -83,7 +85,7 @@
       <div class="paging"><span id="lead-page-info" aria-live="polite"></span><div><button class="secondary" id="lead-prev" type="button">Previous</button><button class="secondary" id="lead-next" type="button">Next</button></div></div>
     </section>
     <section id="view-tasks" class="view card section-card" hidden>
-      <div class="section-heading"><div><h2>My assigned tasks</h2><p>Only your assigned test project tasks; status updates are not available in Step 12C.</p></div></div>
+      <div class="section-heading"><div><h2>My assigned tasks</h2><p>Your assigned test project tasks. Task updates will be enabled in a later step.</p></div></div>
       <div class="filters">
         <div><label for="task-search">Search tasks</label><input id="task-search" type="search" placeholder="Task, project, milestone"></div>
         <div><label for="task-status">Status</label><select id="task-status"><option value="">All statuses</option><option value="todo">To Do</option><option value="in_progress">In Progress</option><option value="blocked">Blocked</option><option value="completed">Completed</option><option value="cancelled">Cancelled</option></select></div>
@@ -105,6 +107,40 @@
   <div class="dialog-heading"><div><p id="record-reference" class="eyebrow"></p><h2 id="record-title"></h2></div><button id="close-record" type="button" class="secondary" aria-label="Close record details">×</button></div>
   <dl id="record-details" class="detail-grid"></dl>
   <p class="data-note">Read-only view of approved assigned information.</p>
+</dialog>
+<dialog id="create-dialog" class="record-dialog create-dialog" aria-labelledby="create-title">
+  <div class="dialog-heading">
+    <div><p class="eyebrow">My leads</p><h2 id="create-title">Create a lead</h2>
+      <p class="form-description">New leads are automatically assigned to your verified employee account.</p></div>
+    <button id="close-create" class="secondary" type="button" aria-label="Close create lead form">×</button>
+  </div>
+  <p class="assignment-preview"><strong>Assigned to</strong> <span id="create-assignee"></span><span class="pill">Assigned · Normal</span></p>
+  <form id="create-form" novalidate autocomplete="off">
+    <p id="create-message" class="lead-notice" role="status" aria-live="polite" hidden></p>
+    <fieldset id="create-fields">
+      <legend>Required fields are marked *</legend>
+      <div class="lead-form-grid">
+        <div><label for="create-contact_name">Contact name *</label><input id="create-contact_name" type="text" maxlength="160" required placeholder="Contact person's name"></div>
+        <div><label for="create-business_name">Business / organization</label><input id="create-business_name" type="text" maxlength="200" placeholder="Business or organization name"></div>
+        <div class="form-wide"><h3>Contact details</h3><p class="field-help">Provide at least one email, phone or WhatsApp number.</p></div>
+        <div><label for="create-email">Email</label><input id="create-email" type="email" maxlength="254" placeholder="name@example.com"></div>
+        <div><label for="create-phone">Phone</label><input id="create-phone" type="tel" maxlength="40" placeholder="+234 ..."></div>
+        <div><label for="create-whatsapp">WhatsApp</label><input id="create-whatsapp" type="tel" maxlength="40" placeholder="+234 ..."></div>
+        <div><label for="create-preferred_contact_method">Preferred contact method</label><select id="create-preferred_contact_method"><option value="">Not specified</option><option value="email">Email</option><option value="phone">Phone</option><option value="whatsapp">WhatsApp</option><option value="other">Other</option></select></div>
+        <div class="form-wide"><h3>Location and requirements</h3></div>
+        <div><label for="create-city">City</label><input id="create-city" type="text" maxlength="100" placeholder="e.g., Benin City"></div>
+        <div><label for="create-state">State</label><input id="create-state" type="text" maxlength="100" placeholder="e.g., Edo"></div>
+        <div><label>Country</label><p class="fixed-field">Nigeria</p></div>
+        <div><label for="create-lead_source">Lead source</label><select id="create-lead_source"><option value="direct_outreach">Direct outreach</option><option value="referral">Referral</option><option value="whatsapp">WhatsApp</option><option value="phone_call">Phone call</option><option value="social_media">Social media</option><option value="event_networking">Event / networking</option><option value="returning_contact">Returning contact</option><option value="other">Other</option></select></div>
+        <div><label for="create-service_interest">Service interest *</label><select id="create-service_interest" required><option value="">Select a service</option><option value="landing_page">Landing page</option><option value="business_website">Business website</option><option value="corporate_website">Corporate website</option><option value="restaurant_hospitality">Restaurant / hospitality</option><option value="church_ministry">Church / ministry</option><option value="real_estate">Real estate</option><option value="fashion_product_showcase">Fashion / product showcase</option><option value="ecommerce">E-commerce</option><option value="website_redesign">Website redesign</option><option value="custom_web_system">Custom web system</option><option value="portfolio_personal_brand">Portfolio / personal brand</option><option value="other">Other</option></select></div>
+        <div><label for="create-budget_range">Estimated budget (NGN)</label><input id="create-budget_range" type="text" maxlength="120" placeholder="e.g., ₦250,000–₦400,000"></div>
+        <div class="form-wide"><label for="create-project_summary">Project summary *</label><textarea id="create-project_summary" maxlength="3000" rows="4" required placeholder="Describe what the prospective customer needs."></textarea></div>
+        <div class="form-wide"><label for="create-conversation_note">Initial conversation note</label><textarea id="create-conversation_note" maxlength="2000" rows="3" placeholder="Record what you discussed with the prospect."></textarea><p class="field-help">Saved in the lead activity history for management review.</p></div>
+      </div>
+    </fieldset>
+    <p class="field-help">Training: use fictional contact details until PIWS approves live customer operations.</p>
+    <div class="create-actions"><button id="cancel-create" type="button" class="secondary">Cancel</button><button id="submit-create" type="submit" class="primary compact">Create Lead</button></div>
+  </form>
 </dialog>
 </body>
 </html>

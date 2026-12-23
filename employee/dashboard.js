@@ -12,7 +12,12 @@
     "completed_at","updated_at","is_test","project_number","project_title","project_status","milestone_title","milestone_status"];
   const views = ["overview","leads","tasks","profile"];
   const nav = [...document.querySelectorAll("[data-view]")];
-  const recordDialog = $("record-dialog");
+  const recordDialog = $("record-dialog"),createDialog=$("create-dialog");
+  const uuidPattern=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const createLimits={contact_name:160,business_name:200,email:254,phone:40,whatsapp:40,preferred_contact_method:20,city:100,state:100,service_interest:50,project_summary:3000,budget_range:120,lead_source:30,conversation_note:2000};
+  const createServices=["landing_page","business_website","corporate_website","restaurant_hospitality","church_ministry","real_estate","fashion_product_showcase","ecommerce","website_redesign","custom_web_system","portfolio_personal_brand","other"];
+  const createSources=["referral","whatsapp","phone_call","direct_outreach","social_media","event_networking","returning_contact","other"];
+  const leadStatuses=["new","assigned","contacted","follow_up","qualified","not_ready","lost","spam_invalid"];
   const dateFormatter = new Intl.DateTimeFormat("en-GB",{day:"2-digit",month:"short",year:"numeric",timeZone});
   const dateTimeFormatter = new Intl.DateTimeFormat("en-GB",{day:"2-digit",month:"short",year:"numeric",hour:"numeric",minute:"2-digit",hour12:true,timeZone});
   const statuses = {new:"New",assigned:"Assigned",contacted:"Contacted",follow_up:"Follow Up",qualified:"Qualified",not_ready:"Not Ready",lost:"Lost",spam_invalid:"Spam / Invalid",todo:"To Do",in_progress:"In Progress",blocked:"Blocked",completed:"Completed",cancelled:"Cancelled",ready_for_delivery:"Ready for Delivery",in_review:"In Review",on_hold:"On Hold",planning:"Planning",active:"Active",low:"Low",normal:"Normal",high:"High",urgent:"Urgent"};
@@ -20,6 +25,7 @@
   let profile = null, leads = [], tasks = [], limited = false;
   let currentView = "overview", currentPage = {lead:0,task:0};
   let currentUserId = null, currentRecord = null;
+  let creating=false,draft=null;
 
   function txt(value) {
     if (value === null || value === undefined || value === "") return "—";
@@ -54,7 +60,7 @@
   }
   function clearData(resetFilters=false) {
     active=false; profile=null; leads=[]; tasks=[]; limited=false; currentUserId=null;
-    closeRecord();
+    closeRecord();creating=false;eraseCreateForm();leadNotice("");
     ["welcome","identity","lead-count","due-count","task-count","done-count","task-progress-text","last-refresh","load-note","lead-page-info","task-page-info"].forEach(id=>set(id,""));
     ["lead-overview","task-overview","lead-rows","task-rows","profile-details"].forEach(id=>$(id).replaceChildren());
     $("task-progress").value=0; $("load-note").hidden=true;
@@ -236,7 +242,7 @@
     }
     set("last-refresh","Refreshed "+date(new Date().toISOString(),true));
     if(!previous) selectView(currentView);
-    $("gate").hidden=true; $("workspace").hidden=false; $("signout").hidden=false;
+    $("gate").hidden=true; $("workspace").hidden=false; $("signout").hidden=false;updateCreateButton();
   }
   async function fetchSnapshot(stamp,previous) {
     const session=await client.auth.getSession(); ensure(stamp);
@@ -258,7 +264,7 @@
     return {userId,profile:reverified,leads:leadData.records,tasks:taskData.records,limited:leadData.limited||taskData.limited};
   }
   async function load(manual=false) {
-    if(busy||signingOut||!client) return;
+    if(busy||creating||signingOut||!client) return;
     busy=true; const stamp=++epoch;
     const previous=active?{userId:currentUserId,profile,leads,tasks}:null;
     // Only first load or a retry after a failure requires a blocking screen.
@@ -299,6 +305,203 @@
       }
     }
   }
+  // Step 12D.3: server-owned lead creation. No direct business-table writes.
+  function createMessage(text,kind="error") {
+    const el=$("create-message");set("create-message",text);
+    el.dataset.kind=kind;el.hidden=!text;
+  }
+  function leadNotice(text,kind="success") {
+    const el=$("create-result");set("create-result",text);
+    el.dataset.kind=kind;el.hidden=!text;
+  }
+  function pendingKey() {
+    if(!active||!currentUserId||!profile?.employee_id) throw Error("Employee identity unavailable");
+    return "piws-employee-lead-pending-v1:"+currentUserId+":"+profile.employee_id;
+  }
+  function savedPending(key) {
+    const value=storage.getItem(key);
+    if(value!==null&&!uuidPattern.test(value)) throw Error("Invalid pending request");
+    return value;
+  }
+  function updateCreateButton() {
+    if(!active) return;
+    let text="+ Create Lead";
+    try { if(savedPending(pendingKey())) text="Resolve pending lead"; } catch(_) { /* Open form explains storage failure. */ }
+    set("create-lead",text);
+  }
+  function formControls(inFlight=false,locked=false) {
+    $("create-fields").disabled=inFlight||locked;
+    $("close-create").disabled=inFlight;
+    $("cancel-create").disabled=inFlight;
+    $("submit-create").disabled=inFlight||!draft;
+    set("submit-create",inFlight?"Saving…":draft?.requestId?"Retry same request":"Create Lead");
+  }
+  function eraseCreateForm(close=true) {
+    draft=null;
+    $("create-form").reset();
+    set("create-assignee","");
+    createMessage("");
+    formControls();
+    if(close&&createDialog.open) createDialog.close();
+  }
+  function openCreate() {
+    if(!active||signingOut||creating||createDialog.open) return;
+    if(busy){leadNotice("Records are being checked. Please try again in a moment.","pending");return;}
+    closeRecord();selectView("leads");leadNotice("");eraseCreateForm(false);
+    set("create-assignee",profile.full_name+" · "+profile.employee_number);
+    try {
+      const key=pendingKey(),requestId=savedPending(key);
+      draft={key,requestId,payload:null,hadUnconfirmed:!!requestId};
+      if(requestId) createMessage("A previous submission in this tab was not confirmed. Re-enter the same lead details and retry using its saved request ID. If you cannot reproduce the details, check My Leads and ask management before creating another lead.","pending");
+    } catch(_) {
+      createMessage("Browser storage is unavailable or the saved request is invalid. Lead creation is blocked to avoid duplicate submissions. Contact management.");
+    }
+    formControls();
+    if(typeof createDialog.showModal==="function") createDialog.showModal();
+  }
+  function closeCreate() {
+    if(creating) return;
+    const unresolved=!!draft?.requestId;
+    eraseCreateForm();
+    if(unresolved&&active) leadNotice("A submission is not confirmed. Use Resolve pending lead to retry the same request. Check My Leads or contact management before starting another submission.","pending");
+    updateCreateButton();
+  }
+  function uuid() {
+    if(typeof window.crypto?.randomUUID==="function") return window.crypto.randomUUID();
+    if(typeof window.crypto?.getRandomValues!=="function") throw Error("Secure request ID unavailable");
+    const bytes=window.crypto.getRandomValues(new Uint8Array(16));
+    bytes[6]=(bytes[6]&15)|64;bytes[8]=(bytes[8]&63)|128;
+    const hex=[...bytes].map(x=>x.toString(16).padStart(2,"0")).join("");
+    return hex.slice(0,8)+"-"+hex.slice(8,12)+"-"+hex.slice(12,16)+"-"+hex.slice(16,20)+"-"+hex.slice(20);
+  }
+  function readLeadForm() {
+    const payload={};
+    for(const [field,max] of Object.entries(createLimits)) {
+      const value=$("create-"+field).value.trim();
+      if([...value].length>max) throw Error("One of the fields is too long. Please shorten it.");
+      if(value) payload[field]=value;
+    }
+    if(!payload.contact_name) throw Error("Enter the contact person's name.");
+    if(!payload.project_summary) throw Error("Enter a short project summary.");
+    if(!createServices.includes(payload.service_interest)) throw Error("Choose an approved service.");
+    if(!payload.email&&!payload.phone&&!payload.whatsapp) throw Error("Enter at least one email, phone or WhatsApp number.");
+    if(payload.email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(payload.email)) throw Error("Enter a valid email address.");
+    for(const field of ["phone","whatsapp"]) {
+      const v=payload[field];
+      if(v&&(!/^[+0-9() .-]+$/.test(v)||v.replace(/[^0-9]/g,"").length<7||v.replace(/[^0-9]/g,"").length>15))
+        throw Error("Enter a valid "+(field==="phone"?"phone":"WhatsApp")+" number.");
+    }
+    const method=payload.preferred_contact_method;
+    if(method&&(!["email","phone","whatsapp","other"].includes(method)||(method!=="other"&&!payload[method])))
+      throw Error("Choose a preferred contact method that matches the contact details.");
+    payload.lead_source=payload.lead_source||"direct_outreach";
+    if(!createSources.includes(payload.lead_source)) throw Error("Choose an employee lead source.");
+    return payload;
+  }
+  class CreateRejected extends Error {
+    constructor(code){super("Lead creation rejected");this.code=code;}
+  }
+  async function createOnServer(stamp,identity,employee,key,requestId,payload,onSent) {
+    const session=await client.auth.getSession();ensure(stamp);
+    if(session.error) throw Error("Session unavailable");
+    if(!session.data?.session) {hasSession=false;throw new AuthorizationError();}
+    const u=await client.auth.getUser();ensure(stamp);
+    if(u.error||u.data?.user?.id!==identity) throw new AuthorizationError();
+    const p=await staffProfile(u.data.user,stamp);ensure(stamp);
+    if(p.employee_id!==employee) throw new AuthorizationError();
+    // Store only the opaque request UUID, scoped to the verified account.
+    // Never store contact details, notes, or lead records in browser storage.
+    const existing=savedPending(key);
+    if(existing&&existing!==requestId) throw Error("Different unresolved request");
+    storage.setItem(key,requestId);
+    if(savedPending(key)!==requestId) throw Error("Request storage failed");
+    onSent();
+    const r=await client.rpc("piws_staff_create_lead",{p_request_id:requestId,p_payload:payload});
+    ensure(stamp);
+    if(r.error) {
+      const code=String(r.error.code||"");
+      if(code==="42501"||code==="PGRST301"||code==="PGRST303") throw new AuthorizationError();
+      if(code==="22023") throw new CreateRejected(code);
+      throw Error("Unconfirmed submission");
+    }
+    const d=r.data;
+    if(!d||typeof d!=="object"||Array.isArray(d)||typeof d.id!=="string"||!uuidPattern.test(d.id)||
+      typeof d.lead_number!=="string"||!/^PIWS-LEAD-[0-9]+$/.test(d.lead_number)||
+      typeof d.replayed!=="boolean"||!leadStatuses.includes(d.status)||(d.replayed===false&&d.status!=="assigned")) throw Error("Unconfirmed response");
+    return {id:d.id,lead_number:d.lead_number,replayed:d.replayed};
+  }
+  async function submitLead(event) {
+    event.preventDefault();
+    if(!active||!draft||creating||signingOut||!createDialog.open) return;
+    if(busy) {createMessage("An access check is in progress. Please try again in a moment.","pending");return;}
+    let payload,requestId;
+    try {
+      payload=draft.payload||readLeadForm();
+      requestId=draft.requestId||uuid();
+      if(!uuidPattern.test(requestId)) throw Error("Could not generate a secure request ID.");
+    } catch(error) {createMessage(error.message||"Check the lead information.");return;}
+    const identity=currentUserId,employee=profile.employee_id,key=draft.key;
+    const priorUnconfirmed=draft.hadUnconfirmed||!!draft.requestId;
+    const stamp=++epoch;
+    let sent=false,timer;
+    creating=true;formControls(true);createMessage("Verifying access and saving the lead…","pending");
+    try {
+      const deadline=new Promise((_,reject)=>{timer=window.setTimeout(()=>reject(Error("Lead submission timed out")),verificationTimeout);});
+      const result=await Promise.race([createOnServer(stamp,identity,employee,key,requestId,payload,()=>{
+        sent=true;draft.requestId=requestId;draft.payload=payload;draft.hadUnconfirmed=true;
+      }),deadline]);
+      ensure(stamp);
+      creating=false;eraseCreateForm();updateCreateButton();
+      selectView("leads");$("lead-search").value=result.lead_number;$("lead-status").value="";currentPage.lead=0;
+      renderTable("lead");
+      // Immediate silent reload through the existing authorized list functions.
+      await load();
+      if(active&&currentUserId===identity&&profile?.employee_id===employee) {
+        // Retain the request marker if the post-save access check fails.
+        let storageCleared=true;
+        try {
+          if(savedPending(key)===requestId) storage.removeItem(key);
+          if(savedPending(key)!==null) storageCleared=false;
+        }catch(_){storageCleared=false;}
+        updateCreateButton();
+        const found=leads.some(l=>l.id===result.id);
+        leadNotice((result.replayed?"Previous submission confirmed: ":"Lead created successfully: ")+result.lead_number+
+          ". "+(found?"The lead is in your assigned list. Clear the search to view all leads.":"Refresh records if the lead is not shown in the loaded list.")+
+          (storageCleared?"":" The saved request marker could not be cleared; do not create the lead again. Contact management."));
+      }
+    } catch(error) {
+      if(stamp!==epoch||error instanceof Cancelled) return;
+      ++epoch;creating=false;
+      if(error instanceof AuthorizationError) {
+        clearData(true);gate("Employee access not authorized","Lead creation or replay was denied by the server. If a previous submission was not confirmed, contact management before trying again.",false,false);
+      } else if(error instanceof CreateRejected) {
+        if(!priorUnconfirmed) {
+          // A first, definitive input rejection cannot have committed this request.
+          let cleared=false;
+          try {storage.removeItem(key);cleared=savedPending(key)===null;}catch(_){}
+          if(cleared){draft.requestId=null;draft.payload=null;draft.hadUnconfirmed=false;}
+          else {draft.requestId=requestId;draft.payload=null;draft.hadUnconfirmed=true;}
+        } else {
+          // A recovered request with differing details may already exist. Keep ID.
+          draft.requestId=requestId;draft.payload=null;draft.hadUnconfirmed=true;
+        }
+        formControls();
+        createMessage(draft.requestId?"The request was rejected. Re-enter the original lead details for this same request. Check My Leads or ask management if unsure.":"The database rejected the lead details. Review the required fields and retry.");
+      } else if(sent||priorUnconfirmed) {
+        draft.requestId=requestId;draft.payload=payload;draft.hadUnconfirmed=true;
+        formControls(false,true);
+        createMessage("Submission not confirmed. It may already have been saved. Retry this exact request using the button below. Do not create a second lead or change the details. If you close the form, the request ID is retained in this tab.","pending");
+      } else {
+        formControls();
+        createMessage("The lead was not submitted. Access verification or request storage could not be completed. Please check your connection and retry.");
+      }
+      updateCreateButton();
+    } finally {
+      window.clearTimeout(timer);
+      if(stamp===epoch&&creating) {creating=false;formControls();}
+    }
+  }
+
   async function signout() {
     if(signingOut||!client) return;
     signingOut=true;busy=false;++epoch;clearData(true);gate("Signing out","Clearing this employee session.",true,false);
@@ -335,6 +538,12 @@
     $(kind+"-prev").addEventListener("click",()=>{currentPage[kind]=Math.max(0,currentPage[kind]-1);renderTable(kind);});
     $(kind+"-next").addEventListener("click",()=>{currentPage[kind]++;renderTable(kind);});
   }
+  $("create-lead").addEventListener("click",openCreate);
+  $("create-form").addEventListener("submit",submitLead);
+  $("close-create").addEventListener("click",closeCreate);
+  $("cancel-create").addEventListener("click",closeCreate);
+  createDialog.addEventListener("cancel",event=>{event.preventDefault();closeCreate();});
+  createDialog.addEventListener("close",()=>{if(!createDialog.open&&draft) {eraseCreateForm(false);updateCreateButton();}});
   $("close-record").addEventListener("click",closeRecord);
   recordDialog.addEventListener("close",()=>{if(!recordDialog.open){currentRecord=null;$("record-details").replaceChildren();set("record-reference","");set("record-title","");}});
   $("refresh").addEventListener("click",()=>load(true));

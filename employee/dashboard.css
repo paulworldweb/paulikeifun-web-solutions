@@ -78,3 +78,37 @@ td .secondary { min-height:38px; padding:6px 12px; font-size:.85rem; }
 @media(max-width:980px) { .summary-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .overview-grid{grid-template-columns:1fr;} }
 @media(max-width:680px) { .header-inner,.workspace-main { width:calc(100% - 24px); } .header-inner { flex-wrap:wrap; } .workspace-brand { font-size:.95rem; } .workspace-brand img { width:38px; height:38px; } .workspace-main { padding-top:20px; } .header-actions { width:100%; justify-content:flex-end; } .header-actions button { min-height:44px; } .summary-grid { gap:9px; } .summary-card { padding:13px;} .summary-card strong { font-size:1.7rem; } .workspace-nav { gap:3px; } .nav-tab { flex:1 1 44%; padding:8px; } .section-card { padding:13px; } .filters,.detail-grid { grid-template-columns:1fr; } .record-dialog { padding:0 14px 14px; } .heading-actions{width:100%;} .gate{padding:19px;} }
 @media(max-width:350px) { .summary-grid { grid-template-columns:1fr; } }
+
+/* Step 12D.3: Lead entry uses the same navy/gold display palette. */
+.create-dialog { width:min(850px,calc(100% - 28px)); }
+.create-dialog .dialog-heading { margin-bottom:14px; }
+.form-description,.field-help { color:var(--muted); font-size:.86rem; line-height:1.5; margin:5px 0 0; }
+.assignment-preview { display:flex; align-items:center; flex-wrap:wrap; gap:8px; border:1px solid var(--border); border-radius:9px; background:var(--raised); color:var(--text); padding:12px; margin:0 0 18px; }
+.assignment-preview strong { color:var(--navy); font-size:.81rem; }
+.assignment-preview span:not(.pill) { min-width:0; overflow-wrap:anywhere; }
+.assignment-preview .pill { margin-left:auto; }
+#create-fields { min-width:0; border:0; padding:0; margin:0; }
+#create-fields legend { color:var(--muted); font-size:.85rem; margin-bottom:13px; padding:0; }
+.lead-form-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+.lead-form-grid>div { min-width:0; }
+.lead-form-grid .form-wide { grid-column:1/-1; }
+.lead-form-grid h3 { font-size:.97rem; color:var(--navy); margin:5px 0 0; border-top:1px solid var(--border); padding-top:15px; }
+.lead-form-grid label { display:block; margin:0 0 6px; font-size:.85rem; }
+.lead-form-grid textarea { display:block; width:100%; min-width:0; resize:vertical; border:1px solid var(--input-border); background:var(--input); color:var(--text); border-radius:8px; font:inherit; font-size:16px; padding:11px 12px; }
+.lead-form-grid textarea::placeholder { color:var(--placeholder); opacity:1; }
+.lead-form-grid textarea:focus-visible { outline:3px solid var(--gold); outline-offset:3px; }
+.fixed-field { font-size:16px; border:1px solid var(--border); background:var(--raised); color:var(--text); padding:12px; border-radius:8px; min-height:46px; margin:0; }
+.create-actions { display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap; border-top:1px solid var(--border); padding-top:15px; margin-top:15px; }
+.create-dialog .create-actions button { min-height:46px; }
+.lead-notice { border:1px solid var(--border); border-radius:9px; background:var(--raised); color:var(--text); padding:12px; margin:0 0 15px; font-size:.91rem; line-height:1.5; white-space:pre-wrap; overflow-wrap:anywhere; }
+.lead-notice[data-kind="error"] { color:var(--error); background:var(--error-bg); border-color:var(--error-border); }
+.lead-notice[data-kind="success"] { color:var(--success); background:var(--success-bg); }
+.lead-notice[data-kind="pending"] { border-color:var(--gold); color:var(--label); }
+#create-fields:disabled { opacity:.75; }
+@media(max-width:680px) {
+  .create-dialog { padding:0 14px 14px; width:calc(100% - 20px); }
+  .lead-form-grid { grid-template-columns:minmax(0,1fr); gap:12px; }
+  .assignment-preview .pill { margin-left:0; }
+  .create-actions button { flex:1 1 auto; }
+  #create-lead { width:100%; justify-content:center; }
+}
