@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self'; img-src 'self' data:; connect-src 'self' https://*.supabase.co; base-uri 'none'; form-action 'none'">
+  <title>Employee Access | PIWS</title>
+  <script src="display.js"></script>
+  <link rel="stylesheet" href="portal.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0" defer></script>
+  <script src="../join-us/supabase-config.js" defer></script>
+  <script src="portal.js" defer></script>
+</head>
+<body>
+  <div class="display-preferences"><button id="display-mode" type="button" class="secondary display-toggle" aria-label="Switch to dark mode" aria-pressed="false" hidden>☾ Dark</button></div>
+  <main class="shell">
+    <section class="brand" aria-label="Paul Ikeifun Web Solutions">
+      <a class="brand-link" href="../">
+        <img src="../images/logo.png" alt="" width="58" height="58">
+        <span>Paul Ikeifun Web Solutions</span>
+      </a>
+      <div class="brand-content">
+        <p class="portal-label">Private Employee Portal</p>
+        <h1>PIWS<br>Employee</h1>
+        <p class="brand-text">Secure access for authorized PIWS employees.</p>
+        <div class="access-note">
+          <strong>Protected area</strong><p>Access is limited to active employees with management-approved accounts.</p>
+        </div>
+      </div>
+      
+    </section>
+
+    <section class="panel" aria-label="Employee account access">
+      <div class="panel-inner">
+        <p class="eyebrow">Employee Sign In</p>
+        <section id="checking" class="state" aria-live="polite">
+          <div class="spinner" aria-hidden="true"></div>
+          <h2>Checking access</h2>
+          <p class="muted">Connecting to the employee authentication service.</p>
+        </section>
+        <noscript><p class="message error">JavaScript is required to sign in to the employee portal.</p></noscript>
+        <section id="login" class="state" hidden>
+          <h2>Welcome back</h2>
+          <p class="muted">Enter your employee credentials to continue.</p>
+          <form id="login-form">
+            <label for="email">Company email</label>
+            <input id="email" name="email" type="email" placeholder="name@paulikeifun.com" autocomplete="username" inputmode="email" maxlength="320" required>
+            <label for="password">Password</label>
+            <div class="password-field">
+              <input id="password" name="password" type="password" placeholder="Enter your password" autocomplete="current-password" required>
+              <button type="button" class="password-toggle" id="toggle-password" aria-controls="password" aria-pressed="false">Show</button>
+            </div>
+            <p class="message" id="login-message" role="status" aria-live="polite" hidden></p>
+            <button class="primary" type="submit" id="login-submit">Sign in <span aria-hidden="true">→</span></button>
+          </form>
+          <p class="help">Need access or a password reset? Contact PIWS management.</p>
+        </section>
+        <section id="verified" class="state" hidden>
+          <div class="verified-icon" aria-hidden="true">✓</div>
+          <h2>Access confirmed</h2>
+          <p class="muted" id="greeting"></p>
+          <dl class="profile">
+            <div><dt>Employee number</dt><dd id="employee-number"></dd></div>
+            <div><dt>Company email</dt><dd id="work-email"></dd></div>
+            <div><dt>Role</dt><dd id="job-title"></dd></div>
+            <div><dt>Employee access</dt><dd class="approved">Enabled · verified</dd></div>
+          </dl>
+          <p class="notice">Employee authentication is ready. Your assigned leads and tasks will be available when the dashboard is installed in Step 12C.</p>
+          <div class="actions">
+            <button class="secondary" id="refresh" type="button">Recheck access</button>
+            <button class="primary compact" id="signout" type="button">Sign out</button>
+          </div>
+        </section>
+        <section id="unavailable" class="state" hidden>
+          <h2>Connection unavailable</h2>
+          <p class="muted">The employee portal could not initialize. Check your connection and PIWS browser configuration, then retry.</p>
+          <button class="primary" type="button" id="retry">Retry connection</button>
+        </section>
+        <div class="panel-footer"><a href="../">Back to PIWS website</a></div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
