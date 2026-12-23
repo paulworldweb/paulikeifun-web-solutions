@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self'; img-src 'self' data:; connect-src 'self' https://*.supabase.co; base-uri 'none'; form-action 'none'">
+  <title>Employee Dashboard | PIWS</title>
+  <script src="display.js"></script>
+  <link rel="stylesheet" href="portal.css">
+  <link rel="stylesheet" href="dashboard.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0" defer></script>
+  <script src="../join-us/supabase-config.js" defer></script>
+  <script src="dashboard.js" defer></script>
+</head>
+<body class="dashboard-page">
+<header class="workspace-header">
+  <div class="header-inner">
+    <a href="../" class="workspace-brand"><img src="../images/logo.png" alt="" width="48" height="48"><span>Paul Ikeifun Web Solutions<small>Employee Portal</small></span></a>
+    <div class="header-actions">
+      <button id="display-mode" type="button" class="secondary display-toggle" aria-label="Switch to dark mode" aria-pressed="false" hidden>☾ Dark</button>
+      <button id="signout" type="button" class="secondary" hidden>Sign out</button>
+    </div>
+  </div>
+</header>
+<main class="workspace-main">
+  <section id="gate" class="gate card" aria-live="polite">
+    <div class="spinner" id="gate-spinner" aria-hidden="true"></div>
+    <h1 id="gate-title">Checking employee access</h1>
+    <p id="gate-text" class="muted">Authorizing your session before loading assigned records.</p>
+    <button id="retry" class="secondary" type="button" hidden>Retry</button>
+    <a class="secondary link-button" href="index.html">Return to sign in</a>
+    <noscript><p>JavaScript is required to use the employee dashboard.</p></noscript>
+  </section>
+  <div id="workspace" hidden>
+    <div class="workspace-heading">
+      <div>
+        <p class="eyebrow">Employee workspace</p>
+        <h1 id="welcome"></h1>
+        <p class="identity-line" id="identity"></p>
+      </div>
+      <div class="heading-actions">
+        <span class="pill training">TRAINING · READ ONLY</span>
+        <button id="refresh" class="secondary" type="button">Refresh records</button>
+      </div>
+    </div>
+    <nav class="workspace-nav" aria-label="Employee dashboard sections">
+      <button type="button" class="nav-tab" data-view="overview" aria-pressed="true">Overview</button>
+      <button type="button" class="nav-tab" data-view="leads" aria-pressed="false">My Leads</button>
+      <button type="button" class="nav-tab" data-view="tasks" aria-pressed="false">My Tasks</button>
+      <button type="button" class="nav-tab" data-view="profile" aria-pressed="false">My Profile</button>
+    </nav>
+    <p class="data-note" id="load-note" hidden></p>
+    <section id="view-overview" class="view">
+      <div class="summary-grid">
+        <article class="card summary-card"><p>Assigned leads</p><strong id="lead-count"></strong><small>Your assigned customer inquiries</small></article>
+        <article class="card summary-card"><p>Follow-ups due</p><strong id="due-count"></strong><small>Scheduled up to now · WAT</small></article>
+        <article class="card summary-card"><p>Assigned test tasks</p><strong id="task-count"></strong><small>Tasks across your assigned projects</small></article>
+        <article class="card summary-card"><p>Completed tasks</p><strong id="done-count"></strong><small id="task-progress-text"></small><progress id="task-progress" max="100" value="0" aria-label="Assigned task completion"></progress></article>
+      </div>
+      <div class="overview-grid">
+        <section class="card section-card">
+          <div class="section-heading"><div><h2>My leads</h2><p>Assigned inquiries and next follow-ups</p></div><button class="text-button" type="button" data-go="leads">View all leads →</button></div>
+          <div id="lead-overview" class="overview-list"></div>
+        </section>
+        <section class="card section-card">
+          <div class="section-heading"><div><h2>My tasks</h2><p>Your assigned project work</p></div><button class="text-button" type="button" data-go="tasks">View all tasks →</button></div>
+          <div id="task-overview" class="overview-list"></div>
+        </section>
+      </div>
+    </section>
+    <section id="view-leads" class="view card section-card" hidden>
+      <div class="section-heading"><div><h2>My assigned leads</h2><p>Only customer inquiries assigned to your employee account.</p></div></div>
+      <div class="filters">
+        <div><label for="lead-search">Search leads</label><input id="lead-search" type="search" placeholder="Name, business, lead number"></div>
+        <div><label for="lead-status">Status</label><select id="lead-status"><option value="">All statuses</option><option value="new">New</option><option value="assigned">Assigned</option><option value="contacted">Contacted</option><option value="follow_up">Follow up</option><option value="qualified">Qualified</option><option value="not_ready">Not ready</option><option value="lost">Lost</option><option value="spam_invalid">Spam / invalid</option></select></div>
+      </div>
+      <div class="table-wrap" role="region" aria-label="Assigned leads table" tabindex="0">
+        <table><thead><tr><th scope="col">Lead / customer</th><th scope="col">Status</th><th scope="col">Priority</th><th scope="col">Next follow-up (WAT)</th><th scope="col">Details</th></tr></thead><tbody id="lead-rows"></tbody></table>
+      </div>
+      <p class="empty" id="lead-empty" hidden>No leads match your current filters.</p>
+      <div class="paging"><span id="lead-page-info" aria-live="polite"></span><div><button class="secondary" id="lead-prev" type="button">Previous</button><button class="secondary" id="lead-next" type="button">Next</button></div></div>
+    </section>
+    <section id="view-tasks" class="view card section-card" hidden>
+      <div class="section-heading"><div><h2>My assigned tasks</h2><p>Only your assigned test project tasks; status updates are not available in Step 12C.</p></div></div>
+      <div class="filters">
+        <div><label for="task-search">Search tasks</label><input id="task-search" type="search" placeholder="Task, project, milestone"></div>
+        <div><label for="task-status">Status</label><select id="task-status"><option value="">All statuses</option><option value="todo">To Do</option><option value="in_progress">In Progress</option><option value="blocked">Blocked</option><option value="completed">Completed</option><option value="cancelled">Cancelled</option></select></div>
+      </div>
+      <div class="table-wrap" role="region" aria-label="Assigned tasks table" tabindex="0">
+        <table><thead><tr><th scope="col">Task / project</th><th scope="col">Status</th><th scope="col">Priority</th><th scope="col">Due date (WAT)</th><th scope="col">Details</th></tr></thead><tbody id="task-rows"></tbody></table>
+      </div>
+      <p class="empty" id="task-empty" hidden>No tasks match your current filters.</p>
+      <div class="paging"><span id="task-page-info" aria-live="polite"></span><div><button class="secondary" id="task-prev" type="button">Previous</button><button class="secondary" id="task-next" type="button">Next</button></div></div>
+    </section>
+    <section id="view-profile" class="view card section-card" hidden>
+      <div class="section-heading"><div><h2>My profile</h2><p>Employee information verified by PIWS. Contact management for changes.</p></div><span class="pill complete">Access verified</span></div>
+      <dl id="profile-details" class="detail-grid"></dl>
+    </section>
+    <footer class="workspace-footer"><span>PIWS Business System · Employee workspace</span><span id="last-refresh"></span></footer>
+  </div>
+</main>
+<dialog id="record-dialog" class="record-dialog" aria-labelledby="record-title">
+  <div class="dialog-heading"><div><p id="record-reference" class="eyebrow"></p><h2 id="record-title"></h2></div><button id="close-record" type="button" class="secondary" aria-label="Close record details">×</button></div>
+  <dl id="record-details" class="detail-grid"></dl>
+  <p class="data-note">Read-only view of approved assigned information.</p>
+</dialog>
+</body>
+</html>
