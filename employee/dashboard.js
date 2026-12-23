@@ -4,6 +4,7 @@
   const storageKey = "piws-employee-auth-v1";
   const timeZone = "Africa/Lagos";
   const limit = 100, cap = 1000, pageSize = 10;
+  const verificationInterval = 60000, verificationTimeout = 20000;
   const leadFields = ["id","lead_number","contact_name","business_name","email","phone","whatsapp",
     "preferred_contact_method","city","state","country","service_interest","project_summary","budget_range",
     "lead_source","status","priority","assigned_at","next_follow_up_at","created_at","updated_at"];
@@ -15,16 +16,17 @@
   const dateFormatter = new Intl.DateTimeFormat("en-GB",{day:"2-digit",month:"short",year:"numeric",timeZone});
   const dateTimeFormatter = new Intl.DateTimeFormat("en-GB",{day:"2-digit",month:"short",year:"numeric",hour:"numeric",minute:"2-digit",hour12:true,timeZone});
   const statuses = {new:"New",assigned:"Assigned",contacted:"Contacted",follow_up:"Follow Up",qualified:"Qualified",not_ready:"Not Ready",lost:"Lost",spam_invalid:"Spam / Invalid",todo:"To Do",in_progress:"In Progress",blocked:"Blocked",completed:"Completed",cancelled:"Cancelled",ready_for_delivery:"Ready for Delivery",in_review:"In Review",on_hold:"On Hold",planning:"Planning",active:"Active",low:"Low",normal:"Normal",high:"High",urgent:"Urgent"};
-  let client, storage, busy = false, epoch = 0, active = false, hasSession = false;
+  let client, storage, busy = false, signingOut = false, epoch = 0, active = false, hasSession = false;
   let profile = null, leads = [], tasks = [], limited = false;
   let currentView = "overview", currentPage = {lead:0,task:0};
+  let currentUserId = null, currentRecord = null;
 
   function txt(value) {
     if (value === null || value === undefined || value === "") return "—";
     if (typeof value === "number" || typeof value === "string" || typeof value === "boolean") return String(value);
     return "—";
   }
-  function set(id,value) { $(id).textContent = value === "" ? "" : txt(value); }
+  function set(id,value) { const el=$(id),next=value === "" ? "" : txt(value); if(el.textContent!==next) el.textContent=next; }
   function titleCase(value) { const s=txt(value); return statuses[s] || s.replace(/_/g," ").replace(/^./,c=>c.toUpperCase()); }
   function date(value,withTime=false) {
     if (!value || typeof value !== "string") return "Not scheduled";
@@ -45,12 +47,13 @@
     return elem("span","pill"+cls,titleCase(value));
   }
   function closeRecord() {
+    currentRecord=null;
     if(recordDialog.open) recordDialog.close();
     $("record-details").replaceChildren();
     set("record-reference",""); set("record-title","");
   }
   function clearData(resetFilters=false) {
-    active=false; profile=null; leads=[]; tasks=[]; limited=false;
+    active=false; profile=null; leads=[]; tasks=[]; limited=false; currentUserId=null;
     closeRecord();
     ["welcome","identity","lead-count","due-count","task-count","done-count","task-progress-text","last-refresh","load-note","lead-page-info","task-page-info"].forEach(id=>set(id,""));
     ["lead-overview","task-overview","lead-rows","task-rows","profile-details"].forEach(id=>$(id).replaceChildren());
@@ -133,10 +136,15 @@
   function leadName(r) { return r.business_name || r.contact_name || r.lead_number || "Assigned lead"; }
   function taskName(r) { return r.title || r.task_number || "Assigned task"; }
   function openRecord(kind,id) {
-    if(!active || busy) return;
+    if(!active || signingOut) return;
     const row=(kind==="lead"?leads:tasks).find(r=>r.id===id);
     if(!row) return;
-    closeRecord();
+    currentRecord={kind,id};
+    renderRecord(kind,row);
+    if(!recordDialog.open && typeof recordDialog.showModal==="function") recordDialog.showModal();
+  }
+  function renderRecord(kind,row) {
+    $("record-details").replaceChildren();
     let fields;
     if(kind==="lead") {
       set("record-reference",row.lead_number); set("record-title",leadName(row));
@@ -146,7 +154,6 @@
       fields=[["Project",row.project_title,true],["Project reference",row.project_number],["Project status",titleCase(row.project_status)],["Milestone",row.milestone_title],["Milestone status",titleCase(row.milestone_status)],["Task status",titleCase(row.status)],["Priority",titleCase(row.priority)],["Due date (WAT)",date(row.due_date)],["Completed",date(row.completed_at,true)],["Task description",row.description,true]];
     }
     fields.forEach(([label,value,wide])=>detail($("record-details"),label,value,wide));
-    if(typeof recordDialog.showModal==="function") recordDialog.showModal();
   }
   function viewButton(kind,row) {
     const b=elem("button","secondary","View");
@@ -193,7 +200,13 @@
     $(kind+"-prev").disabled=currentPage[kind]===0;
     $(kind+"-next").disabled=currentPage[kind]>=last;
   }
-  function render() {
+  function same(a,b) { return JSON.stringify(a)===JSON.stringify(b); }
+  function render(previous=null) {
+    // A successful background check leaves the existing DOM alone when records
+    // have not changed. This preserves focus, the selected tab, filters and dialog.
+    const leadChanged=!previous||!same(previous.leads,leads);
+    const taskChanged=!previous||!same(previous.tasks,tasks);
+    const profileChanged=!previous||!same(previous.profile,profile);
     active=true;
     set("welcome","Welcome, "+profile.full_name);
     set("identity",profile.employee_number+" · "+profile.job_title);
@@ -207,56 +220,93 @@
     $("task-progress").value=pct;
     $("load-note").hidden=!limited;
     if(limited) set("load-note","Showing up to 1,000 assigned records per list. Counts and filters refer to loaded records only.");
-    overviewList("lead",leads);overviewList("task",tasks);
-    renderTable("lead");renderTable("task");
-    $("profile-details").replaceChildren();
-    [["Name",profile.full_name],["Employee number",profile.employee_number],["Work email",profile.work_email],["Employment status",titleCase(profile.employment_status)],["Job title",profile.job_title,true]].forEach(([k,v,w])=>detail($("profile-details"),k,v,w));
+    if(leadChanged) { overviewList("lead",leads);renderTable("lead"); }
+    if(taskChanged) { overviewList("task",tasks);renderTable("task"); }
+    if(profileChanged) {
+      $("profile-details").replaceChildren();
+      [["Name",profile.full_name],["Employee number",profile.employee_number],["Work email",profile.work_email],["Employment status",titleCase(profile.employment_status)],["Job title",profile.job_title,true]].forEach(([k,v,w])=>detail($("profile-details"),k,v,w));
+    }
+    // Never leave a previous assignment visible if it has been removed.
+    if(currentRecord && recordDialog.open) {
+      const {kind,id}=currentRecord;
+      const latest=(kind==="lead"?leads:tasks).find(row=>row.id===id);
+      const prior=previous&&(kind==="lead"?previous.leads:previous.tasks).find(row=>row.id===id);
+      if(!latest) closeRecord();
+      else if(!same(prior,latest)) renderRecord(kind,latest);
+    }
     set("last-refresh","Refreshed "+date(new Date().toISOString(),true));
-    selectView(currentView);
+    if(!previous) selectView(currentView);
     $("gate").hidden=true; $("workspace").hidden=false; $("signout").hidden=false;
   }
-  async function load() {
-    if(busy||!client) return;
+  async function fetchSnapshot(stamp,previous) {
+    const session=await client.auth.getSession(); ensure(stamp);
+    if(session.error) throw Error("Session unavailable");
+    if(!session.data?.session) {hasSession=false;throw new AuthorizationError();}
+    hasSession=true;
+    const user=await client.auth.getUser(); ensure(stamp);
+    if(user.error||!user.data?.user||typeof user.data.user.id!=="string"||!user.data.user.id) throw new AuthorizationError();
+    const userId=user.data.user.id;
+    if(previous && previous.userId!==userId) throw new AuthorizationError();
+    const verified=await staffProfile(user.data.user,stamp);
+    if(previous && previous.profile.employee_id!==verified.employee_id) throw new AuthorizationError();
+    const [leadData,taskData]=await Promise.all([
+      assignedList("piws_staff_list_leads",leadFields,stamp),
+      assignedList("piws_staff_list_tasks",taskFields,stamp,true)
+    ]);
+    const reverified=await staffProfile(user.data.user,stamp);ensure(stamp);
+    if(reverified.employee_id!==verified.employee_id) throw new AuthorizationError();
+    return {userId,profile:reverified,leads:leadData.records,tasks:taskData.records,limited:leadData.limited||taskData.limited};
+  }
+  async function load(manual=false) {
+    if(busy||signingOut||!client) return;
     busy=true; const stamp=++epoch;
-    clearData(false); gate("Checking employee access","Verifying your session and assigned records.",true);
-    $("signout").disabled=true;
+    const previous=active?{userId:currentUserId,profile,leads,tasks}:null;
+    // Only first load or a retry after a failure requires a blocking screen.
+    if(!previous) {
+      clearData(false);
+      gate("Checking employee access","Verifying your session and assigned records.",true);
+    }
+    if(manual===true) {
+      $("refresh").disabled=true;
+      $("refresh").textContent="Refreshing…";
+    }
+    let timer;
     try {
-      const session=await client.auth.getSession(); ensure(stamp);
-      if(session.error) throw Error("Session unavailable");
-      if(!session.data?.session) throw new AuthorizationError();
-      hasSession=true;
-      const user=await client.auth.getUser(); ensure(stamp);
-      if(user.error||!user.data?.user) throw new AuthorizationError();
-      const verified=await staffProfile(user.data.user,stamp);
-      const [leadData,taskData]=await Promise.all([
-        assignedList("piws_staff_list_leads",leadFields,stamp),
-        assignedList("piws_staff_list_tasks",taskFields,stamp,true)
-      ]);
-      const reverified=await staffProfile(user.data.user,stamp);ensure(stamp);
-      if(reverified.employee_id!==verified.employee_id) throw new AuthorizationError();
-      profile=reverified;leads=leadData.records;tasks=taskData.records;limited=leadData.limited||taskData.limited;
-      render();
+      const deadline=new Promise((_,reject)=>{
+        timer=window.setTimeout(()=>reject(Error("Verification timed out")),verificationTimeout);
+      });
+      const snapshot=await Promise.race([fetchSnapshot(stamp,previous),deadline]);
+      ensure(stamp);
+      currentUserId=snapshot.userId;profile=snapshot.profile;leads=snapshot.leads;tasks=snapshot.tasks;limited=snapshot.limited;
+      render(previous);
     } catch(error) {
-      if(!(error instanceof Cancelled)) {
+      if(stamp===epoch && !(error instanceof Cancelled)) {
+        // Cancel late responses before clearing all protected data.
+        ++epoch;busy=false;
         clearData(true);
         if(error instanceof AuthorizationError) {
           gate("Employee access not authorized","Sign in using an enabled, linked employee account. If access was suspended, contact PIWS management.",false,false);
         } else {
-          gate("Unable to load dashboard","No assigned records are displayed. Check your connection and retry.",false,true);
+          gate("Unable to load dashboard","Employee access could not be verified. No assigned records are displayed. Check your connection and retry.",false,true);
         }
+        $("refresh").disabled=false;set("refresh","Refresh records");
       }
     } finally {
-      busy=false; $("signout").disabled=false;
+      window.clearTimeout(timer);
+      if(stamp===epoch) {
+        busy=false;
+        $("refresh").disabled=false;set("refresh","Refresh records");
+      }
     }
   }
   async function signout() {
-    if(busy||!client) return;
-    busy=true; ++epoch; clearData(true); gate("Signing out","Clearing this employee session.",true,false);
+    if(signingOut||!client) return;
+    signingOut=true;busy=false;++epoch;clearData(true);gate("Signing out","Clearing this employee session.",true,false);
     $("signout").disabled=true;
     let clean=true;
     try{const r=await client.auth.signOut({scope:"local"});if(r.error)clean=false;}catch(_){clean=false;}
     try{storage.removeItem(storageKey);}catch(_){clean=false;}
-    hasSession=false; busy=false; $("signout").disabled=false;
+    hasSession=false;busy=false;signingOut=false;$("signout").disabled=false;
     if(clean) location.replace("index.html");
     else gate("Sign-out not confirmed","Sign-out could not be fully confirmed. Close this tab before leaving the device unattended.",false,false);
   }
@@ -269,8 +319,9 @@
       client=window.supabase.createClient(c.url,c.key,{auth:{storage,storageKey,persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
       client.auth.onAuthStateChange(event=>{
         if(event==="SIGNED_OUT") {
-          ++epoch;hasSession=false;clearData(true);
-          gate("Signed out","Sign in to your employee account to continue.",false,false);
+          ++epoch;busy=false;hasSession=false;clearData(true);
+          $("refresh").disabled=false;set("refresh","Refresh records");
+          if(!signingOut) gate("Signed out","Sign in to your employee account to continue.",false,false);
         }
       });
       await load();
@@ -285,13 +336,13 @@
     $(kind+"-next").addEventListener("click",()=>{currentPage[kind]++;renderTable(kind);});
   }
   $("close-record").addEventListener("click",closeRecord);
-  recordDialog.addEventListener("close",()=>{$("record-details").replaceChildren();set("record-reference","");set("record-title","");});
-  $("refresh").addEventListener("click",load);
-  $("retry").addEventListener("click",load);
+  recordDialog.addEventListener("close",()=>{if(!recordDialog.open){currentRecord=null;$("record-details").replaceChildren();set("record-reference","");set("record-title","");}});
+  $("refresh").addEventListener("click",()=>load(true));
+  $("retry").addEventListener("click",()=>load());
   $("signout").addEventListener("click",signout);
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&active)load();});
-  window.addEventListener("pagehide",()=>{++epoch;clearData(true);gate("Checking employee access","Authorizing your session.",true);});
-  window.addEventListener("pageshow",event=>{if(event.persisted) {if(busy) location.reload();else load();}});
-  window.setInterval(()=>{if(document.visibilityState==="visible"&&active)load();},60000);
+  window.addEventListener("pagehide",()=>{++epoch;busy=false;clearData(true);$("refresh").disabled=false;set("refresh","Refresh records");gate("Checking employee access","Authorizing your session.",true);});
+  window.addEventListener("pageshow",event=>{if(event.persisted&&!signingOut) load();});
+  window.setInterval(()=>{if(document.visibilityState==="visible"&&active)load();},verificationInterval);
   init();
 })();
