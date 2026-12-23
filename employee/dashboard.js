@@ -1,5 +1,25 @@
 (() => {
   "use strict";
+  function formatService(value) {
+    const labels = {
+        landing_page: "Landing Page",
+        business_website: "Business Website",
+        corporate_website: "Corporate Website",
+        restaurant_hospitality: "Restaurant / Hospitality",
+        church_ministry: "Church / Ministry",
+        real_estate: "Real Estate",
+        fashion_product_showcase: "Fashion / Product Showcase",
+        ecommerce: "E-Commerce",
+        website_redesign: "Website Redesign",
+        custom_web_system: "Custom Web System",
+        portfolio_personal_brand: "Portfolio / Personal Brand",
+        other: "Other"
+    };
+
+    return Object.hasOwn(labels, value)
+        ? labels[value]
+        : titleCase(value);
+}
   const $ = id => document.getElementById(id);
   const storageKey = "piws-employee-auth-v1";
   const timeZone = "Africa/Lagos";
@@ -154,7 +174,7 @@
     let fields;
     if(kind==="lead") {
       set("record-reference",row.lead_number); set("record-title",leadName(row));
-      fields=[["Contact name",row.contact_name],["Business / organization",row.business_name],["Email",row.email],["Phone",row.phone],["WhatsApp",row.whatsapp],["Preferred contact",titleCase(row.preferred_contact_method)],["Location",[row.city,row.state,row.country].filter(Boolean).join(", ")],["Service interest",row.service_interest],["Status",titleCase(row.status)],["Priority",titleCase(row.priority)],["Next follow-up",date(row.next_follow_up_at,true)],["Budget range",row.budget_range],["Lead source",titleCase(row.lead_source)],["Assigned at",date(row.assigned_at,true)],["Project summary",row.project_summary,true]];
+      fields=[["Contact name",row.contact_name],["Business / organization",row.business_name],["Email",row.email],["Phone",row.phone],["WhatsApp",row.whatsapp],["Preferred contact",titleCase(row.preferred_contact_method)],["Location",[row.city,row.state,row.country].filter(Boolean).join(", ")],["Service interest",formatService(row.service_interest)],["Status",titleCase(row.status)],["Priority",titleCase(row.priority)],["Next follow-up",date(row.next_follow_up_at,true)],["Budget range",row.budget_range],["Lead source",titleCase(row.lead_source)],["Assigned at",date(row.assigned_at,true)],["Project summary",row.project_summary,true]];
     } else {
       set("record-reference",row.task_number); set("record-title",taskName(row));
       fields=[["Project",row.project_title,true],["Project reference",row.project_number],["Project status",titleCase(row.project_status)],["Milestone",row.milestone_title],["Milestone status",titleCase(row.milestone_status)],["Task status",titleCase(row.status)],["Priority",titleCase(row.priority)],["Due date (WAT)",date(row.due_date)],["Completed",date(row.completed_at,true)],["Task description",row.description,true]];
