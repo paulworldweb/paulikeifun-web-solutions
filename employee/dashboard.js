@@ -1,25 +1,5 @@
 (() => {
   "use strict";
-  function formatService(value) {
-    const labels = {
-        landing_page: "Landing Page",
-        business_website: "Business Website",
-        corporate_website: "Corporate Website",
-        restaurant_hospitality: "Restaurant / Hospitality",
-        church_ministry: "Church / Ministry",
-        real_estate: "Real Estate",
-        fashion_product_showcase: "Fashion / Product Showcase",
-        ecommerce: "E-Commerce",
-        website_redesign: "Website Redesign",
-        custom_web_system: "Custom Web System",
-        portfolio_personal_brand: "Portfolio / Personal Brand",
-        other: "Other"
-    };
-
-    return Object.hasOwn(labels, value)
-        ? labels[value]
-        : titleCase(value);
-}
   const $ = id => document.getElementById(id);
   const storageKey = "piws-employee-auth-v1";
   const timeZone = "Africa/Lagos";
@@ -35,6 +15,10 @@
   const recordDialog = $("record-dialog"),createDialog=$("create-dialog");
   const uuidPattern=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   const createLimits={contact_name:160,business_name:200,email:254,phone:40,whatsapp:40,preferred_contact_method:20,city:100,state:100,service_interest:50,project_summary:3000,budget_range:120,lead_source:30,conversation_note:2000};
+  const serviceLabels={landing_page:"Landing Page",business_website:"Business Website",corporate_website:"Corporate Website",
+    restaurant_hospitality:"Restaurant / Hospitality",church_ministry:"Church / Ministry",real_estate:"Real Estate",
+    fashion_product_showcase:"Fashion / Product Showcase",ecommerce:"E-Commerce",website_redesign:"Website Redesign",
+    custom_web_system:"Custom Web System",portfolio_personal_brand:"Portfolio / Personal Brand",other:"Other"};
   const createServices=["landing_page","business_website","corporate_website","restaurant_hospitality","church_ministry","real_estate","fashion_product_showcase","ecommerce","website_redesign","custom_web_system","portfolio_personal_brand","other"];
   const createSources=["referral","whatsapp","phone_call","direct_outreach","social_media","event_networking","returning_contact","other"];
   const leadStatuses=["new","assigned","contacted","follow_up","qualified","not_ready","lost","spam_invalid"];
@@ -54,6 +38,7 @@
   }
   function set(id,value) { const el=$(id),next=value === "" ? "" : txt(value); if(el.textContent!==next) el.textContent=next; }
   function titleCase(value) { const s=txt(value); return statuses[s] || s.replace(/_/g," ").replace(/^./,c=>c.toUpperCase()); }
+  function formatService(value) {return Object.hasOwn(serviceLabels,value)?serviceLabels[value]:titleCase(value);}
   function date(value,withTime=false) {
     if (!value || typeof value !== "string") return "Not scheduled";
     const exact=/^\d{4}-\d{2}-\d{2}$/.test(value);
@@ -73,10 +58,19 @@
     return elem("span","pill"+cls,titleCase(value));
   }
   function closeRecord() {
-    currentRecord=null;
+    currentRecord=null;eraseManagement();
     if(recordDialog.open) recordDialog.close();
     $("record-details").replaceChildren();
     set("record-reference",""); set("record-title","");
+  }
+  function requestCloseRecord() {
+    if(managing||managementFinalizing)return;
+    const pending=!!managementDraft?.marker;
+    closeRecord();
+    if(pending&&active){
+      overviewList("lead",leads);renderTable("lead");
+      leadNotice("A lead update remains unconfirmed. Open Resolve update on that lead to retry the same request, or contact management.","pending");
+    }
   }
   function clearData(resetFilters=false) {
     active=false; profile=null; leads=[]; tasks=[]; limited=false; currentUserId=null;
@@ -162,12 +156,16 @@
   function leadName(r) { return r.business_name || r.contact_name || r.lead_number || "Assigned lead"; }
   function taskName(r) { return r.title || r.task_number || "Assigned task"; }
   function openRecord(kind,id) {
-    if(!active || signingOut) return;
+    if(!active||signingOut||creating||managing||managementFinalizing) return;
     const row=(kind==="lead"?leads:tasks).find(r=>r.id===id);
     if(!row) return;
-    currentRecord={kind,id};
+    eraseManagement();currentRecord={kind,id};
     renderRecord(kind,row);
+    $("record-readonly").hidden=kind==="lead";
+    $("record-shortcuts").hidden=kind!=="lead";
+    if(kind==="lead")beginManagement(row);
     if(!recordDialog.open && typeof recordDialog.showModal==="function") recordDialog.showModal();
+    if(kind==="lead")loadOwnHistory(0);
   }
   function renderRecord(kind,row) {
     $("record-details").replaceChildren();
@@ -182,9 +180,11 @@
     fields.forEach(([label,value,wide])=>detail($("record-details"),label,value,wide));
   }
   function viewButton(kind,row) {
-    const b=elem("button","secondary","View");
+    let label=kind==="lead"&&canManage(row.status)?"Manage":"View";
+    if(kind==="lead"){try{if(readManageMarker(manageKey(row.id)))label="Resolve update";}catch(_){}}
+    const b=elem("button","secondary",label);
     b.type="button";
-    b.setAttribute("aria-label","View "+txt(kind==="lead"?row.lead_number:row.task_number));
+    b.setAttribute("aria-label",label+" "+txt(kind==="lead"?row.lead_number:row.task_number));
     b.addEventListener("click",()=>openRecord(kind,row.id));
     return b;
   }
@@ -258,7 +258,10 @@
       const latest=(kind==="lead"?leads:tasks).find(row=>row.id===id);
       const prior=previous&&(kind==="lead"?previous.leads:previous.tasks).find(row=>row.id===id);
       if(!latest) closeRecord();
-      else if(!same(prior,latest)) renderRecord(kind,latest);
+      else {
+        if(!same(prior,latest))renderRecord(kind,latest);
+        if(kind==="lead"){syncManagement(latest);if(!managing&&!managementFinalizing)loadOwnHistory(historyPage,true);}
+      }
     }
     set("last-refresh","Refreshed "+date(new Date().toISOString(),true));
     if(!previous) selectView(currentView);
@@ -284,7 +287,7 @@
     return {userId,profile:reverified,leads:leadData.records,tasks:taskData.records,limited:leadData.limited||taskData.limited};
   }
   async function load(manual=false) {
-    if(busy||creating||signingOut||!client) return;
+    if(busy||creating||managing||signingOut||!client) return;
     busy=true; const stamp=++epoch;
     const previous=active?{userId:currentUserId,profile,leads,tasks}:null;
     // Only first load or a retry after a failure requires a blocking screen.
@@ -365,7 +368,7 @@
     if(close&&createDialog.open) createDialog.close();
   }
   function openCreate() {
-    if(!active||signingOut||creating||createDialog.open) return;
+    if(!active||signingOut||creating||managing||managementFinalizing||createDialog.open) return;
     if(busy){leadNotice("Records are being checked. Please try again in a moment.","pending");return;}
     closeRecord();selectView("leads");leadNotice("");eraseCreateForm(false);
     set("create-assignee",profile.full_name+" · "+profile.employee_number);
@@ -522,6 +525,357 @@
     }
   }
 
+  // Step 12D.4.4 — narrow, verified employee lead management RPCs.
+  const transitionMap={assigned:["contacted"],contacted:["follow_up","qualified","not_ready"],
+    follow_up:["contacted","qualified","not_ready"],not_ready:["contacted","follow_up"],qualified:[]};
+  const activityLabels={call:"Phone call",whatsapp:"WhatsApp conversation",email:"Email conversation",meeting:"Meeting",
+    follow_up_note:"Follow-up note",qualification_note:"Qualification note",general_note:"General note",
+    lead_created:"Lead created",assignment_change:"Assignment change",status_change:"Status change"};
+  const employeeActivityTypes=["call","whatsapp","email","meeting","follow_up_note","qualification_note","general_note"];
+  const actionLabels={change_status:"Update status",schedule_follow_up:"Schedule / change follow-up",add_activity:"Add activity note"};
+  const operationList=["change_status","schedule_follow_up","add_activity"];
+  const historySize=10;
+  let managementDraft=null,managing=false,managementFinalizing=false,historyEpoch=0,historyPage=0,historyRows=[],historyHasMore=false;
+  function canManage(status){return Object.hasOwn(transitionMap,status);}
+  function validVersion(v){return typeof v==="string"&&v.length<=64&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2}|[+-]\d{2})$/.test(v)&&Number.isFinite(Date.parse(v));}
+  function currentLead(){return active&&currentRecord?.kind==="lead"?leads.find(r=>r.id===currentRecord.id):null;}
+  function manageKey(id){
+    if(!active||!currentUserId||!profile?.employee_id||!uuidPattern.test(id)) throw Error("Lead identity unavailable");
+    return "piws-employee-manage-pending-v1:"+currentUserId+":"+profile.employee_id+":"+id;
+  }
+  function readManageMarker(key){
+    const raw=storage.getItem(key);
+    if(raw===null)return null;
+    const m=JSON.parse(raw);
+    if(!m||!uuidPattern.test(m.requestId)||!validVersion(m.version)||!canManage(m.baseStatus)||
+       !operationList.includes(m.action)||typeof m.digest!=="string"||!(/^[a-f0-9]{64}$/.test(m.digest)))throw Error("Invalid pending request");
+    return {requestId:m.requestId,version:m.version,baseStatus:m.baseStatus,action:m.action,digest:m.digest};
+  }
+  function sameMarker(a,b){return !!a&&!!b&&same(a,b);}
+  function removeManageMarker(key,marker){
+    try{
+      const saved=readManageMarker(key);
+      if(saved&&!sameMarker(saved,marker))return false;
+      if(saved)storage.removeItem(key);
+      return readManageMarker(key)===null;
+    }catch(_){return false;}
+  }
+  async function payloadDigest(payload){
+    if(!window.crypto?.subtle||typeof TextEncoder!=="function")throw Error("Secure retry protection unavailable");
+    const hash=await window.crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(payload)));
+    return Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,"0")).join("");
+  }
+  function manageMessage(message,kind="error"){
+    const box=$("manage-message");set("manage-message",message);box.dataset.kind=kind;box.hidden=!message;
+  }
+  function choices(id,items,value=""){
+    const select=$(id);select.replaceChildren();
+    items.forEach(([v,t])=>{const opt=elem("option","",t);opt.value=v;select.append(opt);});
+    select.value=items.some(([v])=>v===value)?value:items[0]?.[0]||"";
+  }
+  function updateManageControls(){
+    const d=managementDraft;
+    const inFlight=managing||managementFinalizing;
+    $("manage-fields").disabled=inFlight||!!d?.payload;
+    $("manage-action").disabled=!!d?.marker;
+    $("manage-reset").disabled=inFlight||!!d?.marker||!d;
+    $("manage-save").disabled=inFlight||!d||d.blocked||d.stale&&!d.marker||!$("manage-action").value;
+    set("manage-save",inFlight?"Saving…":d?.marker?"Retry same request":"Save update");
+    $("close-record").disabled=inFlight;
+  }
+  function updateManageFields(resetTarget=false,resetFollow=false){
+    const d=managementDraft;if(!d||d.blocked)return;
+    const action=$("manage-action").value;
+    const statusAction=action==="change_status",schedule=action==="schedule_follow_up",activity=action==="add_activity";
+    $("manage-target-wrap").hidden=!statusAction;
+    $("manage-follow-wrap").hidden=!(statusAction||schedule);
+    $("manage-activity-wrap").hidden=!activity;
+    if(statusAction){
+      const options=(transitionMap[d.baseStatus]||[]).map(x=>[x,titleCase(x)]);
+      choices("manage-target",[["","Choose the new status"],...options],resetTarget?"":$("manage-target").value);
+    }
+    const target=statusAction?$("manage-target").value:d.baseStatus;
+    let modes=[];
+    if(statusAction)modes.push(["keep","Keep current follow-up"]);
+    if(statusAction||schedule)modes.push(["set","Set / reschedule date"]);
+    if(target!=="follow_up"&&(statusAction||schedule)&&(d.marker||d.baseFollow))modes.push(["clear","Clear scheduled follow-up"]);
+    if(statusAction||schedule){
+      let chosen=resetFollow?(statusAction?"keep":"set"):$("manage-follow-mode").value;
+      if(statusAction&&target==="follow_up"&&!d.marker&&(!d.baseFollow||Date.parse(d.baseFollow)<=Date.now())&&chosen==="keep")chosen="set";
+      choices("manage-follow-mode",modes,chosen);
+    }
+    $("manage-date-wrap").hidden=!(statusAction||schedule)||$("manage-follow-mode").value!=="set";
+    const required=activity||(statusAction&&["qualified","not_ready"].includes(target));
+    set("manage-note-label",required?"Activity note *":"Activity note (optional)");
+    set("manage-note-help",required?"Explain the customer interaction or decision. 1–2,000 characters.":"Optional note, up to 2,000 characters. Recorded for management review.");
+    updateManageControls();
+  }
+  function clearHistory(){
+    ++historyEpoch;historyPage=0;historyRows=[];historyHasMore=false;
+    $("history-list").replaceChildren();set("history-message","");set("history-page-info","");
+    $("history-paging").hidden=true;$("history-prev").disabled=true;$("history-next").disabled=true;
+    $("history-refresh").disabled=false;
+  }
+  function eraseManagement(){
+    managementDraft=null;managing=false;managementFinalizing=false;clearHistory();
+    $("record-shortcuts").hidden=true;$("record-management").hidden=true;$("record-history").hidden=true;$("manage-form").hidden=true;
+    ["manage-action","manage-target","manage-follow-mode","manage-activity"].forEach(id=>$(id).replaceChildren());
+    $("manage-date").value="";$("manage-note").value="";
+    set("manage-state","");set("management-status","");manageMessage("");updateManageControls();
+  }
+  function beginManagement(row){
+    managementDraft=null;manageMessage("");
+    $("record-management").hidden=false;$("record-history").hidden=false;
+    $("manage-form").hidden=true;
+    set("management-status",titleCase(row.status));
+    $("manage-date").value="";$("manage-note").value="";
+    ["manage-action","manage-target","manage-follow-mode"].forEach(id=>$(id).replaceChildren());
+    choices("manage-activity",[["","Choose activity type"],...employeeActivityTypes.map(x=>[x,activityLabels[x]])],"");
+    try{
+      const key=manageKey(row.id),marker=readManageMarker(key);
+      const baseStatus=marker?.baseStatus||row.status,version=marker?.version||row.updated_at;
+      const d={id:row.id,key,version,baseStatus,baseFollow:row.next_follow_up_at,marker,
+        payload:null,dirty:false,stale:false,blocked:false};
+      managementDraft=d;
+      if(!marker&&!canManage(row.status)){
+        set("manage-state","This status is managed by PIWS administration. You can still view your own activity history.");
+        updateManageControls();return;
+      }
+      if(!validVersion(version))throw Error("Record version unavailable");
+      const actions=marker?[marker.action]:[...((transitionMap[baseStatus]||[]).length?["change_status"]:[]),"schedule_follow_up","add_activity"];
+      choices("manage-action",actions.map(x=>[x,actionLabels[x]]),marker?.action||actions[0]);
+      set("manage-state",marker?"Pending request must be resolved before another update.":"Update your assigned lead or record a customer interaction.");
+      $("manage-form").hidden=false;
+      updateManageFields(true,true);
+      if(marker)manageMessage("An earlier update was not confirmed in this tab. Re-enter the exact original choices and note, then retry the saved request. Check the activity history or ask management if you cannot reproduce it.","pending");
+    }catch(_){
+      managementDraft={id:row.id,blocked:true};
+      set("manage-state","Lead updates are temporarily unavailable.");
+      manageMessage("The saved request or record version could not be verified. Contact management before trying another update.");
+      updateManageControls();
+    }
+  }
+  function syncManagement(row){
+    set("management-status",titleCase(row.status));
+    const d=managementDraft;
+    if(!d||d.id!==row.id){beginManagement(row);return;}
+    if(d.blocked||d.marker||managing||managementFinalizing)return;
+    if(row.updated_at!==d.version||row.status!==d.baseStatus){
+      if(d.dirty){
+        d.stale=true;manageMessage("This lead changed while you were editing. Review the current details and select Reset form before submitting a new update.","pending");
+        updateManageControls();
+      }else beginManagement(row);
+    }
+  }
+  function editManagement(){
+    const d=managementDraft;if(!d||d.blocked||managing||managementFinalizing||d.payload)return;
+    d.dirty=true;
+  }
+  function resetManagementForm(){
+    const row=currentLead();if(!row||managing||managementFinalizing||managementDraft?.marker)return;
+    if(busy){manageMessage("Records are being checked. Please try again shortly.","pending");return;}
+    beginManagement(row);
+  }
+  function watISO(value,allowPast=false){
+    if(!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value))throw Error("Enter a valid Nigeria follow-up date and time.");
+    const ms=Date.parse(value+":00+01:00");
+    if(!Number.isFinite(ms)||new Date(ms+3600000).toISOString().slice(0,16)!==value)
+      throw Error("Enter a valid Nigeria follow-up date and time.");
+    if(!allowPast&&ms<=Date.now())throw Error("Choose a future follow-up date and time in Nigeria (WAT).");
+    return new Date(ms).toISOString();
+  }
+  function readManageForm(d){
+    const action=$("manage-action").value;
+    if(!operationList.includes(action)||(d.marker&&action!==d.marker.action))throw Error("Select an approved action.");
+    const payload={action};
+    const note=$("manage-note").value.trim();
+    if([...note].length>2000)throw Error("Activity notes cannot exceed 2,000 characters.");
+    let target=d.baseStatus;
+    if(action==="change_status"){
+      target=$("manage-target").value;
+      if(!(transitionMap[d.baseStatus]||[]).includes(target))throw Error("Choose an approved new status.");
+      payload.status=target;
+      if(["qualified","not_ready"].includes(target)&&!note)throw Error("Explain why the customer is qualified or not ready.");
+    }
+    if(action==="change_status"||action==="schedule_follow_up"){
+      const mode=$("manage-follow-mode").value;
+      if(mode==="set")payload.next_follow_up_at=watISO($("manage-date").value,!!d.marker);
+      else if(mode==="clear"){
+        if(target==="follow_up")throw Error("Follow-Up status requires a scheduled date.");
+        payload.next_follow_up_at=null;
+      }else if(mode==="keep"&&action==="change_status"){
+        if(!d.marker&&target==="follow_up"&&(!d.baseFollow||Date.parse(d.baseFollow)<=Date.now()))
+          throw Error("Choose a future follow-up date before setting Follow-Up status.");
+      }else throw Error("Choose a follow-up action.");
+      if(!d.marker&&action==="schedule_follow_up"){
+        const next=payload.next_follow_up_at;
+        if(next===null&&!d.baseFollow||next&&d.baseFollow&&Date.parse(next)===Date.parse(d.baseFollow))
+          throw Error("Choose a different follow-up date or use Add activity note.");
+      }
+    }
+    if(action==="add_activity"){
+      const type=$("manage-activity").value;
+      if(!employeeActivityTypes.includes(type))throw Error("Choose an approved activity type.");
+      if(!note)throw Error("Enter an activity note.");
+      payload.activity_type=type;
+    }
+    if(note)payload.note=note;
+    return payload;
+  }
+  class ManageRejected extends Error {constructor(code){super("Lead update rejected");this.code=code;}}
+  async function manageOnServer(stamp,identity,employee,d,payload,onSent){
+    const session=await client.auth.getSession();ensure(stamp);
+    if(session.error)throw Error("Session unavailable");
+    if(!session.data?.session){hasSession=false;throw new AuthorizationError();}
+    const u=await client.auth.getUser();ensure(stamp);
+    if(u.error||u.data?.user?.id!==identity)throw new AuthorizationError();
+    const p=await staffProfile(u.data.user,stamp);ensure(stamp);
+    if(p.employee_id!==employee)throw new AuthorizationError();
+    const digest=await payloadDigest(payload);ensure(stamp);
+    const marker=d.marker||{requestId:uuid(),version:d.version,baseStatus:d.baseStatus,action:payload.action,digest};
+    if(marker.digest!==digest)throw new ManageRejected("MISMATCH");
+    const saved=readManageMarker(d.key);
+    if(saved&&!sameMarker(saved,marker)||d.marker&&!saved)throw new ManageRejected("MARKER");
+    storage.setItem(d.key,JSON.stringify(marker));
+    if(!sameMarker(readManageMarker(d.key),marker))throw Error("Request storage unavailable");
+    onSent(marker);
+    const r=await client.rpc("piws_staff_manage_lead",{p_lead_id:d.id,p_request_id:marker.requestId,
+      p_expected_updated_at:marker.version,p_payload:payload});
+    ensure(stamp);
+    if(r.error){
+      const code=String(r.error.code||"");
+      if(["PGRST301","PGRST303"].includes(code))throw new AuthorizationError();
+      if(["42501","22023","40001"].includes(code))throw new ManageRejected(code);
+      throw Error("Update not confirmed");
+    }
+    const data=r.data;
+    if(!data||typeof data!=="object"||Array.isArray(data)||data.id!==d.id||
+       typeof data.lead_number!=="string"||!/^PIWS-LEAD-[0-9]+$/.test(data.lead_number)||
+       !leadStatuses.includes(data.status)||data.action!==payload.action||
+       typeof data.replayed!=="boolean"||!validVersion(data.updated_at)||
+       (data.next_follow_up_at!==null&&!validVersion(data.next_follow_up_at)))throw Error("Unexpected update response");
+    return {id:data.id,lead_number:data.lead_number,action:data.action,replayed:data.replayed};
+  }
+  async function submitManagement(event){
+    event.preventDefault();const d=managementDraft,row=currentLead();
+    if(!active||!d||!row||d.id!==row.id||d.blocked||d.stale&&!d.marker||managing||managementFinalizing||creating||signingOut)return;
+    if(busy){manageMessage("An access check is in progress. Please try again shortly.","pending");return;}
+    let payload;
+    try{payload=d.payload||readManageForm(d);}catch(e){manageMessage(e.message||"Review the lead update.");return;}
+    const identity=currentUserId,employee=profile.employee_id,prior=!!d.marker,stamp=++epoch;
+    let sent=false,timer;
+    ++historyEpoch;$("history-refresh").disabled=false;managing=true;updateManageControls();manageMessage("Verifying access and saving the update…","pending");
+    try{
+      const deadline=new Promise((_,reject)=>{timer=window.setTimeout(()=>reject(Error("Update timed out")),verificationTimeout);});
+      const result=await Promise.race([manageOnServer(stamp,identity,employee,d,payload,marker=>{
+        sent=true;d.marker=marker;d.payload=payload;
+      }),deadline]);ensure(stamp);
+      managing=false;managementFinalizing=true;updateManageControls();
+      await load();
+      if(active&&currentUserId===identity&&profile?.employee_id===employee){
+        const cleared=removeManageMarker(d.key,d.marker);
+        managementFinalizing=false;overviewList("lead",leads);renderTable("lead");
+        const latest=currentLead();
+        const message=(result.replayed?"Previous update confirmed. ":
+          result.action==="add_activity"?"Activity note saved. ":"Lead update saved. ")+result.lead_number+
+          (cleared?"":" — Request marker could not be cleared. Contact management before another update.");
+        if(latest?.id===d.id){beginManagement(latest);manageMessage(message,cleared?"success":"pending");await loadOwnHistory(0);}
+        else {selectView("leads");leadNotice(message,cleared?"success":"pending");}
+      }
+    }catch(error){
+      if(stamp!==epoch||error instanceof Cancelled)return;
+      ++epoch;managing=false;managementFinalizing=false;
+      if(error instanceof AuthorizationError){
+        clearData(true);gate("Employee access not authorized","Your access could not be verified. If an update is pending, ask management before trying again.",false,false);
+      }else if(error instanceof ManageRejected){
+        if(error.code==="MISMATCH"||error.code==="MARKER"){
+          manageMessage(error.code==="MISMATCH"?"The details do not match the original request. Re-enter the exact original choices and note. If unsure, contact management.":"The pending request changed in this tab. Close and reopen the lead to verify the request.");
+        }else{
+          if(!prior&&d.marker&&removeManageMarker(d.key,d.marker)){d.marker=null;d.payload=null;}
+          if(error.code==="42501"){
+            closeRecord();await load();
+            if(active)leadNotice("This lead update is no longer permitted. Records refreshed; check the assignment or contact management.","pending");
+          }else if(d.marker){
+            // A previous attempt may already have succeeded; keep the marker.
+            manageMessage("The saved request was rejected or could not be confirmed. Do not create a new update. Check the history or contact management.","pending");
+          }else if(error.code==="40001"){
+            d.stale=true;manageMessage("This lead has changed. Review the refreshed details and select Reset form before trying again.","pending");await load();
+          }else{
+            manageMessage("The database rejected the update. Review the status, future follow-up time and required note.");
+          }
+        }
+      }else if(sent||prior){
+        if(sent)d.payload=payload;
+        manageMessage("Update not confirmed. It may have been saved. Retry this exact request; do not make a new activity. If you close this form, only retry metadata is retained in this tab.","pending");
+      }else manageMessage("The update was not submitted. Access verification or secure retry storage could not be completed. Check your connection and try again.");
+      updateManageControls();
+      if(currentLead()&&recordDialog.open&&!busy)loadOwnHistory(historyPage,true);
+    }finally{
+      window.clearTimeout(timer);
+      if(stamp===epoch&&managing){managing=false;updateManageControls();}
+    }
+  }
+  function safeActivities(data){
+    if(!Array.isArray(data)||data.length>historySize+1)throw Error("Invalid history");
+    const ids=new Set();
+    return data.map(row=>{
+      if(!row||typeof row!=="object"||Array.isArray(row)||!uuidPattern.test(row.id)||ids.has(row.id)||
+         !Object.hasOwn(activityLabels,row.activity_type)||typeof row.activity_title!=="string"||!validVersion(row.created_at)||
+         (row.activity_notes!==null&&typeof row.activity_notes!=="string")||
+         (row.old_status!==null&&!leadStatuses.includes(row.old_status))||
+         (row.new_status!==null&&!leadStatuses.includes(row.new_status)))throw Error("Invalid activity");
+      ids.add(row.id);
+      return {id:row.id,activity_type:row.activity_type,activity_title:row.activity_title,
+        activity_notes:row.activity_notes,old_status:row.old_status,new_status:row.new_status,created_at:row.created_at};
+    });
+  }
+  function renderHistory(rows){
+    const list=$("history-list");list.replaceChildren();
+    rows.forEach(row=>{
+      const item=elem("article","history-item");
+      item.append(elem("h4","",row.activity_title),elem("p","history-meta",activityLabels[row.activity_type]+" · "+date(row.created_at,true)));
+      if(row.old_status&&row.new_status)item.append(elem("p","history-transition",titleCase(row.old_status)+" → "+titleCase(row.new_status)));
+      if(row.activity_notes)item.append(elem("p","history-note",row.activity_notes));
+      list.append(item);
+    });
+  }
+  async function loadOwnHistory(page=0,silent=false){
+    const row=currentLead();
+    if(!row||!recordDialog.open||!uuidPattern.test(row.id)||managing||managementFinalizing||signingOut)return;
+    page=Math.min(10000,Math.max(0,page));
+    const serial=++historyEpoch,stamp=epoch,identity=currentUserId,id=row.id;
+    const valid=()=>serial===historyEpoch&&stamp===epoch&&active&&identity===currentUserId&&currentLead()?.id===id&&recordDialog.open;
+    $("history-refresh").disabled=true;$("history-prev").disabled=true;$("history-next").disabled=true;
+    if(!silent){$("history-list").replaceChildren();set("history-message","Loading activity…");$("history-paging").hidden=true;historyRows=[];}
+    let timer;
+    try{
+      const deadline=new Promise((_,reject)=>{timer=window.setTimeout(()=>reject(Error("History unavailable")),verificationTimeout);});
+      const r=await Promise.race([client.rpc("piws_staff_list_my_lead_activities",{p_lead_id:id,p_limit:historySize+1,p_offset:page*historySize}),deadline]);
+      if(!valid())return;
+      if(r.error){
+        if(["42501","PGRST301","PGRST303"].includes(String(r.error.code))){
+          closeRecord();await load();if(active)leadNotice("This lead or its activities are no longer available.","pending");return;
+        }
+        throw Error("History unavailable");
+      }
+      const records=safeActivities(r.data),visible=records.slice(0,historySize);
+      if(!silent||!same(historyRows,visible)||historyPage!==page)renderHistory(visible);
+      historyRows=visible;historyPage=page;historyHasMore=records.length>historySize;
+      set("history-message",visible.length?"":page?"No more activities on this page.":"No activity recorded by your account yet.");
+      $("history-paging").hidden=!page&&!historyHasMore;
+      set("history-page-info",visible.length?"Showing "+(page*historySize+1)+"–"+(page*historySize+visible.length):"");
+      $("history-prev").disabled=page===0;$("history-next").disabled=!historyHasMore;
+    }catch(_){
+      if(valid()){
+        historyRows=[];$("history-list").replaceChildren();set("history-message","Activity history could not be loaded. Use Refresh activity to retry.");
+        $("history-paging").hidden=true;
+      }
+    }finally{
+      window.clearTimeout(timer);
+      if(valid())$("history-refresh").disabled=false;
+    }
+  }
+
   async function signout() {
     if(signingOut||!client) return;
     signingOut=true;busy=false;++epoch;clearData(true);gate("Signing out","Clearing this employee session.",true,false);
@@ -564,8 +918,22 @@
   $("cancel-create").addEventListener("click",closeCreate);
   createDialog.addEventListener("cancel",event=>{event.preventDefault();closeCreate();});
   createDialog.addEventListener("close",()=>{if(!createDialog.open&&draft) {eraseCreateForm(false);updateCreateButton();}});
-  $("close-record").addEventListener("click",closeRecord);
-  recordDialog.addEventListener("close",()=>{if(!recordDialog.open){currentRecord=null;$("record-details").replaceChildren();set("record-reference","");set("record-title","");}});
+  $("manage-action").addEventListener("change",()=>{editManagement();updateManageFields(true,true);});
+  $("manage-target").addEventListener("change",()=>{editManagement();updateManageFields(false,false);});
+  $("manage-follow-mode").addEventListener("change",()=>{editManagement();updateManageFields(false,false);});
+  $("manage-activity").addEventListener("change",editManagement);
+  $("manage-date").addEventListener("input",editManagement);
+  $("manage-note").addEventListener("input",editManagement);
+  $("manage-reset").addEventListener("click",resetManagementForm);
+  $("manage-form").addEventListener("submit",submitManagement);
+  $("jump-manage").addEventListener("click",()=>$("record-management").scrollIntoView({block:"start"}));
+  $("jump-history").addEventListener("click",()=>$("record-history").scrollIntoView({block:"start"}));
+  $("history-refresh").addEventListener("click",()=>loadOwnHistory(historyPage));
+  $("history-prev").addEventListener("click",()=>loadOwnHistory(Math.max(0,historyPage-1)));
+  $("history-next").addEventListener("click",()=>{if(historyHasMore)loadOwnHistory(historyPage+1);});
+  $("close-record").addEventListener("click",requestCloseRecord);
+  recordDialog.addEventListener("cancel",event=>{event.preventDefault();requestCloseRecord();});
+  recordDialog.addEventListener("close",()=>{if(!recordDialog.open){currentRecord=null;eraseManagement();$("record-details").replaceChildren();set("record-reference","");set("record-title","");}});
   $("refresh").addEventListener("click",()=>load(true));
   $("retry").addEventListener("click",()=>load());
   $("signout").addEventListener("click",signout);

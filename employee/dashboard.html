@@ -71,7 +71,7 @@
       </div>
     </section>
     <section id="view-leads" class="view card section-card" hidden>
-      <div class="section-heading"><div><h2>My assigned leads</h2><p>Create and view inquiries assigned to your employee account.</p></div>
+      <div class="section-heading"><div><h2>My assigned leads</h2><p>Create and manage inquiries assigned to your employee account.</p></div>
         <button id="create-lead" class="primary compact" type="button">+ Create Lead</button></div>
       <p id="create-result" class="lead-notice" role="status" hidden></p>
       <div class="filters">
@@ -105,8 +105,37 @@
 </main>
 <dialog id="record-dialog" class="record-dialog" aria-labelledby="record-title">
   <div class="dialog-heading"><div><p id="record-reference" class="eyebrow"></p><h2 id="record-title"></h2></div><button id="close-record" type="button" class="secondary" aria-label="Close record details">×</button></div>
+  <div id="record-shortcuts" class="record-shortcuts" hidden>
+    <button id="jump-manage" type="button" class="secondary">Manage lead ↓</button>
+    <button id="jump-history" type="button" class="secondary">My activity history ↓</button>
+  </div>
   <dl id="record-details" class="detail-grid"></dl>
-  <p class="data-note">Read-only view of approved assigned information.</p>
+  <p id="record-readonly" class="data-note">Read-only view of approved assigned information.</p>
+  <section id="record-management" class="management-section" aria-labelledby="manage-heading" hidden>
+    <div class="management-heading"><div><h3 id="manage-heading">Manage lead</h3>
+      <p id="manage-state" class="field-help"></p></div><span id="management-status" class="pill"></span></div>
+    <p id="manage-message" class="lead-notice" role="status" aria-live="polite" hidden></p>
+    <form id="manage-form" novalidate autocomplete="off" hidden>
+      <fieldset id="manage-fields">
+        <div class="lead-form-grid">
+          <div class="form-wide"><label for="manage-action">Action</label><select id="manage-action" required></select></div>
+          <div id="manage-target-wrap" class="form-wide" hidden><label for="manage-target">New status *</label><select id="manage-target"></select></div>
+          <div id="manage-follow-wrap" class="form-wide" hidden><label for="manage-follow-mode">Follow-up date</label><select id="manage-follow-mode"></select></div>
+          <div id="manage-date-wrap" class="form-wide" hidden><label for="manage-date">Follow-up date and time (Nigeria / WAT) *</label><input id="manage-date" type="datetime-local" step="60"><p class="field-help">Enter Nigeria local time (UTC+1), regardless of your device location.</p></div>
+          <div id="manage-activity-wrap" class="form-wide" hidden><label for="manage-activity">Activity type *</label><select id="manage-activity"></select></div>
+          <div class="form-wide"><label id="manage-note-label" for="manage-note">Activity note</label><textarea id="manage-note" maxlength="2000" rows="4" placeholder="Record relevant details about this customer interaction."></textarea><p id="manage-note-help" class="field-help">Notes are recorded permanently for management review (up to 2,000 characters).</p></div>
+        </div>
+      </fieldset>
+      <div class="create-actions"><button id="manage-reset" class="secondary" type="button">Reset form</button><button id="manage-save" class="primary compact" type="submit">Save update</button></div>
+    </form>
+  </section>
+  <section id="record-history" class="management-section" aria-labelledby="history-heading" hidden>
+    <div class="management-heading"><div><h3 id="history-heading">My activity history</h3><p class="field-help">Your own recorded activities on this assigned lead. Management-only notes are not displayed.</p></div>
+      <button id="history-refresh" type="button" class="secondary compact">Refresh activity</button></div>
+    <p id="history-message" class="field-help" role="status" aria-live="polite"></p>
+    <div id="history-list" class="history-list"></div>
+    <div class="paging" id="history-paging" hidden><span id="history-page-info"></span><div><button type="button" class="secondary" id="history-prev">Previous</button><button type="button" class="secondary" id="history-next">Next</button></div></div>
+  </section>
 </dialog>
 <dialog id="create-dialog" class="record-dialog create-dialog" aria-labelledby="create-title">
   <div class="dialog-heading">
