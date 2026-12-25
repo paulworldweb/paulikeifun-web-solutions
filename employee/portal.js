@@ -6,7 +6,7 @@
   const loginForm = $("login-form");
   const password = $("password");
   const email = $("email");
-  let client, storage, busy = false, signedIn = false, epoch = 0;
+  let client, storage, idle, expiring=false, sessionLocked=false, busy = false, signedIn = false, epoch = 0;
 
   function show(id) {
     views.forEach(v => { $(v).hidden = v !== id; });
@@ -56,13 +56,24 @@
     signedIn = false;
     clearProfile();
     clearPassword();
-    let clean = true;
-    try {
-      const result = await client.auth.signOut({ scope: "local" });
-      if (result.error) clean = false;
-    } catch (_) { clean = false; }
-    try { storage.removeItem(storageKey); } catch (_) { clean = false; }
-    return clean;
+    idle?.stop(false);
+    return window.PIWSIdleSession.signOut(client,storage,storageKey);
+  }
+  async function expireSession(reason) {
+    if(expiring) return;
+    expiring=true;setBusy(true);show("checking");
+    const clean=await signOutLocal();
+    email.value="";
+    if(clean) {
+      showLogin(reason==="idle" ? "You were signed out after 30 minutes of inactivity. Please sign in again." : "Please sign in again.");
+    } else {
+      sessionLocked=true;
+      $("unavailable-heading").textContent="Sign-out not confirmed";
+      $("unavailable-message").textContent="Employee access is locked. Server sign-out could not be confirmed. Close this tab before leaving the device unattended.";
+      $("retry").hidden=true;
+      show("unavailable");
+    }
+    expiring=false;setBusy(false);
   }
   function validateProfile(p, user) {
     return !!p && typeof p === "object" && !Array.isArray(p) &&
@@ -83,7 +94,7 @@
     if (stamp !== epoch) return false;
     if (userError || !verified?.user) throw new Error("Session not verified");
     const { data: profile, error: profileError } = await client.rpc("piws_staff_my_profile");
-    if (stamp !== epoch) return false;
+    if (stamp !== epoch || !idle.check()) return false;
     if (profileError || !validateProfile(profile, verified.user)) throw new Error("Staff access denied");
     $("greeting").textContent = "Welcome, " + profile.full_name + ".";
     $("employee-number").textContent = profile.employee_number;
@@ -94,7 +105,7 @@
     return true;
   }
   async function recheck() {
-    if (busy || !signedIn) return;
+    if (busy || !signedIn || !idle.check()) return;
     setBusy(true);
     try { await verifyEmployee(); }
     catch (_) {
@@ -104,7 +115,7 @@
   }
   loginForm.addEventListener("submit", async event => {
     event.preventDefault();
-    if (busy || !client) return;
+    if (busy || expiring || sessionLocked || !client) return;
     const credential = email.value.trim().toLowerCase();
     const entered = password.value;
     clearPassword();
@@ -114,7 +125,7 @@
     try {
       const { data, error } = await client.auth.signInWithPassword({ email: credential, password: entered });
       if (error || !data?.session) throw new Error("Credentials not verified");
-      await verifyEmployee();
+      if(idle.start(true))await verifyEmployee();
     } catch (_) {
       await signOutLocal();
       showLogin("Unable to sign in with these credentials or employee access is not authorized. Please check your details or contact PIWS management.");
@@ -127,7 +138,7 @@
     $("toggle-password").setAttribute("aria-pressed", String(!showing));
   });
   $("signout").addEventListener("click", async () => {
-    if (busy || !client) return;
+    if (busy || expiring || sessionLocked || !client) return;
     setBusy(true);
     show("checking");
     const complete = await signOutLocal();
@@ -162,19 +173,20 @@
         storage, storageKey, persistSession: true, autoRefreshToken: true,
         detectSessionInUrl: false
       }});
+      idle=window.PIWSIdleSession.create({storage,onExpire:expireSession});
       client.auth.onAuthStateChange(event => {
         // Avoid async SDK calls inside the auth-state callback.
         if (event === "SIGNED_OUT") {
-          ++epoch;
-          showLogin();
+          ++epoch;idle.stop(true);
+          if(!expiring&&!sessionLocked)showLogin();
         }
       });
       const { data, error } = await client.auth.getSession();
       if (error) throw error;
       if (data?.session) {
-        try { await verifyEmployee(); }
+        try { if(idle.start())await verifyEmployee(); }
         catch (_) { await signOutLocal(); showLogin("Employee access could not be verified. Please sign in again."); }
-      } else { showLogin(); }
+      } else { idle.stop(true);showLogin(new URLSearchParams(location.search).get("reason")==="idle"?"You were signed out after 30 minutes of inactivity. Please sign in again.":""); }
     } catch (_) {
       clearProfile();
       show("unavailable");

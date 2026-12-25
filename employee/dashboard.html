@@ -12,7 +12,9 @@
   <link rel="stylesheet" href="dashboard.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0" defer></script>
   <script src="../join-us/supabase-config.js" defer></script>
+  <script src="idle-session.js" defer></script>
   <script src="dashboard.js" defer></script>
+  <link rel="stylesheet" href="idle-session.css">
 </head>
 <body class="dashboard-page">
 <header class="workspace-header">
@@ -170,6 +172,15 @@
     <p class="field-help">Training: use fictional contact details until PIWS approves live customer operations.</p>
     <div class="create-actions"><button id="cancel-create" type="button" class="secondary">Cancel</button><button id="submit-create" type="submit" class="primary compact">Create Lead</button></div>
   </form>
+</dialog>
+<dialog id="idle-warning" aria-labelledby="idle-heading" aria-describedby="idle-description">
+  <h2 id="idle-heading">Your session is about to expire</h2>
+  <p id="idle-description">For your security, PIWS will sign you out after 30 minutes of inactivity. Stay signed in if you are still working. Unsaved changes may be lost.</p>
+  <span id="idle-countdown" role="timer" aria-label="Time remaining">2:00</span>
+  <div class="idle-actions">
+    <button id="idle-stay" type="button" class="primary compact">Stay signed in</button>
+    <button id="idle-signout" type="button" class="secondary">Sign out now</button>
+  </div>
 </dialog>
 </body>
 </html>

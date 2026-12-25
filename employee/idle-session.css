@@ -1,0 +1,20 @@
+/* Shared PIWS light/dark palette, not a separate theme. */
+#idle-warning {
+  width:min(460px,calc(100% - 28px));
+  max-height:calc(100vh - 28px);
+  overflow:auto;
+  padding:24px;
+  color:var(--text);
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:14px;
+  box-shadow:0 12px 40px rgba(0,0,0,.3);
+}
+#idle-warning::backdrop { background:rgba(5,15,27,.76); }
+#idle-warning h2 { color:var(--navy);font-size:1.5rem;margin:0 0 12px; }
+#idle-warning p { margin:0 0 14px; }
+#idle-countdown { display:block;color:var(--navy);font-size:2.15rem;line-height:1.3;font-weight:800;font-variant-numeric:tabular-nums;margin:6px 0 16px; }
+.idle-actions { display:flex;gap:10px;flex-wrap:wrap; }
+.idle-actions button { flex:1 1 150px;min-height:46px; }
+#idle-signout { background:#b42318;color:#fff;border:1px solid #d92d20; }
+#idle-signout:hover:not(:disabled) { background:#912018; }

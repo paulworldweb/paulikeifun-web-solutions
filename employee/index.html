@@ -11,7 +11,9 @@
   <link rel="stylesheet" href="portal.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0" defer></script>
   <script src="../join-us/supabase-config.js" defer></script>
+  <script src="idle-session.js" defer></script>
   <script src="portal.js" defer></script>
+  <link rel="stylesheet" href="idle-session.css">
 </head>
 <body>
   <div class="display-preferences"><button id="display-mode" type="button" class="secondary display-toggle" aria-label="Switch to dark mode" aria-pressed="false" hidden>☾ Dark</button></div>
@@ -74,13 +76,22 @@
           </div>
         </section>
         <section id="unavailable" class="state" hidden>
-          <h2>Connection unavailable</h2>
-          <p class="muted">The employee portal could not initialize. Check your connection and PIWS browser configuration, then retry.</p>
+          <h2 id="unavailable-heading">Connection unavailable</h2>
+          <p id="unavailable-message" class="muted">The employee portal could not initialize. Check your connection and PIWS browser configuration, then retry.</p>
           <button class="primary" type="button" id="retry">Retry connection</button>
         </section>
         <div class="panel-footer"><a href="../">Back to PIWS website</a></div>
       </div>
     </section>
   </main>
+<dialog id="idle-warning" aria-labelledby="idle-heading" aria-describedby="idle-description">
+  <h2 id="idle-heading">Your session is about to expire</h2>
+  <p id="idle-description">For your security, PIWS will sign you out after 30 minutes of inactivity. Stay signed in if you are still working. Unsaved changes may be lost.</p>
+  <span id="idle-countdown" role="timer" aria-label="Time remaining">2:00</span>
+  <div class="idle-actions">
+    <button id="idle-stay" type="button" class="primary compact">Stay signed in</button>
+    <button id="idle-signout" type="button" class="secondary">Sign out now</button>
+  </div>
+</dialog>
 </body>
 </html>

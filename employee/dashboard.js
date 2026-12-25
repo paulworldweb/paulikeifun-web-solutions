@@ -25,7 +25,7 @@
   const dateFormatter = new Intl.DateTimeFormat("en-GB",{day:"2-digit",month:"short",year:"numeric",timeZone});
   const dateTimeFormatter = new Intl.DateTimeFormat("en-GB",{day:"2-digit",month:"short",year:"numeric",hour:"numeric",minute:"2-digit",hour12:true,timeZone});
   const statuses = {new:"New",assigned:"Assigned",contacted:"Contacted",follow_up:"Follow Up",qualified:"Qualified",not_ready:"Not Ready",lost:"Lost",spam_invalid:"Spam / Invalid",todo:"To Do",in_progress:"In Progress",blocked:"Blocked",completed:"Completed",cancelled:"Cancelled",ready_for_delivery:"Ready for Delivery",in_review:"In Review",on_hold:"On Hold",planning:"Planning",active:"Active",low:"Low",normal:"Normal",high:"High",urgent:"Urgent"};
-  let client, storage, busy = false, signingOut = false, epoch = 0, active = false, hasSession = false;
+  let client, storage, idle, busy = false, signingOut = false, epoch = 0, active = false, hasSession = false;
   let profile = null, leads = [], tasks = [], limited = false;
   let currentView = "overview", currentPage = {lead:0,task:0};
   let currentUserId = null, currentRecord = null;
@@ -270,8 +270,9 @@
   async function fetchSnapshot(stamp,previous) {
     const session=await client.auth.getSession(); ensure(stamp);
     if(session.error) throw Error("Session unavailable");
-    if(!session.data?.session) {hasSession=false;throw new AuthorizationError();}
+    if(!session.data?.session) {hasSession=false;idle.stop(true);throw new AuthorizationError();}
     hasSession=true;
+    if(!idle.start())throw new Cancelled();
     const user=await client.auth.getUser(); ensure(stamp);
     if(user.error||!user.data?.user||typeof user.data.user.id!=="string"||!user.data.user.id) throw new AuthorizationError();
     const userId=user.data.user.id;
@@ -287,7 +288,7 @@
     return {userId,profile:reverified,leads:leadData.records,tasks:taskData.records,limited:leadData.limited||taskData.limited};
   }
   async function load(manual=false) {
-    if(busy||creating||managing||signingOut||!client) return;
+    if(busy||creating||managing||signingOut||!client||!idle.check()) return;
     busy=true; const stamp=++epoch;
     const previous=active?{userId:currentUserId,profile,leads,tasks}:null;
     // Only first load or a retry after a failure requires a blocking screen.
@@ -306,6 +307,7 @@
       });
       const snapshot=await Promise.race([fetchSnapshot(stamp,previous),deadline]);
       ensure(stamp);
+      if(!idle.check())throw new Cancelled();
       currentUserId=snapshot.userId;profile=snapshot.profile;leads=snapshot.leads;tasks=snapshot.tasks;limited=snapshot.limited;
       render(previous);
     } catch(error) {
@@ -876,15 +878,13 @@
     }
   }
 
-  async function signout() {
+  async function signout(reason="manual") {
     if(signingOut||!client) return;
-    signingOut=true;busy=false;++epoch;clearData(true);gate("Signing out","Clearing this employee session.",true,false);
+    signingOut=true;busy=false;++epoch;idle?.stop(false);clearData(true);gate("Signing out",reason==="idle"?"Your employee session expired due to inactivity.":"Clearing this employee session.",true,false);
     $("signout").disabled=true;
-    let clean=true;
-    try{const r=await client.auth.signOut({scope:"local"});if(r.error)clean=false;}catch(_){clean=false;}
-    try{storage.removeItem(storageKey);}catch(_){clean=false;}
-    hasSession=false;busy=false;signingOut=false;$("signout").disabled=false;
-    if(clean) location.replace("index.html");
+    const clean=await window.PIWSIdleSession.signOut(client,storage,storageKey);
+    hasSession=false;busy=false;signingOut=!clean;$("signout").disabled=false;
+    if(clean) location.replace(reason==="idle"?"index.html?reason=idle":"index.html");
     else gate("Sign-out not confirmed","Sign-out could not be fully confirmed. Close this tab before leaving the device unattended.",false,false);
   }
   async function init() {
@@ -894,9 +894,10 @@
       storage=window.sessionStorage; const probe=storageKey+"-probe";
       storage.setItem(probe,"1");storage.removeItem(probe);
       client=window.supabase.createClient(c.url,c.key,{auth:{storage,storageKey,persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
+      idle=window.PIWSIdleSession.create({storage,onExpire:signout});
       client.auth.onAuthStateChange(event=>{
         if(event==="SIGNED_OUT") {
-          ++epoch;busy=false;hasSession=false;clearData(true);
+          ++epoch;busy=false;hasSession=false;idle.stop(true);clearData(true);
           $("refresh").disabled=false;set("refresh","Refresh records");
           if(!signingOut) gate("Signed out","Sign in to your employee account to continue.",false,false);
         }
@@ -936,10 +937,10 @@
   recordDialog.addEventListener("close",()=>{if(!recordDialog.open){currentRecord=null;eraseManagement();$("record-details").replaceChildren();set("record-reference","");set("record-title","");}});
   $("refresh").addEventListener("click",()=>load(true));
   $("retry").addEventListener("click",()=>load());
-  $("signout").addEventListener("click",signout);
-  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&active)load();});
+  $("signout").addEventListener("click",()=>signout());
+  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&idle?.check()&&active)load();});
   window.addEventListener("pagehide",()=>{++epoch;busy=false;clearData(true);$("refresh").disabled=false;set("refresh","Refresh records");gate("Checking employee access","Authorizing your session.",true);});
-  window.addEventListener("pageshow",event=>{if(event.persisted&&!signingOut) load();});
-  window.setInterval(()=>{if(document.visibilityState==="visible"&&active)load();},verificationInterval);
+  window.addEventListener("pageshow",event=>{if(event.persisted&&!signingOut&&idle?.check()) load();});
+  window.setInterval(()=>{if(document.visibilityState==="visible"&&idle?.check()&&active)load();},verificationInterval);
   init();
 })();
