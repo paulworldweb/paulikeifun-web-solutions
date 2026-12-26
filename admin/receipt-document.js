@@ -45,11 +45,13 @@
     text("print-notice","");document.title="PIWS | Payment Receipt — Test Copy";
     text("gate-message",message||"Receipt preview closed.");
   }
-  function goLogin(){hide("Administrator sign-in required.");location.replace("./");}
+  function goLogin(){
+    window.PIWSAdminAccess.seal("Administrator sign-in required.");hide("Administrator sign-in required.");location.replace("./");}
   function resetIdle(){
     if(!authorized||Date.now()-lastActivity<1000)return;
     lastActivity=Date.now();clearTimeout(idleTimer);
     idleTimer=setTimeout(async()=>{
+      window.PIWSAdminAccess.seal("Session expired.");
       hide("Session expired.");
       try{await client.auth.signOut({scope:"local"});}catch(e){console.error("PIWS receipt sign-out",e);}
       finally{goLogin();}
@@ -59,8 +61,8 @@
     const {data,error}=await client.auth.refreshSession();
     const sessionUser=data?.session?.user?.id;
     if(error||!sessionUser||(userId&&userId!==sessionUser)){goLogin();return false;}
-    const admin=await client.from("piws_admins").select("user_id").eq("user_id",sessionUser).maybeSingle();
-    if(admin.error||admin.data?.user_id!==sessionUser){goLogin();return false;}
+    const admin = await window.PIWSAdminAccess.check(client, sessionUser, { unlock: true });
+    if(!admin.data){hide("Administrator access required.");await window.PIWSAdminAccess.denyPage(client,admin.reason,sessionUser);return false;}
     userId=sessionUser;return true;
   }
   function validatePayment(p){
@@ -136,11 +138,12 @@
   }
   async function initialize(){
     try{
-      if(!uuid.test(paymentId))throw Error("Open a verified test payment from Client Invoices.");
+
       if(!window.supabase?.createClient||!window.PIWS_SUPABASE_URL||!window.PIWS_SUPABASE_PUBLISHABLE_KEY)
         throw Error("PIWS configuration could not be loaded.");
       client=window.supabase.createClient(window.PIWS_SUPABASE_URL,window.PIWS_SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
       if(!await verify())return;
+      if(!uuid.test(paymentId))throw Error("Open a verified test payment from Client Invoices.");
       authorized=true;
       client.auth.onAuthStateChange((event,session)=>{
         if(authorized&&(event==="SIGNED_OUT"||(session?.user?.id&&session.user.id!==userId)))goLogin();
@@ -174,6 +177,5 @@
   });
   window.addEventListener("afterprint",resetPrint);
   window.addEventListener("pagehide",()=>hide("Receipt preview closed."));
-  window.addEventListener("pageshow",e=>{if(e.persisted)location.reload();});
   initialize();
 })();

@@ -52,12 +52,14 @@
     text("gate-message",message||"Contract preview closed.");
   }
   function goLogin(){
+    window.PIWSAdminAccess.seal("Administrator sign-in required.");
     hide("Administrator sign-in required.");location.replace("./");
   }
   function resetIdle(){
     if(!authorized||Date.now()-lastActivity<1000)return;
     lastActivity=Date.now();clearTimeout(idleTimer);
     idleTimer=setTimeout(async()=>{
+      window.PIWSAdminAccess.seal("Session expired.");
       hide("Session expired.");
       try{await client.auth.signOut({scope:"local"});}catch(e){console.error("PIWS contract sign-out:",e);}
       finally{goLogin();}
@@ -66,8 +68,8 @@
   async function verify(){
     const {data,error}=await client.auth.refreshSession();
     if(error||!data?.session?.user){goLogin();return false;}
-    const admin=await client.from("piws_admins").select("user_id").eq("user_id",data.session.user.id).maybeSingle();
-    if(admin.error||!admin.data){goLogin();return false;}
+    const admin = await window.PIWSAdminAccess.check(client, data.session.user.id, { unlock: true });
+    if(!admin.data){hide("Administrator access required.");await window.PIWSAdminAccess.denyPage(client,admin.reason,data.session.user.id);return false;}
     return true;
   }
   function validate(contract){
@@ -127,12 +129,13 @@
   }
   async function initialize(){
     try{
-      if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(contractId))
-        throw new Error("Open an approved test contract from Client Contracts.");
+
       if(!window.supabase?.createClient||!window.PIWS_SUPABASE_URL||!window.PIWS_SUPABASE_PUBLISHABLE_KEY)
         throw new Error("PIWS configuration could not be loaded.");
       client=window.supabase.createClient(window.PIWS_SUPABASE_URL,window.PIWS_SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
       if(!await verify())return;
+      if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(contractId))
+        throw new Error("Open an approved test contract from Client Contracts.");
       authorized=true;
       client.auth.onAuthStateChange(event=>{if(event==="SIGNED_OUT"&&authorized)goLogin();});
       ["mousemove","mousedown","keydown","touchstart","scroll"].forEach(name=>window.addEventListener(name,resetIdle,{passive:true}));
@@ -172,6 +175,5 @@
   });
   window.addEventListener("afterprint",resetPrint);
   window.addEventListener("pagehide",()=>hide("Contract preview closed."));
-  window.addEventListener("pageshow",event=>{if(event.persisted)location.reload();});
   initialize();
 })();

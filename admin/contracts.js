@@ -95,6 +95,7 @@
     hidePrivate();location.replace("./"+(reason?"?reason="+encodeURIComponent(reason):""));
   }
   async function signOut(reason="",scope="local") {
+    window.PIWSAdminAccess.seal("Signing out…");
     hidePrivate();
     try{if(client)await client.auth.signOut({scope});}
     catch(e){console.error("PIWS sign-out:",e);}
@@ -113,8 +114,9 @@
       const {data,error}=await client.auth.refreshSession();
       if(error||!data?.session?.user){goLogin();return;}
       currentUser=data.session.user;
-      const {data:admin,error:adminError}=await client.from("piws_admins").select("user_id,display_name").eq("user_id",currentUser.id).maybeSingle();
-      if(adminError||!admin){await signOut("unauthorized");return;}
+      const access = await window.PIWSAdminAccess.check(client, currentUser.id, { unlock: true });
+      const admin = access.data;
+      if (!admin) { await window.PIWSAdminAccess.denyPage(client, access.reason, currentUser.id); return; }
       administratorName=admin.display_name||"PIWS Administrator";
       $("admin-email").textContent=currentUser.email||"";
       authorized=true;gate.hidden=true;app.hidden=false;

@@ -1,13 +1,33 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-piws-admin-protected data-piws-admin-locked>
 
 <head>
+  <meta charset="UTF-8">
+  <!-- Fail closed before any JavaScript or remote assets load. -->
+  <style id="piws-admin-access-style">
+    #piws-admin-access-status { display: none !important; }
+    html[data-piws-admin-locked] body > :not(#piws-admin-access-status),
+    html[data-piws-admin-locked] dialog,
+    html[data-piws-admin-locked] dialog::backdrop { display: none !important; }
+    html[data-piws-admin-locked] #piws-admin-access-status {
+      display: block !important; box-sizing: border-box; max-width: 32rem;
+      margin: 12vh auto 0; padding: 1.25rem; text-align: center;
+      font: 1rem/1.5 system-ui, sans-serif; color: #1b2b3f; background: #fff;
+      border: 1px solid #c7d2df; border-radius: .75rem;
+    }
+    html[data-piws-admin-locked] #piws-admin-access-status a { color: #164e84; text-decoration: underline; }
+    html[data-piws-admin-mode="dark"][data-piws-admin-locked] #piws-admin-access-status { color: #e5edf7; background: #192638; border-color: #526579; }
+    html[data-piws-admin-mode="dark"][data-piws-admin-locked] #piws-admin-access-status a { color: #e5edf7; }
+    @media print { html[data-piws-admin-locked] #piws-admin-access-status { display: none !important; } }
+  </style>
+  <script src="admin-access.js?v=12E44C"></script>
+
 
   <!-- =====================================================
        BASIC PAGE SETTINGS
   ====================================================== -->
 
-  <meta charset="UTF-8">
+  
 
   <meta
     name="viewport"
@@ -79,7 +99,7 @@
   ====================================================== -->
 
   <script
-    src="employees.js"
+    src="employees.js?v=12E44C"
     defer
   ></script>
 
@@ -91,6 +111,11 @@
 
 
 <body class="admin-dashboard-page">
+  <section id="piws-admin-access-status" role="status" aria-live="polite">
+    <p id="piws-admin-access-message">Administrator access must be verified before this page opens.</p>
+    <a href="./">Return to administrator sign in</a>
+  </section>
+
 
 
   <!-- =====================================================

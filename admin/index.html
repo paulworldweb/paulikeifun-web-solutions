@@ -9,7 +9,8 @@
   <link rel="stylesheet" href="admin.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="../join-us/supabase-config.js"></script>
-  <script src="auth.js" defer></script>
+  <script src="admin-access.js?v=12E44C"></script>
+  <script src="auth.js?v=12E44C" defer></script>
   <!-- PIWS shared admin display and navigation -->
   <link rel="stylesheet" href="admin-ui.css">
   <script src="admin-ui.js"></script>
@@ -34,7 +35,7 @@
       <div id="login-view" class="auth-view">
         <p class="admin-section-label">Administrator Sign In</p>
         <h2>Welcome back</h2>
-        <form id="login-form" class="admin-form">
+        <form id="login-form" class="admin-form" method="post">
           <div class="admin-field">
             <label for="login-email">Email address</label>
             <input id="login-email"
@@ -49,7 +50,7 @@
             <input id="login-password" name="password" type="password" autocomplete="current-password" required />
           </div>
           <div id="login-message" class="admin-message" role="status" aria-live="polite"></div>
-          <button id="login-button" type="submit" class="admin-primary-button">Sign In</button>
+          <button id="login-button" type="submit" disabled class="admin-primary-button">Sign In</button>
           <button id="show-forgot-password" type="button" class="admin-text-button">Forgot password?</button>
         </form>
       </div>
@@ -58,7 +59,7 @@
         <p class="admin-section-label">Password Recovery</p>
         <h2>Reset your password</h2>
         <p class="admin-help-text">Enter your PIWS administrator email. Supabase will send a secure password-reset link.</p>
-        <form id="forgot-form" class="admin-form">
+        <form id="forgot-form" class="admin-form" method="post">
           <div class="admin-field">
             <label for="forgot-email">Email address</label>
             <input id="forgot-email"
@@ -69,7 +70,7 @@
                 required />
           </div>
           <div id="forgot-message" class="admin-message" role="status" aria-live="polite"></div>
-          <button id="forgot-button" type="submit" class="admin-primary-button">Send Reset Link</button>
+          <button id="forgot-button" type="submit" disabled class="admin-primary-button">Send Reset Link</button>
           <button id="back-to-login" type="button" class="admin-text-button">Back to sign in</button>
         </form>
       </div>
@@ -78,7 +79,7 @@
         <p id="password-view-label" class="admin-section-label">Account Setup</p>
         <h2 id="password-view-title">Create your password</h2>
         <p id="password-view-help" class="admin-help-text">Choose a strong password for your PIWS administrator account.</p>
-        <form id="password-form" class="admin-form">
+        <form id="password-form" class="admin-form" method="post">
           <div class="admin-field">
             <label for="new-password">New password</label>
             <input id="new-password" name="password" type="password" autocomplete="new-password" minlength="10" required />
@@ -89,7 +90,7 @@
           </div>
           <p class="admin-password-rule">Use at least 10 characters. A longer unique password is recommended.</p>
           <div id="password-message" class="admin-message" role="status" aria-live="polite"></div>
-          <button id="password-button" type="submit" class="admin-primary-button">Save Password</button>
+          <button id="password-button" type="submit" disabled class="admin-primary-button">Save Password</button>
         </form>
       </div>
 

@@ -519,18 +519,10 @@
     currentUser = session.user;
     adminEmail.textContent = currentUser.email || "";
 
-    const {
-      data: adminRecord,
-      error: adminError
-    } = await client
-      .from("piws_admins")
-      .select("user_id, display_name")
-      .eq("user_id", currentUser.id)
-      .maybeSingle();
-
-    if (adminError || !adminRecord) {
-      await client.auth.signOut({ scope: "local" });
-      location.replace("./?reason=unauthorized");
+    const access = await window.PIWSAdminAccess.check(client, currentUser.id, { unlock: true });
+    const adminRecord = access.data;
+    if (!adminRecord) {
+      await window.PIWSAdminAccess.denyPage(client, access.reason, currentUser.id);
       return;
     }
 
@@ -2251,6 +2243,7 @@
   ========================================================= */
 
   async function manualLogout() {
+    window.PIWSAdminAccess.seal("Signing out…");
     stopIdleProtection();
     try {
       await client.auth.signOut({ scope: "global" });
@@ -2260,6 +2253,7 @@
   }
 
   async function idleLogout() {
+    window.PIWSAdminAccess.seal("Signing out…");
     stopIdleProtection();
     try {
       await client.auth.signOut({ scope: "local" });

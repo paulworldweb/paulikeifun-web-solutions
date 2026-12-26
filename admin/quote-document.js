@@ -25,6 +25,7 @@
     text("gate-message",message); clearTimeout(idleTimer);
   }
   function goLogin() {
+    window.PIWSAdminAccess.seal("Administrator sign-in required.");
     hide("Administrator sign-in required.");
     location.replace("./");
   }
@@ -32,6 +33,7 @@
     if(!authorized || Date.now()-lastActivity < 1000) return;
     lastActivity = Date.now(); clearTimeout(idleTimer);
     idleTimer = setTimeout(async () => {
+      window.PIWSAdminAccess.seal("Session expired.");
       hide("Session expired.");
       try { await client.auth.signOut({scope:"local"}); } finally { goLogin(); }
     }, 30*60*1000);
@@ -39,8 +41,8 @@
   async function verify() {
     const {data:auth,error} = await client.auth.refreshSession();
     if(error || !auth?.session?.user) { goLogin(); return false; }
-    const result = await client.from("piws_admins").select("user_id").eq("user_id",auth.session.user.id).maybeSingle();
-    if(result.error || !result.data) { goLogin(); return false; }
+    const result = await window.PIWSAdminAccess.check(client, auth.session.user.id, { unlock: true });
+    if (!result.data) { hide("Administrator access required."); await window.PIWSAdminAccess.denyPage(client,result.reason,auth.session.user.id); return false; }
     return true;
   }
   async function readQuote() {
@@ -86,10 +88,11 @@
   }
   async function init() {
     try {
-      if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(quoteId)) throw new Error("Open a quotation from Quotes & Proposals.");
+
       if(!window.supabase?.createClient || !window.PIWS_SUPABASE_URL || !window.PIWS_SUPABASE_PUBLISHABLE_KEY) throw new Error("PIWS configuration could not be loaded.");
       client=window.supabase.createClient(window.PIWS_SUPABASE_URL,window.PIWS_SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
       if(!await verify()) return;
+      if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(quoteId)) throw new Error("Open a quotation from Quotes & Proposals.");
       authorized=true;
       client.auth.onAuthStateChange(event=>{if(event==="SIGNED_OUT" && authorized)goLogin();});
       ["mousemove","mousedown","keydown","touchstart","scroll"].forEach(name=>window.addEventListener(name,resetIdle,{passive:true}));

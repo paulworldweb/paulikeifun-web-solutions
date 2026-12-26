@@ -95,6 +95,7 @@
   }
   function goLogin(reason=""){hidePrivate();location.replace("./"+(reason?"?reason="+encodeURIComponent(reason):""));}
   async function signOut(reason=""){
+    window.PIWSAdminAccess.seal("Signing out…");
     hidePrivate();
     try{if(client)await client.auth.signOut({scope:"local"});}
     catch(e){console.error("PIWS sign-out",e);}
@@ -112,8 +113,8 @@
       const {data,error}=await client.auth.refreshSession();
       if(error||!data?.session?.user){goLogin();return;}
       user=data.session.user;
-      const admin=await client.from("piws_admins").select("user_id,display_name").eq("user_id",user.id).maybeSingle();
-      if(admin.error||!admin.data){await signOut("unauthorized");return;}
+      const admin = await window.PIWSAdminAccess.check(client, user.id, { unlock: true });
+      if (!admin.data) { await window.PIWSAdminAccess.denyPage(client, admin.reason, user.id); return; }
       administratorName=admin.data.display_name||"PIWS Administrator";
       $("admin-email").textContent=user.email||"";
       authorized=true;gate.hidden=true;app.hidden=false;
@@ -121,7 +122,6 @@
         if(authorized&&(event==="SIGNED_OUT"||(session?.user?.id&&session.user.id!==user.id)))goLogin();
       });
       ["mousemove","mousedown","keydown","touchstart","scroll"].forEach(n=>window.addEventListener(n,resetIdle,{passive:true}));
-      window.addEventListener("pageshow",e=>{if(e.persisted){hidePrivate();location.reload();}});
       resetIdle();await loadDashboard();
     }catch(e){
       hidePrivate();$("auth-message").textContent="Unable to verify administrator access.";
