@@ -87,7 +87,8 @@
       <div class="paging"><span id="lead-page-info" aria-live="polite"></span><div><button class="secondary" id="lead-prev" type="button">Previous</button><button class="secondary" id="lead-next" type="button">Next</button></div></div>
     </section>
     <section id="view-tasks" class="view card section-card" hidden>
-      <div class="section-heading"><div><h2>My assigned tasks</h2><p>Your assigned test project tasks. Task updates will be enabled in a later step.</p></div></div>
+      <div class="section-heading"><div><h2>My assigned tasks</h2><p>View and manage your assigned training project tasks.</p></div></div>
+      <p id="task-result" class="lead-notice" role="status" hidden></p>
       <div class="filters">
         <div><label for="task-search">Search tasks</label><input id="task-search" type="search" placeholder="Task, project, milestone"></div>
         <div><label for="task-status">Status</label><select id="task-status"><option value="">All statuses</option><option value="todo">To Do</option><option value="in_progress">In Progress</option><option value="blocked">Blocked</option><option value="completed">Completed</option><option value="cancelled">Cancelled</option></select></div>
@@ -132,7 +133,7 @@
     </form>
   </section>
   <section id="record-history" class="management-section" aria-labelledby="history-heading" hidden>
-    <div class="management-heading"><div><h3 id="history-heading">My activity history</h3><p class="field-help">Your own recorded activities on this assigned lead. Management-only notes are not displayed.</p></div>
+    <div class="management-heading"><div><h3 id="history-heading">My activity history</h3><p id="history-help" class="field-help">Your own recorded activities on this assigned lead. Management-only notes are not displayed.</p></div>
       <button id="history-refresh" type="button" class="secondary compact">Refresh activity</button></div>
     <p id="history-message" class="field-help" role="status" aria-live="polite"></p>
     <div id="history-list" class="history-list"></div>
