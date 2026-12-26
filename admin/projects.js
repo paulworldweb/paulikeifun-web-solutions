@@ -1,4 +1,4 @@
-/* PIWS Step 11D — TEST-only project planning, work items and guarded workflow.
+/* PIWS Step 12E.4.2 — TEST-only project management and verified employee actor labels.
    Existing Step 11A database is authoritative; no payment/contract/employee writes. */
 (() => {
   "use strict";
@@ -549,18 +549,46 @@
     finally{createBusy=false;if(authorized&&token===createToken&&createDialog.open)updateCreate();}
   }
 
+  // Use the existing admin-only directory; never guess the author from the
+  // current task assignee. Directory failure does not impede project review.
+  async function employeeActivityActors(){
+    const labels=new Map();let timer;
+    try{
+      const {data,error}=await Promise.race([client.rpc("piws_staff_admin_list_accounts"),
+        new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error("Directory unavailable")),5000);})]);
+      if(!error&&Array.isArray(data))for(const a of data){
+        if(typeof a.auth_user_id==="string"&&a.auth_user_id&&typeof a.full_name==="string"&&a.full_name.trim()&&
+          typeof a.employee_number==="string"&&a.employee_number.trim()&&typeof a.employee_id==="string"&&a.employee_id){
+          labels.set(a.auth_user_id,{label:a.full_name+" · Employee ("+a.employee_number+")",employeeId:a.employee_id});
+        }
+      }
+    }catch(_){}finally{if(timer!==undefined)clearTimeout(timer);}
+    return labels;
+  }
+  function activityActor(h){
+    const id=h.created_by;
+    if(!id)return "System / actor unavailable";
+    if(id===user.id)return administratorName;
+    const linked=active?.actors?.get(id);
+    // For the two employee task RPC event types, the historical assignee
+    // must agree with the current directory mapping; never infer the author
+    // from a task's present assignment or relinked account alone.
+    if(linked&&h.task_id&&["task_updated","task_status_changed"].includes(h.event_type)&&
+      h.old_assignee_id===linked.employeeId&&h.new_assignee_id===linked.employeeId)return linked.label;
+    return "PIWS user (identity unavailable)";
+  }
   async function fetchHistory(id,offset=0){return dataOrThrow(await client.from("project_activity_history").select(historyCols).eq("project_id",id).order("created_at",{ascending:false}).order("id",{ascending:false}).range(offset,offset+HISTORY_PAGE))||[];}
   async function fetchDetail(id){
     const p=dataOrThrow(await client.from("client_projects").select(projectCols).eq("id",id).eq("is_test",true).maybeSingle());
     if(!p)throw Error("Test project unavailable.");
-    const [t,c,es,history,ms,ts]=await Promise.all([
+    const [t,c,es,history,ms,ts,actors]=await Promise.all([
       client.from("piws_project_progress").select(progressCols).eq("project_id",id).eq("is_test",true).maybeSingle().then(dataOrThrow),
       client.from("client_contracts").select(contractCols).eq("id",p.contract_id).eq("is_test",true).maybeSingle().then(dataOrThrow),
       allRows(()=>client.from("piws_employees").select(employeeCols).order("id")),fetchHistory(id),
       allRows(()=>client.from("project_milestones").select(milestoneCols).eq("project_id",id).eq("is_test",true).order("due_date").order("id")),
-      allRows(()=>client.from("project_tasks").select(taskCols).eq("project_id",id).eq("is_test",true).order("due_date").order("id"))
+      allRows(()=>client.from("project_tasks").select(taskCols).eq("project_id",id).eq("is_test",true).order("due_date").order("id")),employeeActivityActors()
     ]);
-    reconcileProject(p,t,c);reconcileWork(p,t,ms,ts);return {project:p,total:t,contract:c,employees:mapBy(es,"id"),history,milestones:ms,tasks:ts};
+    reconcileProject(p,t,c);reconcileWork(p,t,ms,ts);return {project:p,total:t,contract:c,employees:mapBy(es,"id"),history,milestones:ms,tasks:ts,actors};
   }
   async function openDetail(id){
     if(!authorized||createDialog.open||detailDialog.open||detailLoading||detailBusy)return;
@@ -597,8 +625,8 @@
     const list=$("activity-list");list.replaceChildren();
     if(!historyRows.length)list.append(el("p","No activity recorded.","quote-empty"));
     for(const h of historyRows){
-      const card=el("article",null,"quote-activity"),actor=h.created_by===user.id?administratorName:"PIWS Administrator";
-      card.append(el("h4",eventLabels[h.event_type]||present(h.event_type)),el("p",date(h.created_at)+" · "+actor,"quote-muted"));
+      const card=el("article",null,"quote-activity"),actor=activityActor(h);
+      card.append(el("h4",h.event_type==="task_updated"&&typeof h.event_note==="string"&&h.event_note.startsWith("TEST employee task progress note: ")?"Employee progress note":eventLabels[h.event_type]||present(h.event_type)),el("p",date(h.created_at)+" · "+actor,"quote-muted"));
       const subject=h.task_id?active.tasks.find(t=>t.id===h.task_id):h.milestone_id?active.milestones.find(m=>m.id===h.milestone_id):null;
       if(subject)card.append(el("p",itemName(h.task_id?"task":"milestone",subject),"quote-muted"));
       if(h.old_status||h.new_status)card.append(el("p",h.old_status?words(h.old_status)+" → "+words(h.new_status):words(h.new_status)));
