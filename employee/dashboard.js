@@ -130,7 +130,7 @@
       }
       if(!Array.isArray(result.data)||result.data.length>limit) throw Error("Unexpected data");
       for(const row of result.data) {
-        if(!row || typeof row.id!=="string" || !row.id || seen.has(row.id) || (task && row.is_test!==true)) throw Error("Invalid record");
+        if(!row || typeof row.id!=="string" || !row.id || seen.has(row.id) || (task && row.is_test!==false)) throw Error("Invalid record");
         seen.add(row.id);
         const safe={};
         for(const field of fields) {
@@ -165,7 +165,7 @@
     $("record-shortcuts").hidden=false;
     set("jump-manage","Manage "+kind+" ↓");
     set("manage-heading","Manage "+kind);
-    set("history-help",kind==="lead"?"Your own recorded activities on this assigned lead. Management-only notes are not displayed.":"Updates and progress notes submitted by your own employee account on this assigned training task. Management-only notes are not displayed.");
+    set("history-help",kind==="lead"?"Your own recorded activities on this assigned lead. Management-only notes are not displayed.":"Updates and progress notes submitted by your own employee account on this assigned task. Management-only notes are not displayed.");
     $("manage-note").maxLength=kind==="task"?1000:2000;
     $("manage-note").placeholder=kind==="task"?"Describe the work completed, progress made, or reason for a blocker.":"Record relevant details about this customer interaction.";
     beginManagement(row);
@@ -204,7 +204,7 @@
   function overviewList(kind,records) {
     const wrap=$(kind+"-overview");
     wrap.replaceChildren();
-    if(!records.length) { wrap.append(elem("p","empty",kind==="lead"?"No assigned leads yet.":"No assigned test tasks yet.")); return; }
+    if(!records.length) { wrap.append(elem("p","empty",kind==="lead"?"No assigned leads yet.":"No assigned tasks yet.")); return; }
     records.slice(0,5).forEach(r=>{
       const preview=elem("div","preview-row"),left=names(kind,r);
       left.append(pill(r.status),elem("p","record-meta",kind==="lead"?"Follow-up: "+date(r.next_follow_up_at,true):"Due: "+date(r.due_date)));
@@ -552,7 +552,7 @@
   function currentManagedRecord(){return active&&currentRecord?(currentRecord.kind==="task"?tasks:leads).find(r=>r.id===currentRecord.id):null;}
   function recordEditable(kind,row){
     if(kind==="lead")return canManage(row.status);
-    return row.is_test===true&&row.project_status==="in_progress"&&Object.hasOwn(taskTransitions,row.status)&&
+    return row.is_test===false&&row.project_status==="in_progress"&&Object.hasOwn(taskTransitions,row.status)&&
       ((row.milestone_status===null&&row.milestone_title===null)||["todo","in_progress","blocked"].includes(row.milestone_status));
   }
   function manageKey(id,kind="lead"){
@@ -664,7 +664,7 @@
         payload:null,dirty:false,stale:false,blocked:false};
       managementDraft=d;
       if(!marker&&!d.editable){
-        set("manage-state",isTask?"Read only. Updates require an active task in an In Progress training project and an open milestone (or no milestone). You can still view your own activity history.":"This status is managed by PIWS administration. You can still view your own activity history.");
+        set("manage-state",isTask?"Read only. Updates require an active task in an In Progress project and an open milestone (or no milestone). You can still view your own activity history.":"This status is managed by PIWS administration. You can still view your own activity history.");
         updateManageControls();return;
       }
       if(!validVersion(version))throw Error("Record version unavailable");
@@ -887,7 +887,7 @@
         !taskActions.includes(row.action)||!validVersion(row.created_at)||
         !taskStatuses.includes(row.old_status)||!taskStatuses.includes(row.new_status)||
         typeof row.event_note!=="string"||row.event_note.length>4200)throw Error("Invalid task activity");
-      const change=row.action==="change_status",prefix=change?"TEST task status changed: ":"TEST employee task progress note: ";
+      const change=row.action==="change_status",prefix=change?"task status changed: ":"Employee task progress note: ";
       if(row.event_type!==(change?"task_status_changed":"task_updated")||!row.event_note.startsWith(prefix)||
         (change?!(taskTransitions[row.old_status]||[]).includes(row.new_status):row.new_status!==row.old_status)||
         !row.event_note.slice(prefix.length).trim())throw Error("Invalid task activity");

@@ -9,11 +9,11 @@
   <title>Employee Dashboard | PIWS</title>
   <script src="display.js"></script>
   <link rel="stylesheet" href="portal.css">
-  <link rel="stylesheet" href="dashboard.css">
+  <link rel="stylesheet" href="dashboard.css?v=12F3C">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0" defer></script>
   <script src="../join-us/supabase-config.js" defer></script>
   <script src="idle-session.js" defer></script>
-  <script src="dashboard.js" defer></script>
+  <script src="dashboard.js?v=12F3C" defer></script>
   <link rel="stylesheet" href="idle-session.css">
 </head>
 <body class="dashboard-page">
@@ -43,7 +43,7 @@
         <p class="identity-line" id="identity"></p>
       </div>
       <div class="heading-actions">
-        <span class="pill training">TRAINING WORKSPACE</span>
+        <span class="pill training">EMPLOYEE WORKSPACE</span>
         <button id="refresh" class="secondary" type="button">Refresh records</button>
       </div>
     </div>
@@ -58,7 +58,7 @@
       <div class="summary-grid">
         <article class="card summary-card"><p>Assigned leads</p><strong id="lead-count"></strong><small>Your assigned customer inquiries</small></article>
         <article class="card summary-card"><p>Follow-ups due</p><strong id="due-count"></strong><small>Scheduled up to now · WAT</small></article>
-        <article class="card summary-card"><p>Assigned test tasks</p><strong id="task-count"></strong><small>Tasks across your assigned projects</small></article>
+        <article class="card summary-card"><p>Assigned tasks</p><strong id="task-count"></strong><small>Tasks across your assigned projects</small></article>
         <article class="card summary-card"><p>Completed tasks</p><strong id="done-count"></strong><small id="task-progress-text"></small><progress id="task-progress" max="100" value="0" aria-label="Assigned task completion"></progress></article>
       </div>
       <div class="overview-grid">
@@ -87,7 +87,7 @@
       <div class="paging"><span id="lead-page-info" aria-live="polite"></span><div><button class="secondary" id="lead-prev" type="button">Previous</button><button class="secondary" id="lead-next" type="button">Next</button></div></div>
     </section>
     <section id="view-tasks" class="view card section-card" hidden>
-      <div class="section-heading"><div><h2>My assigned tasks</h2><p>View and manage your assigned training project tasks.</p></div></div>
+      <div class="section-heading"><div><h2>My assigned tasks</h2><p>View and manage your assigned project tasks.</p></div></div>
       <p id="task-result" class="lead-notice" role="status" hidden></p>
       <div class="filters">
         <div><label for="task-search">Search tasks</label><input id="task-search" type="search" placeholder="Task, project, milestone"></div>
@@ -170,7 +170,7 @@
         <div class="form-wide"><label for="create-conversation_note">Initial conversation note</label><textarea id="create-conversation_note" maxlength="2000" rows="3" placeholder="Record what you discussed with the prospect."></textarea><p class="field-help">Saved in the lead activity history for management review.</p></div>
       </div>
     </fieldset>
-    <p class="field-help">Training: use fictional contact details until PIWS approves live customer operations.</p>
+    <p class="field-help">Enter accurate client details. Use only information appropriate for business follow-up.</p>
     <div class="create-actions"><button id="cancel-create" type="button" class="secondary">Cancel</button><button id="submit-create" type="submit" class="primary compact">Create Lead</button></div>
   </form>
 </dialog>
