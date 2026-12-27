@@ -28,11 +28,11 @@
   <link rel="stylesheet" href="admin.css">
   <link rel="stylesheet" href="quotes.css">
   <link rel="stylesheet" href="admin-ui.css">
-  <link rel="stylesheet" href="projects.css?v=11D">
+  <link rel="stylesheet" href="projects.css?v=12F3C">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="../join-us/supabase-config.js"></script>
   <script src="admin-ui.js"></script>
-  <script defer src="projects.js?v=12E44C"></script>
+  <script defer src="projects.js?v=12F3C"></script>
 </head>
 <body class="admin-dashboard-page">
   <section id="piws-admin-access-status" role="status" aria-live="polite">
@@ -73,7 +73,7 @@
           <button id="refresh-projects" type="button" class="admin-secondary-button" disabled>Refresh Projects</button>
         </div>
       </section>
-      <aside class="project-test-notice"><strong>Development mode — TEST ONLY</strong><span>Fictional projects only. Workflow records simulate administrative decisions; they do not initiate actual work, collect funds or deliver anything to a client.</span></aside>
+      <aside class="project-test-notice"><strong>Project workflow</strong><span>Track genuine project decisions, tasks and progress. Status changes do not automatically perform work, collect funds or deliver anything.</span></aside>
       <section class="admin-stat-grid project-stat-grid" aria-label="Project summary">
         <article class="admin-stat-card"><span>Total Projects</span><strong id="count-all">—</strong></article>
         <article class="admin-stat-card"><span>Planning</span><strong id="count-planning">—</strong></article>
@@ -106,9 +106,9 @@
     </main>
   </div>
   <dialog id="create-dialog" class="admin-dialog quotes-dialog" aria-labelledby="create-heading">
-    <div class="admin-dialog-header"><div><p class="admin-eyebrow">Signed test contracts</p><h2 id="create-heading">Create Test Project</h2></div><button id="close-create" class="admin-dialog-close" type="button" aria-label="Close create project">×</button></div>
+    <div class="admin-dialog-header"><div><p class="admin-eyebrow">Signed contracts</p><h2 id="create-heading">Create Project</h2></div><button id="close-create" class="admin-dialog-close" type="button" aria-label="Close create project">×</button></div>
     <form id="create-form" class="quotes-stack">
-      <div class="admin-field"><label for="signed-contract">Signed contract *</label><select id="signed-contract" required disabled><option value="">Loading signed contracts…</option></select><p class="quotes-help">One project per signed test contract, including cancelled projects. Title and contract number are copied automatically.</p></div>
+      <div class="admin-field"><label for="signed-contract">Signed contract *</label><select id="signed-contract" required disabled><option value="">Loading signed contracts…</option></select><p class="quotes-help">One project per signed contract, including cancelled projects. Title and contract number are copied automatically.</p></div>
       <dl id="selected-contract-summary" class="quotes-summary" hidden></dl>
       <div class="quotes-grid">
         <div class="admin-field"><label for="create-lead">Project lead (optional)</label><select id="create-lead" disabled><option value="">Unassigned</option></select><p class="quotes-help">Assign an active employee or leave unassigned. This does not grant login access.</p></div>
@@ -116,7 +116,7 @@
         <div class="admin-field"><label for="create-start">Planned start date (WAT) *</label><input id="create-start" type="date" required></div>
         <div class="admin-field"><label for="create-due">Due date (WAT) *</label><input id="create-due" type="date" required></div>
       </div>
-      <div class="admin-field"><label for="create-notes">Private PIWS project notes</label><textarea id="create-notes" rows="3" maxlength="5000" placeholder="Optional fictional planning notes"></textarea></div>
+      <div class="admin-field"><label for="create-notes">Private PIWS project notes</label><textarea id="create-notes" rows="3" maxlength="5000" placeholder="Optional internal planning notes"></textarea></div>
       <div id="create-message" class="admin-message" role="status" aria-live="polite"></div>
       <div class="quotes-actions"><button id="cancel-create" type="button" class="admin-secondary-button">Close</button><button id="create-submit" type="submit" class="admin-primary-button admin-inline-button" disabled>Create Planning Project</button></div>
     </form>
@@ -130,7 +130,7 @@
         <dl id="project-summary" class="quotes-summary"></dl>
       </section>
       <section class="quotes-section">
-        <div class="quotes-section-heading"><h3>Signed contract scope</h3><p>Read-only. Change requests are not part of this test stage.</p></div>
+        <div class="quotes-section-heading"><h3>Signed contract scope</h3><p>Read-only. Manage scope changes separately using an agreed amendment.</p></div>
         <dl id="contract-summary" class="quotes-summary project-full-summary"></dl>
       </section>
       <section class="quotes-section">
@@ -145,7 +145,7 @@
         <p class="quotes-help">Cancelled tasks and milestones are excluded from completion totals. Progress is not proof of customer approval, payment or delivery.</p>
       </section>
       <section id="workflow-section" class="quotes-section quotes-stack">
-        <div class="quotes-section-heading"><h3>Project workflow</h3><p>Record simulated project status changes after reviewing the signed agreement.</p></div>
+        <div class="quotes-section-heading"><h3>Project workflow</h3><p>Record actual project status changes after reviewing the signed agreement.</p></div>
         <p class="quotes-help" id="workflow-help"></p>
         <dl id="workflow-summary" class="quotes-summary"></dl>
         <div id="workflow-message" class="admin-message" role="status" aria-live="polite"></div>
@@ -164,8 +164,8 @@
           </div>
           <div class="admin-field">
             <label for="workflow-note">Reason / workflow note *</label>
-            <textarea id="workflow-note" rows="3" maxlength="1000" placeholder="Record the decision and relevant evidence for this fictional workflow"></textarea>
-            <p class="quotes-help">Required and recorded in activity history. Use only fictional training evidence.</p>
+            <textarea id="workflow-note" rows="3" maxlength="1000" placeholder="Record the decision and relevant evidence for this workflow"></textarea>
+            <p class="quotes-help">Required and recorded in activity history. Record accurate decision details and supporting evidence.</p>
           </div>
           <label class="project-workflow-confirm"><input id="workflow-confirm" type="checkbox"><span id="workflow-confirm-text"></span></label>
           <div class="quotes-actions">

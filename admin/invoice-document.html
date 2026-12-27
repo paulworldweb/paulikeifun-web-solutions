@@ -24,11 +24,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
   <meta name="referrer" content="no-referrer">
-  <title>PIWS | Invoice — Test Copy</title>
-  <link rel="stylesheet" href="invoice-document.css">
+  <title>PIWS | Invoice</title>
+  <link rel="stylesheet" href="invoice-document.css?v=12F3C">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="../join-us/supabase-config.js"></script>
-  <script defer src="invoice-document.js?v=12E44C"></script>
+  <script defer src="invoice-document.js?v=12F3C"></script>
 </head>
 <body>
   <section id="piws-admin-access-status" role="status" aria-live="polite">
@@ -44,19 +44,19 @@
     </section>
     <div id="document-app" hidden>
       <div class="toolbar">
-        <div><a href="invoices.html">← Client Invoices</a><p>Preview the saved test invoice in its printable layout.</p></div>
+        <div><a href="invoices.html">← Client Invoices</a><p>Preview the saved invoice in its printable layout.</p></div>
         <button id="print-button" type="button" disabled>Print / Save PDF</button>
-        <p id="print-notice" class="notice" role="status" aria-live="polite">Test copy only. Printing does not issue, send, or collect payment.</p>
+        <p id="print-notice" class="notice" role="status" aria-live="polite">Printing does not issue, send, or collect payment.</p>
       </div>
-      <article class="sheet" aria-label="Test invoice">
+      <article class="sheet" aria-label="Invoice">
         <header class="masthead">
           <div class="brand">
             <img id="brand-logo" src="../images/logo.png" width="64" height="64" alt="PIWS logo">
             <div><strong>Paul Ikeifun Web Solutions</strong><p>Benin City, Edo State, Nigeria</p><p>paulikeifun.com</p></div>
           </div>
-          <div class="document-type">INVOICE<br><span>TEST COPY</span></div>
+          <div class="document-type">INVOICE</div>
         </header>
-        <div class="test-banner">TEST COPY — NOT FOR CLIENT DELIVERY OR PAYMENT</div>
+        
         <div class="intro">
           <div>
             <p class="caption">INSTALLMENT INVOICE</p>
@@ -66,7 +66,7 @@
           <dl class="reference">
             <div><dt>Invoice no.</dt><dd id="invoice-number"></dd></div>
             <div><dt>Contract no.</dt><dd id="contract-number"></dd></div>
-            <div><dt>Test issued</dt><dd id="issue-date"></dd></div>
+            <div><dt>Issued</dt><dd id="issue-date"></dd></div>
             <div><dt>Due date</dt><dd id="due-date"></dd></div>
             <div><dt>Currency</dt><dd>NGN</dd></div>
           </dl>
@@ -87,10 +87,10 @@
           </table>
           <dl class="totals">
             <div><dt>Invoice amount</dt><dd id="invoice-amount"></dd></div>
-            <div><dt>Verified test payments</dt><dd id="verified-amount"></dd></div>
-            <div class="total"><dt>Outstanding balance (test)</dt><dd id="balance-due"></dd></div>
+            <div><dt>Verified payments</dt><dd id="verified-amount"></dd></div>
+            <div class="total"><dt>Outstanding balance</dt><dd id="balance-due"></dd></div>
           </dl>
-          <p class="as-of">Balance checked: <span id="checked-at"></span>. Only verified test payments are included.</p>
+          <p class="as-of">Balance checked: <span id="checked-at"></span>. Only verified payments are included.</p>
         </section>
         <section class="terms">
           <h2>Contract reference</h2>
@@ -101,10 +101,10 @@
           <p class="multiline" id="payment-terms"></p>
         </section>
         <section class="test-payment">
-          <h2>Test payment notice</h2>
-          <p>No payment is requested or accepted with this copy. It is not a tax invoice, a payment receipt, or confirmation of funds received. No bank details are included.</p>
+          <h2>Payment instructions</h2>
+          <p>Pay according to the agreed payment terms and confirm the amount and payment instructions directly with PIWS. This document does not confirm funds received.</p>
         </section>
-        <footer><p>Development test document. All amounts are in Nigerian naira (NGN). Do not deliver this copy to a real client.</p><p class="footer-brand">PIWS · Paul Ikeifun Web Solutions · paulikeifun.com</p></footer>
+        <footer><p>All amounts are in Nigerian naira (NGN). This invoice is not a payment receipt.</p><p class="footer-brand">PIWS · Paul Ikeifun Web Solutions · paulikeifun.com</p></footer>
       </article>
     </div>
     <p class="print-blocked">Use the Print / Save PDF button in the authorized invoice preview.</p>

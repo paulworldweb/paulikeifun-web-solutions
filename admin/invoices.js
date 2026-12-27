@@ -1,19 +1,19 @@
-/* PIWS Step 10E | TEST-only invoices and manual fictional payment records.
-   Step 10A RLS, triggers and views remain authoritative. No real collection, verification or refund. */
+/* PIWS Step 10E | Production invoices and manual payment records.
+   Step 10A RLS, triggers and views remain authoritative. No automated collection, bank verification or refund. */
 (() => {
   "use strict";
   const $ = id => document.getElementById(id);
   const app = $("invoices-app"), gate = $("auth-gate");
   const createDialog = $("create-dialog"), detailDialog = $("detail-dialog");
   const PAGE_SIZE = 25, HISTORY_PAGE = 20, PAYMENT_PAGE = 10, IDLE_TIMEOUT = 30 * 60 * 1000;
-  const statuses = {draft:"Draft",issued:"Issued (test)",cancelled:"Cancelled",unpaid:"Unpaid",partially_paid:"Partially Paid",paid:"Paid",overdue:"Overdue",pending:"Pending",verified:"Verified (test)",voided:"Voided",reversed:"Reversed"};
+  const statuses = {draft:"Draft",issued:"Issued",cancelled:"Cancelled",unpaid:"Unpaid",partially_paid:"Partially Paid",paid:"Paid",overdue:"Overdue",pending:"Pending",verified:"Verified",voided:"Voided",reversed:"Reversed"};
   const eventLabels = {invoice_created:"Invoice created",invoice_updated:"Invoice details updated",invoice_status_changed:"Invoice status changed",payment_recorded:"Payment recorded",payment_status_changed:"Payment status changed"};
   const contractCols = "id,contract_number,title,client_legal_name,client_business_name,client_contact_name,payment_terms,total,currency,is_test,status,signed_at,signed_recorded_by";
   const invoiceCols = "id,invoice_number,contract_id,source_contract_number,contract_total,currency,is_test,description,amount,due_date,status,private_notes,cancellation_reason,created_at,updated_at,issued_at,cancelled_at";
   const totalsCols = "invoice_id,invoice_number,contract_id,currency,is_test,invoice_status,due_date,invoice_amount,verified_amount,pending_amount,balance_due,available_to_record,payment_status,is_overdue";
   const billingCols = "contract_id,contract_number,currency,is_test,contract_total,allocated_amount,issued_amount,verified_amount,pending_amount,issued_balance_due,remaining_to_invoice,remaining_contract_balance";
   const paymentCols = "id,payment_number,receipt_number,invoice_id,currency,is_test,amount,payment_method,payment_reference,payment_date,status,private_notes,correction_reason,created_at,updated_at,verified_at,closed_at";
-  const methods = {bank_transfer:"Bank transfer (test)",cash:"Cash (test)",other:"Other (test)"};
+  const methods = {bank_transfer:"Bank transfer",cash:"Cash",other:"Other"};
   const historyCols = "id,invoice_id,payment_id,event_type,event_note,old_status,new_status,old_amount,new_amount,created_by,created_at";
   const integerFormat = new Intl.NumberFormat("en-NG",{maximumFractionDigits:0});
   const dateFormat = new Intl.DateTimeFormat("en-NG",{dateStyle:"medium",timeZone:"UTC"});
@@ -135,9 +135,9 @@
     listPromise=(async()=>{
       try{
         const [rows,ts,cs]=await Promise.all([
-          allRows(()=>client.from("client_invoices").select(invoiceCols).eq("is_test",true).order("created_at",{ascending:false}).order("id")),
-          allRows(()=>client.from("piws_invoice_totals").select(totalsCols).eq("is_test",true).order("invoice_id")),
-          allRows(()=>client.from("client_contracts").select(contractCols).eq("is_test",true).order("id"))
+          allRows(()=>client.from("client_invoices").select(invoiceCols).eq("is_test",false).order("created_at",{ascending:false}).order("id")),
+          allRows(()=>client.from("piws_invoice_totals").select(totalsCols).eq("is_test",false).order("invoice_id")),
+          allRows(()=>client.from("client_contracts").select(contractCols).eq("is_test",false).order("id"))
         ]);
         if(!authorized)return false;
         const tmap=new Map(ts.map(t=>[t.invoice_id,t])), cmap=new Map(cs.map(c=>[c.id,c]));
@@ -179,12 +179,12 @@
     $("page-label").textContent=matching.length?"Showing "+(page*PAGE_SIZE+1)+"–"+Math.min((page+1)*PAGE_SIZE,matching.length)+" of "+matching.length:"No invoices to display";
     $("previous-page").disabled=page===0;$("next-page").disabled=page===last;
     if(!matching.length){
-      const tr=el("tr"),td=el("td",listFailed?"Unable to load invoices.":invoices.length?"No matching invoices.":"No invoices yet. Create a test invoice from a signed contract.","admin-empty-cell");
+      const tr=el("tr"),td=el("td",listFailed?"Unable to load invoices.":invoices.length?"No matching invoices.":"No invoices yet. Create an invoice from a signed contract.","admin-empty-cell");
       td.colSpan=7;tr.append(td);body.append(tr);return;
     }
     for(const i of matching.slice(page*PAGE_SIZE,(page+1)*PAGE_SIZE)){
       const c=contracts.get(i.contract_id),t=totals.get(i.id),tr=el("tr"),ref=el("div"),src=el("div");
-      ref.append(el("div",i.description,"quote-title"),el("span",i.invoice_number,"quote-number"),el("span","TEST ONLY","quote-muted"));
+      ref.append(el("div",i.description,"quote-title"),el("span",i.invoice_number,"quote-number"));
       src.append(el("div",i.source_contract_number,"quote-title"),el("span",clientName(c),"quote-muted"),el("span",present(c?.title),"quote-muted"));
       tr.append(cell("Invoice",ref),cell("Contract / client",src),cell("Amount",money(i.amount)),
         cell("Balance due",i.status==="issued"?money(t.balance_due):"—"),cell("Due date",date(i.due_date)),
@@ -201,16 +201,16 @@
     $("create-submit").disabled=true;message("create-message");createDialog.showModal();createDialog.scrollTop=0;
     try{
       const [cs,bs]=await Promise.all([
-        allRows(()=>client.from("client_contracts").select(contractCols).eq("is_test",true).eq("status","signed").order("contract_number").order("id")),
-        allRows(()=>client.from("piws_contract_billing_totals").select(billingCols).eq("is_test",true).order("contract_id"))
+        allRows(()=>client.from("client_contracts").select(contractCols).eq("is_test",false).eq("status","signed").order("contract_number").order("id")),
+        allRows(()=>client.from("piws_contract_billing_totals").select(billingCols).eq("is_test",false).order("contract_id"))
       ]);
       if(!authorized||token!==createToken||!createDialog.open)return;
       const map=new Map(bs.map(b=>[b.contract_id,b]));
       eligible=cs.filter(c=>c.signed_at&&c.signed_recorded_by&&map.has(c.id)&&cents(map.get(c.id).remaining_to_invoice)>0n)
         .map(c=>({contract:c,billing:map.get(c.id)}));
-      $("signed-contract").replaceChildren(new Option("Select a signed test contract",""));
+      $("signed-contract").replaceChildren(new Option("Select a signed contract",""));
       for(const {contract:c,billing:b} of eligible)$("signed-contract").add(new Option([c.contract_number,clientName(c),money(b.remaining_to_invoice)+" available"].join(" • "),c.id));
-      if(!eligible.length)message("create-message","No signed test contracts with an available invoice allocation. Check the signed contract and its existing invoices.","info");
+      if(!eligible.length)message("create-message","No signed contracts with an available invoice allocation. Check the signed contract and its existing invoices.","info");
     }catch(e){
       if(authorized&&token===createToken)message("create-message","Unable to load eligible contracts: "+errorText(e),"error");
     }finally{
@@ -224,7 +224,7 @@
     $("selected-contract-summary").hidden=!row;
     if(row){
       const c=row.contract,b=row.billing;
-      facts($("selected-contract-summary"),[["Contract",c.contract_number],["Project",c.title],["Client",clientName(c)],["Signed (test)",date(c.signed_at)],["Contract total",money(b.contract_total)],["Existing allocation",money(b.allocated_amount)],["Available to invoice",money(b.remaining_to_invoice)],["Agreed payment terms",c.payment_terms]]);
+      facts($("selected-contract-summary"),[["Contract",c.contract_number],["Project",c.title],["Client",clientName(c)],["Signed",date(c.signed_at)],["Contract total",money(b.contract_total)],["Existing allocation",money(b.allocated_amount)],["Available to invoice",money(b.remaining_to_invoice)],["Agreed payment terms",c.payment_terms]]);
     }
     let ok=false,preview="";
     if(row){
@@ -244,7 +244,7 @@
     const row=selected();
     let amount;
     try{
-      if(!row)throw Error("Select a signed test contract.");
+      if(!row)throw Error("Select a signed contract.");
       const c=cents($("create-amount").value);
       if(c<=0n||c>cents(row.billing.remaining_to_invoice))throw Error("Amount exceeds the available allocation or is invalid.");
       amount=decimal(c);
@@ -261,7 +261,7 @@
       if(!authorized)return;
       createDialog.close();eligible=[];page=0;await loadDashboard();
       if(!authorized)return;
-      message("dashboard-message",result.invoice_number+" created as a test draft.","success");
+      message("dashboard-message",result.invoice_number+" created as a draft.","success");
       await openDetail(result.id);
     }catch(err){
       if(authorized)message("create-message","Unable to create draft: "+errorText(err)+". Close and refresh the invoice list before retrying to check whether the draft was saved.","error");
@@ -277,10 +277,10 @@
   }
   async function fetchDetail(id){
     const [ir,tr,hr,ps]=await Promise.all([
-      client.from("client_invoices").select(invoiceCols).eq("id",id).eq("is_test",true).single(),
-      client.from("piws_invoice_totals").select(totalsCols).eq("invoice_id",id).eq("is_test",true).single(),
+      client.from("client_invoices").select(invoiceCols).eq("id",id).eq("is_test",false).single(),
+      client.from("piws_invoice_totals").select(totalsCols).eq("invoice_id",id).eq("is_test",false).single(),
       fetchHistory(id),
-      allRows(()=>client.from("invoice_payments").select(paymentCols).eq("invoice_id",id).eq("is_test",true).order("created_at",{ascending:false}).order("id"))
+      allRows(()=>client.from("invoice_payments").select(paymentCols).eq("invoice_id",id).eq("is_test",false).order("created_at",{ascending:false}).order("id"))
     ]);
     const i=dataOrThrow(ir),t=dataOrThrow(tr);
     if(!i||!t||t.invoice_status!==i.status||cents(t.invoice_amount)!==cents(i.amount))throw Error("Invoice detail and database totals do not match. Reopen to refresh.");
@@ -288,8 +288,8 @@
     if(sumPayment("verified")!==cents(t.verified_amount)||sumPayment("pending")!==cents(t.pending_amount))
       throw Error("Payment records and database totals do not match. Close and reopen to refresh.");
     const [cr,br]=await Promise.all([
-      client.from("client_contracts").select(contractCols).eq("id",i.contract_id).eq("is_test",true).single(),
-      client.from("piws_contract_billing_totals").select(billingCols).eq("contract_id",i.contract_id).eq("is_test",true).single()
+      client.from("client_contracts").select(contractCols).eq("id",i.contract_id).eq("is_test",false).single(),
+      client.from("piws_contract_billing_totals").select(billingCols).eq("contract_id",i.contract_id).eq("is_test",false).single()
     ]);
     return {invoice:i,total:t,contract:dataOrThrow(cr),billing:dataOrThrow(br),history:hr,payments:ps};
   }
@@ -321,8 +321,8 @@
   function renderDetail(result){
     active=result;const {invoice:i,total:t,contract:c,billing:b}=active;
     $("detail-ref").textContent=i.invoice_number;$("detail-heading").textContent=i.description;
-    $("detail-status").replaceChildren(el("span","TEST ONLY","invoice-test-tag"),statusGroup(i,t));
-    facts($("invoice-summary"),[["Source contract",i.source_contract_number],["Client",clientName(c)],["Project",c.title],["Created",date(i.created_at)],["Issued (test)",date(i.issued_at)],["Due date",date(i.due_date)],...(i.status==="cancelled"?[["Cancelled",date(i.cancelled_at)],["Cancellation reason",i.cancellation_reason]]:[])]);
+    $("detail-status").replaceChildren(statusGroup(i,t));
+    facts($("invoice-summary"),[["Source contract",i.source_contract_number],["Client",clientName(c)],["Project",c.title],["Created",date(i.created_at)],["Issued",date(i.issued_at)],["Due date",date(i.due_date)],...(i.status==="cancelled"?[["Cancelled",date(i.cancelled_at)],["Cancellation reason",i.cancellation_reason]]:[])]);
     facts($("billing-summary"),[["Contract total",money(b.contract_total)],["Allocated (including drafts)",money(b.allocated_amount)],["Unallocated",money(b.remaining_to_invoice)],["Verified payments",money(b.verified_amount)],["Contract balance",money(b.remaining_contract_balance)],["Agreed payment terms",c.payment_terms]]);
     facts($("payment-summary"),[["Invoice amount",money(i.amount)],["Pending verification",money(t.pending_amount)],["Verified payments",money(t.verified_amount)],["Balance due",i.status==="issued"?money(t.balance_due):"Not payable ("+words(i.status)+")"],["Available to record",i.status==="issued"?money(t.available_to_record):"—"],["Payment status",words(t.payment_status)],["Overdue",t.is_overdue?"Yes":"No"]]);
     const draft=i.status==="draft",closed=i.status==="cancelled";
@@ -332,7 +332,7 @@
     $("edit-help").textContent=draft?"Edit draft details before issuing.":closed?"Cancelled invoices are locked.":"Issued invoice terms are locked; only private notes may be saved.";
     $("cancel-form").hidden=true;$("cancel-reason").value="";
     const action=$("workflow-actions");action.replaceChildren();
-    if(i.status==="issued"&&i.is_test===true){
+    if(i.status==="issued"&&i.is_test===false){
       const preview=el("a","Preview / Save PDF","admin-secondary-button");
       preview.href="invoice-document.html?id="+encodeURIComponent(i.id);
       preview.target="_blank";preview.rel="noopener noreferrer";
@@ -341,7 +341,7 @@
       });
       action.append(preview);
     }
-    if(draft)action.append(button("Issue Test Invoice","admin-primary-button admin-inline-button",issueInvoice));
+    if(draft)action.append(button("Issue Invoice","admin-primary-button admin-inline-button",issueInvoice));
     if(!closed){
       const cancel=button("Cancel Invoice","admin-danger-button",()=>{
         if(detailBusy)return;
@@ -349,8 +349,8 @@
         $("cancel-form").hidden=false;$("cancel-reason").focus();
       });
       cancel.disabled=cents(t.pending_amount)>0n||cents(t.verified_amount)>0n;action.append(cancel);
-      if(cancel.disabled) $("workflow-help").textContent="Resolve pending or verified test payments before cancellation.";
-      else $("workflow-help").textContent=draft?"Issue when ready, or cancel to release the draft allocation.":"Issued for testing; cancellation requires a reason.";
+      if(cancel.disabled) $("workflow-help").textContent="Resolve pending or verified payments before cancellation.";
+      else $("workflow-help").textContent=draft?"Issue when ready, or cancel to release the draft allocation.":"Issued; cancellation requires a reason.";
     }else $("workflow-help").textContent="Cancelled invoices remain in the audit history; allocation is released.";
     historyRows=result.history.slice(0,HISTORY_PAGE);historyMore=result.history.length>HISTORY_PAGE;renderHistory();
     baseline=formState();resetPaymentForm();paymentPage=0;clearCorrection();renderPayments();$("detail-content").hidden=false;
@@ -415,7 +415,7 @@
     }
   }
   async function updateInvoice(payload,success){
-    if((paymentDraft()||correction)&&!confirm("Discard the unsaved test payment or correction form?"))return;
+    if((paymentDraft()||correction)&&!confirm("Discard the unsaved payment or correction form?"))return;
     await runMutation(i=>client.from("client_invoices").update(payload).eq("id",i.id).eq("updated_at",i.updated_at).eq("status",i.status).select("id").maybeSingle(),success);
   }
   function resetPaymentForm(){
@@ -425,25 +425,25 @@
   function paymentDraft(){return !$( "payment-form").hidden&&(["payment-amount","payment-method","payment-reference","payment-notes"].some(id=>$(id).value.trim())||$("payment-date").value!==todayWAT());}
   function clearCorrection(){correction=null;$("correction-form").hidden=true;$("correction-reason").value="";$("correction-heading").textContent="";$("correction-help").textContent="";}
   function paymentInput(){
-    if(!active||active.invoice.status!=="issued"||active.invoice.is_test!==true)throw Error("An issued TEST invoice is required.");
+    if(!active||active.invoice.status!=="issued"||active.invoice.is_test!==false)throw Error("An issued production invoice is required.");
     const max=cents(active.total.available_to_record),a=cents($("payment-amount").value);
     if(a<=0n||a>max)throw Error("Enter a positive amount no greater than "+currencyCents(max)+".");
     const method=$("payment-method").value,ref=$("payment-reference").value.trim().toUpperCase(),dt=$("payment-date").value;
-    if(!Object.hasOwn(methods,method))throw Error("Select a fictional payment method.");
-    if(ref.length>120||!/^TEST-[A-Z0-9][A-Z0-9._-]*$/.test(ref))throw Error("Use a unique fictional reference beginning TEST- (letters, digits, dot, underscore or hyphen).");
-    if(!validDate(dt)||dt>todayWAT())throw Error("Choose a valid test date no later than today (WAT).");
+    if(!Object.hasOwn(methods,method))throw Error("Select a payment method.");
+    if(ref.length>120||! /^[A-Z0-9][A-Z0-9._/-]*$/.test(ref)||/^TEST-/.test(ref))throw Error("Use the unique bank transaction reference or internal payment reference (letters, digits, dot, underscore, slash or hyphen). TEST- references are not allowed.");
+    if(!validDate(dt)||dt>todayWAT())throw Error("Choose a valid payment date no later than today (WAT).");
     const notes=$("payment-notes").value.trim();
-    if(notes.length>5000)throw Error("Test notes are too long.");
+    if(notes.length>5000)throw Error("Private notes are too long.");
     return {invoice_id:active.invoice.id,amount:decimal(a),payment_method:method,payment_reference:ref,payment_date:dt,private_notes:notes||null};
   }
   function updatePaymentForm(){
-    const allowed=!!active&&active.invoice.status==="issued"&&active.invoice.is_test===true&&cents(active.total.available_to_record)>0n;
+    const allowed=!!active&&active.invoice.status==="issued"&&active.invoice.is_test===false&&cents(active.total.available_to_record)>0n;
     $("payment-form").hidden=!allowed;
     let valid=false;
     if(allowed){
       const max=cents(active.total.available_to_record);
       try{const payload=paymentInput();valid=true;$("payment-preview").textContent="Available after recording: "+currencyCents(max-cents(payload.amount))+" (invoice balance remains unchanged until verification).";}
-      catch(e){$("payment-preview").textContent="Available: "+currencyCents(max)+". "+($("payment-amount").value?errorText(e):"Enter the fictional payment amount and details.");}
+      catch(e){$("payment-preview").textContent="Available: "+currencyCents(max)+". "+($("payment-amount").value?errorText(e):"Enter the payment amount and details.");}
     }
     $("record-payment").disabled=!allowed||!valid||detailBusy;
   }
@@ -457,21 +457,21 @@
   function renderPayments(){
     if(!active)return;
     const {invoice:i,total:t,payments:ps}=active,n=$("payment-list");
-    $("payment-help").textContent=i.status!=="issued"?"Payments can only be recorded against issued test invoices.":cents(t.available_to_record)===0n?"No additional payment amount is available. Review existing entries.":"Use fictional values only. Verification is a simulation, not a bank or cash check.";
+    $("payment-help").textContent=i.status!=="issued"?"Payments can only be recorded against issued invoices.":cents(t.available_to_record)===0n?"No additional payment amount is available. Review existing entries.":"Enter actual received payment details. Verify against your bank records or cash evidence outside this system.";
     paymentPage=Math.min(Math.max(0,paymentPage),Math.max(0,Math.ceil(ps.length/PAYMENT_PAGE)-1));
     n.replaceChildren();
-    if(!ps.length)n.append(el("p","No test payments recorded.","quote-empty"));
+    if(!ps.length)n.append(el("p","No payments recorded.","quote-empty"));
     for(const p of ps.slice(paymentPage*PAYMENT_PAGE,(paymentPage+1)*PAYMENT_PAGE)){
       const card=el("article",null,"invoice-payment-card"),head=el("div",null,"quotes-section-heading");
       head.append(el("h4",p.payment_number+" • "+money(p.amount)),badge(p.status));
       const d=el("dl",null,"quotes-summary");
-      facts(d,[["Test reference",p.payment_reference],["Method",methods[p.payment_method]],["Payment date",date(p.payment_date)],["Recorded",date(p.created_at)],...(p.verified_at?[["Verified (test)",date(p.verified_at)],["Receipt number",p.receipt_number]]:[]),...(p.closed_at?[["Closed",date(p.closed_at)],["Correction reason",p.correction_reason]]:[]),...(p.private_notes?[["Private test notes",p.private_notes]]:[])]);
+      facts(d,[["Payment reference",p.payment_reference],["Method",methods[p.payment_method]],["Payment date",date(p.payment_date)],["Recorded",date(p.created_at)],...(p.verified_at?[["Verified",date(p.verified_at)],["Receipt number",p.receipt_number]]:[]),...(p.closed_at?[["Closed",date(p.closed_at)],["Correction reason",p.correction_reason]]:[]),...(p.private_notes?[["Private notes",p.private_notes]]:[])]);
       card.append(head,d);
       const actions=el("div",null,"quotes-actions");
       if(i.status==="issued"&&p.status==="pending"){
-        actions.append(button("Verify Test Payment","admin-primary-button admin-inline-button",()=>verifyPayment(p)),button("Void Pending Entry","admin-danger-button",()=>startCorrection(p)));
+        actions.append(button("Verify Payment","admin-primary-button admin-inline-button",()=>verifyPayment(p)),button("Void Pending Entry","admin-danger-button",()=>startCorrection(p)));
       }else if(i.status==="issued"&&p.status==="verified"){
-        if(p.is_test===true&&p.currency==="NGN"&&p.receipt_number&&p.verified_at&&!p.closed_at){
+        if(p.is_test===false&&p.currency==="NGN"&&p.receipt_number&&p.verified_at&&!p.closed_at){
           const receipt=el("a","Preview / Save Receipt","admin-secondary-button");
           receipt.href="receipt-document.html?id="+encodeURIComponent(p.id);
           receipt.target="_blank";receipt.rel="noopener noreferrer";
@@ -482,10 +482,10 @@
           });
           actions.append(receipt);
         }
-        actions.append(button("Reverse Test Payment","admin-danger-button",()=>startCorrection(p)));
+        actions.append(button("Reverse Payment","admin-danger-button",()=>startCorrection(p)));
       }
       if(actions.children.length)card.append(actions);
-      if(p.status==="verified")card.append(el("p","Receipt is for this individual fictional payment only. The preview rechecks its current status before printing.","quotes-help"));
+      if(p.status==="verified")card.append(el("p","Receipt is for this individual verified payment only. The preview rechecks its current status before printing.","quotes-help"));
       if(p.status==="reversed")card.append(el("p","Reversed — original receipt reference retained; active receipt unavailable. No refund was performed.","quotes-help"));
       n.append(card);
     }
@@ -502,32 +502,32 @@
     let payload;
     try{payload=paymentInput();}catch(e){message("detail-message",errorText(e),"error");return;}
     if(correction&&!confirm("Discard the unfinished correction?"))return;
-    if(!confirm("Record fictional payment of "+money(payload.amount)+" as Pending? No actual money is received or verified."))return;
-    await runMutation(()=>client.from("invoice_payments").insert(payload).select("id").single(),"Test payment recorded as Pending. Verified balance is unchanged.");
+    if(!confirm("Record payment of "+money(payload.amount)+" as Pending? Confirm the details; the paid balance changes only after verification."))return;
+    await runMutation(()=>client.from("invoice_payments").insert(payload).select("id").single(),"Payment recorded as Pending. Verified balance is unchanged.");
   }
   async function verifyPayment(p){
     if(!paymentActionAllowed()||p.status!=="pending")return;
     if((paymentDraft()||correction)&&!confirm("Discard the unfinished payment or correction form?"))return;
-    if(!confirm("Simulate verification of "+p.payment_number+" ("+money(p.amount)+")? This is a fictional payment, not evidence of funds received."))return;
-    await updatePayment(p,{status:"verified"},"Test payment verified. The invoice balance and test receipt reference have been updated.");
+    if(!confirm("Verify "+p.payment_number+" ("+money(p.amount)+")? Confirm you have independently checked the funds received and the transaction details."))return;
+    await updatePayment(p,{status:"verified"},"Payment verified. The invoice balance and receipt reference have been updated.");
   }
   function startCorrection(p){
     if(!paymentActionAllowed()||!["pending","verified"].includes(p.status))return;
     if(correction&&!confirm("Replace the unfinished correction?"))return;
     correction=p;const verify=p.status==="verified";
     $("correction-heading").textContent=(verify?"Reverse ":"Void ")+p.payment_number+" • "+money(p.amount);
-    $("correction-help").textContent=verify?"This removes the fictional verified amount from the paid total. It does not perform a refund.":"This releases the reserved pending amount. The original entry remains in history.";
-    $("confirm-correction").textContent=verify?"Confirm Test Reversal":"Confirm Test Void";
+    $("correction-help").textContent=verify?"This removes the verified amount from the paid total. It does not perform a refund.":"This releases the reserved pending amount. The original entry remains in history.";
+    $("confirm-correction").textContent=verify?"Confirm Reversal":"Confirm Void";
     $("correction-reason").value="";$("correction-form").hidden=false;$("correction-reason").focus();
   }
   async function correctPayment(e){
     e.preventDefault();if(!correction||!paymentActionAllowed())return;
     const reason=$("correction-reason").value.trim(),p=correction;
     if(!reason||reason.length>1000){message("detail-message","Enter a correction reason (maximum 1000 characters).","error");return;}
-    if(paymentDraft()&&!confirm("Discard the unsaved test payment form?"))return;
+    if(paymentDraft()&&!confirm("Discard the unsaved payment form?"))return;
     const status=p.status==="pending"?"voided":"reversed";
-    if(!confirm("Confirm fictional "+status+" entry? This is permanent in the test records and performs no refund."))return;
-    await updatePayment(p,{status,correction_reason:reason},"Test payment "+status+". Original record and audit history retained.");
+    if(!confirm("Confirm "+status+" entry? This is permanent in the payment records and performs no refund."))return;
+    await updatePayment(p,{status,correction_reason:reason},"Payment "+status+". Original record and audit history retained.");
   }
   async function updatePayment(p,payload,success){
     await runMutation(i=>client.from("invoice_payments").update(payload).eq("id",p.id).eq("invoice_id",i.id).eq("status",p.status).eq("updated_at",p.updated_at).select("id").maybeSingle(),success);
@@ -551,8 +551,8 @@
     if(!active||active.invoice.status!=="draft"||detailBusy)return;
     if(formState()!==baseline){message("detail-message","Save your changes before issuing the invoice.","error");return;}
     if(active.invoice.due_date<todayWAT()){message("detail-message","Save a due date today or later (WAT) before issuing.","error");return;}
-    if(!confirm("Issue this fictional TEST invoice for "+money(active.invoice.amount)+"? No email is sent and no payment is collected."))return;
-    await updateInvoice({status:"issued"},"Test invoice issued. No real invoice was sent.");
+    if(!confirm("Issue this invoice for "+money(active.invoice.amount)+"? No email is sent and no payment is collected."))return;
+    await updateInvoice({status:"issued"},"Invoice issued. Download the PDF and send it to the client externally.");
   }
   async function cancelInvoice(e){
     e.preventDefault();if(!active||detailBusy||!authorized||active.invoice.status==="cancelled")return;
@@ -560,7 +560,7 @@
     if(!reason){message("detail-message","Enter a cancellation reason.","error");return;}
     if(formState()!==baseline){message("detail-message","Save or discard unsaved edits before cancellation.","error");return;}
     if(cents(active.total.pending_amount)>0n||cents(active.total.verified_amount)>0n){message("detail-message","Resolve pending or verified payments before cancellation.","error");return;}
-    await updateInvoice({status:"cancelled",cancellation_reason:reason},"Test invoice cancelled and its allocation released.");
+    await updateInvoice({status:"cancelled",cancellation_reason:reason},"Invoice cancelled and its allocation released.");
   }
   function closeDetail(){
     if(detailBusy)return;

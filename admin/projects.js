@@ -1,4 +1,4 @@
-/* PIWS Step 12E.4.2 — TEST-only project management and verified employee actor labels.
+/* PIWS Step 12E.4.2 — Production project management and verified employee actor labels.
    Existing Step 11A database is authoritative; no payment/contract/employee writes. */
 (() => {
   "use strict";
@@ -41,7 +41,7 @@
   function button(label,handler){const b=el("button",label,"admin-secondary-button");b.type="button";b.addEventListener("click",handler);return b;}
   function badge(s,prefix=""){const b=el("span",prefix+words(s),"quote-status");b.dataset.status=s;return b;}
   function statusGroup(p,t){const n=el("div",null,"project-status-group");n.append(badge(p.status),badge(p.priority,"Priority: "));if(t.is_overdue)n.append(badge("overdue"));return n;}
-  function clientName(c){return c?.client_legal_name||"TEST CLIENT (fictional)";}
+  function clientName(c){return c?.client_legal_name||"Client name unavailable";}
   function employeeName(id,map=employees){if(!id)return "Unassigned";const e=map.get(id);return e?[e.full_name,e.employee_number,e.employment_status==="active"?null:"("+words(e.employment_status)+")"].filter(Boolean).join(" · "):"Existing employee (not visible)";}
   function activeEmployee(id,map=employees){return !id||map.get(id)?.employment_status==="active";}
   function fillEmployees(select,map,current=""){
@@ -55,10 +55,10 @@
   function numericCount(v){const n=Number(v);if(v==null||!Number.isSafeInteger(n)||n<0)throw Error("Invalid project counts.");return n;}
   function progressNode(t){const n=el("div",null,"project-progress"),pct=numericCount(t.task_progress_percent),done=numericCount(t.completed_task_count),count=numericCount(t.task_count);
     const bar=el("progress");bar.max=100;bar.value=pct;bar.setAttribute("aria-label","Completed task percentage");n.append(el("strong",pct+"%"),bar,el("span",done+" of "+count+" tasks complete"));return n;}
-  function signed(c){return c?.is_test===true&&c.status==="signed"&&c.currency==="NGN"&&!!c.signed_at&&!!c.signed_recorded_by&&!!c.contract_number;}
+  function signed(c){return c?.is_test===false&&c.status==="signed"&&c.currency==="NGN"&&!!c.signed_at&&!!c.signed_recorded_by&&!!c.contract_number;}
   function reconcileBilling(b,c){if(!b||!signed(c)||b.contract_id!==c.id||cents(b.contract_total)!==cents(c.total)||cents(b.verified_amount)+cents(b.remaining_contract_balance)!==cents(b.contract_total))throw Error("Contract billing could not be reconciled. Refresh and try again.");}
   function reconcileProject(p,t,c){
-    if(!p||p.is_test!==true||!t||t.is_test!==true||t.project_id!==p.id||t.project_number!==p.project_number||t.contract_id!==p.contract_id||t.status!==p.status||t.source_contract_number!==p.source_contract_number||t.due_date!==p.due_date||!Object.hasOwn(statuses,p.status)||!Object.hasOwn(priorities,p.priority)||c?.contract_number!==p.source_contract_number||c?.title!==p.title)throw Error("Project and progress records could not be reconciled. Refresh and try again.");
+    if(!p||p.is_test!==false||!t||t.is_test!==false||t.project_id!==p.id||t.project_number!==p.project_number||t.contract_id!==p.contract_id||t.status!==p.status||t.source_contract_number!==p.source_contract_number||t.due_date!==p.due_date||!Object.hasOwn(statuses,p.status)||!Object.hasOwn(priorities,p.priority)||c?.contract_number!==p.source_contract_number||c?.title!==p.title)throw Error("Project and progress records could not be reconciled. Refresh and try again.");
     reconcileBilling(t,c);
     const count=numericCount(t.task_count),done=numericCount(t.completed_task_count),open=numericCount(t.open_task_count),overdue=numericCount(t.overdue_task_count),milestones=numericCount(t.milestone_count),finished=numericCount(t.completed_milestone_count),pct=numericCount(t.task_progress_percent);
     if(done+open!==count||overdue>open||finished>milestones||pct!==(count?Math.round(100*done/count):0))throw Error("Project task counts could not be reconciled.");
@@ -98,7 +98,7 @@
     });
   }
   function reconcileWork(p,t,ms,ts){
-    const all=[...ms,...ts],valid=r=>r.id&&r.is_test===true&&r.project_id===p.id&&workStatuses.includes(r.status)&&typeof r.title==="string"&&r.title.trim()&&validDate(r.due_date)&&r.updated_at;
+    const all=[...ms,...ts],valid=r=>r.id&&r.is_test===false&&r.project_id===p.id&&workStatuses.includes(r.status)&&typeof r.title==="string"&&r.title.trim()&&validDate(r.due_date)&&r.updated_at;
     if(new Set(all.map(r=>r.id)).size!==all.length||all.some(r=>!valid(r))||ms.some(m=>!m.milestone_number)||ts.some(r=>!r.task_number||!Object.hasOwn(priorities,r.priority)||(r.milestone_id&&!ms.some(m=>m.id===r.milestone_id))))throw Error("Work item records could not be reconciled. Reopen the project.");
     const counts=[ts.filter(r=>r.status!=="cancelled").length,ts.filter(r=>r.status==="completed").length,ms.filter(r=>r.status!=="cancelled").length,ms.filter(r=>r.status==="completed").length];
     if(counts.some((n,i)=>n!==numericCount([t.task_count,t.completed_task_count,t.milestone_count,t.completed_milestone_count][i])))throw Error("Work item and progress counts changed during loading. Reopen the project.");
@@ -235,11 +235,11 @@
     const {k,mode,item}=workEditor,p=active.project,token=detailToken;
     let payload;
     try{payload=workPayload();if(!Object.keys(payload).length)return;}catch(err){message("work-message",errorText(err),"error");return;}
-    if(mode==="status"&&!confirm("Record "+words(payload.status)+" for "+itemName(k,item)+"? "+(payload.status==="cancelled"?"Cancellation is permanent.":"This is a simulated work status.")))return;
+    if(mode==="status"&&!confirm("Record "+words(payload.status)+" for "+itemName(k,item)+"? "+(payload.status==="cancelled"?"Cancellation is permanent.":"This records the actual work status.")))return;
     detailBusy=true;updateEdit();message("work-message","Saving "+k+"…");
     try{
       let query=client.from(workTable(k));
-      query=mode==="create"?query.insert(payload):query.update(payload).eq("id",item.id).eq("project_id",p.id).eq("is_test",true).eq("status",item.status).eq("updated_at",item.updated_at);
+      query=mode==="create"?query.insert(payload):query.update(payload).eq("id",item.id).eq("project_id",p.id).eq("is_test",false).eq("status",item.status).eq("updated_at",item.updated_at);
       const result=dataOrThrow(await query.select("id").maybeSingle());
       if(!result?.id)throw Error("No saved record returned. It may have changed or become unavailable.");
       const fresh=await fetchDetail(p.id);
@@ -275,12 +275,12 @@
     return {on_hold:"Place On Hold",in_review:"Submit for Review",ready_for_delivery:"Mark Ready for Delivery",completed:"Record Project Completion",cancelled:"Cancel Project"}[next];
   }
   function workflowAdvice(r,next){
-    if(next==="in_progress"&&r.project.status==="planning")return ["Review required verified deposit and signed kickoff prerequisites before recording simulated project start. The recorded date is the current time; planned dates are unchanged.","I reviewed the signed terms and confirmed the required kickoff conditions in this training scenario."];
-    if(next==="on_hold")return ["Pauses work-item edits while the project is on hold. Record what needs resolution.","I confirm the project should be paused in this training scenario."];
-    if(next==="in_progress")return ["Return to working status. Existing work and recorded kickoff payment evidence remain unchanged.","I have reviewed the reason for returning to work in this training scenario."];
-    if(next==="in_review")return ["All active tasks and milestones must be completed before formal management review. A completed task count alone does not prove approval.","I reviewed the completed work records and confirmed readiness for simulated management review."];
-    if(next==="ready_for_delivery")return ["Record readiness after reviewing scope, quality and customer approval. This does not deliver anything; the remaining required payment must still be verified before completion.","I reviewed the agreed scope, quality and fictional customer approval; this project is ready for delivery, not delivered."];
-    if(next==="completed")return ["Review cumulative payment owed before launch or transfer. Record this only after simulated delivery and verification of the required payment; completion locks the project and work items.","I confirmed the agreed payment requirement and simulated delivery/handover evidence. No actual delivery occurred."];
+    if(next==="in_progress"&&r.project.status==="planning")return ["Review required verified deposit and signed kickoff prerequisites before recording project start. The recorded date is the current time; planned dates are unchanged.","I reviewed the signed terms and confirmed the required kickoff conditions."];
+    if(next==="on_hold")return ["Pauses work-item edits while the project is on hold. Record what needs resolution.","I confirm the project should be paused."];
+    if(next==="in_progress")return ["Return to working status. Existing work and recorded kickoff payment evidence remain unchanged.","I have reviewed the reason for returning to work."];
+    if(next==="in_review")return ["All active tasks and milestones must be completed before formal management review. A completed task count alone does not prove approval.","I reviewed the completed work records and confirmed readiness for management review."];
+    if(next==="ready_for_delivery")return ["Record readiness after reviewing scope, quality and customer approval. This does not deliver anything; the remaining required payment must still be verified before completion.","I reviewed the agreed scope, quality and customer approval; this project is ready for delivery, not delivered."];
+    if(next==="completed")return ["Review cumulative payment owed before launch or transfer. Record this only after actual delivery and verification of the required payment; completion locks the project and work items.","I confirmed the agreed payment requirement and actual delivery/handover evidence."];
     return ["Cancellation is permanent. It does not cancel the signed contract, invoices or payments; resolve those separately through the relevant workflow.","I understand this permanently locks the project and does not change billing or the contract."];
   }
   function gateKey(r,next){return r.project.status==="planning"&&next==="in_progress"?"kickoff_required_amount":next==="completed"?"delivery_required_amount":null;}
@@ -291,7 +291,7 @@
     const n=cents(raw),total=cents(r.total.contract_total),verified=cents(r.total.verified_amount);
     if(n>total)throw Error("Requirement cannot exceed the signed contract total.");
     if(key==="delivery_required_amount"&&(r.project.kickoff_required_amount==null||n<cents(r.project.kickoff_required_amount)))throw Error("Cumulative delivery requirement cannot be below the recorded kickoff requirement.");
-    if(verified<n)throw Error("Verified test payments are short by "+money(decimalAmount(n-verified))+". Record and verify the required payment in Invoices first.");
+    if(verified<n)throw Error("Verified payments are short by "+money(decimalAmount(n-verified))+". Record and verify the required payment in Invoices first.");
     return {key,value:decimalAmount(n),amount:n,verified};
   }
   function workflowState(){
@@ -318,7 +318,7 @@
       in_progress:readyWork(r)?"All active work is resolved. Review records before submitting for management review.":"Complete at least one task and resolve all open tasks and milestones before submitting for review.",
       on_hold:"Project and work-item edits are paused. Resume when the issue has been addressed.",
       in_review:"Management reviews all completed work and approved deliverables. Return to In Progress if corrections are required.",
-      ready_for_delivery:"Ready for delivery is not delivered. Verify the required cumulative payment and record simulated handover before completing.",
+      ready_for_delivery:"Ready for delivery is not delivered. Verify the required cumulative payment and record actual handover before completing.",
       completed:"Completed projects and work items are read-only.",
       cancelled:"Cancelled projects and work items are read-only. Contracts and billing remain separate."
     };
@@ -345,7 +345,7 @@
     $("workflow-payment").hidden=!key;
     if(key){
       $("workflow-amount-label").textContent=key==="kickoff_required_amount"?"Cumulative payment required before kickoff (NGN) *":"Cumulative payment required before completion (NGN) *";
-      facts($("workflow-payment-facts"),[["Signed payment terms",active.contract.payment_terms],["Contract total",money(active.total.contract_total)],["Verified test payments",money(active.total.verified_amount)],["Remaining contract balance",money(active.total.remaining_contract_balance)],...(key==="delivery_required_amount"?[["Recorded kickoff requirement",money(p.kickoff_required_amount)]]:[])]);
+      facts($("workflow-payment-facts"),[["Signed payment terms",active.contract.payment_terms],["Contract total",money(active.total.contract_total)],["Verified payments",money(active.total.verified_amount)],["Remaining contract balance",money(active.total.remaining_contract_balance)],...(key==="delivery_required_amount"?[["Recorded kickoff requirement",money(p.kickoff_required_amount)]]:[])]);
     }
     $("workflow-submit").textContent=moveLabel(p.status,next);
     $("workflow-submit").className=next==="cancelled"?"admin-danger-button":"admin-primary-button admin-inline-button";
@@ -386,20 +386,20 @@
     e.preventDefault();if(!workflowAllowed()||!workflowEditor)return;
     const r=active,p=r.project,token=detailToken;let payload;
     try{payload=workflowPayload(r);}catch(err){message("workflow-message",errorText(err),"error");return;}
-    if(!confirm("Record "+words(p.status)+" → "+words(payload.status)+" for "+p.project_number+"? "+(payload.status==="cancelled"?"Cancellation is permanent.":payload.status==="completed"?"Project completion is permanent.":"This changes only the simulated project status.")))return;
+    if(!confirm("Record "+words(p.status)+" → "+words(payload.status)+" for "+p.project_number+"? "+(payload.status==="cancelled"?"Cancellation is permanent.":payload.status==="completed"?"Project completion is permanent.":"This records the project status; it does not perform work or deliver the project.")))return;
     detailBusy=true;updateEdit();message("workflow-message","Checking current project, work and billing records…");
     try{
       const fresh=await fetchDetail(p.id);
       if(!authorized||token!==detailToken||!detailDialog.open)return;
       if(fresh.project.updated_at!==p.updated_at||fresh.project.status!==p.status||fresh.contract.payment_terms!==r.contract.payment_terms||cents(fresh.total.contract_total)!==cents(r.total.contract_total)||cents(fresh.total.verified_amount)!==cents(r.total.verified_amount))throw Error("Project or payment records changed. Review the latest values before recording a decision.");
       payload=workflowPayload(fresh);
-      const saved=dataOrThrow(await client.from("client_projects").update(payload).eq("id",p.id).eq("is_test",true).eq("status",p.status).eq("updated_at",p.updated_at).select("id").maybeSingle());
+      const saved=dataOrThrow(await client.from("client_projects").update(payload).eq("id",p.id).eq("is_test",false).eq("status",p.status).eq("updated_at",p.updated_at).select("id").maybeSingle());
       if(!saved?.id)throw Error("The project changed or is no longer available.");
       const result=await fetchDetail(p.id);
       if(!authorized||token!==detailToken||!detailDialog.open)return;
       if(result.project.status!==payload.status)throw Error("Project status changed again. Reopen the project.");
       resetWorkflowEditor();renderDetail(result);
-      message("workflow-message","Simulated project status updated to "+words(result.project.status)+".","success");
+      message("workflow-message","Project status updated to "+words(result.project.status)+".","success");
       $("workflow-message").scrollIntoView?.({block:"nearest"});await loadDashboard();
     }catch(err){
       if(authorized&&token===detailToken){detailUncertain=true;message("workflow-message","Workflow change could not be confirmed: "+errorText(err)+" Close and reopen the project before retrying.","error");$("workflow-message").scrollIntoView?.({block:"nearest"});}
@@ -455,11 +455,11 @@
     listPromise=(async()=>{
       try{
         const [ps,ts,cs,es,bs]=await Promise.all([
-          allRows(()=>client.from("client_projects").select(projectCols).eq("is_test",true).order("created_at",{ascending:false}).order("id")),
-          allRows(()=>client.from("piws_project_progress").select(progressCols).eq("is_test",true).order("project_id")),
-          allRows(()=>client.from("client_contracts").select(contractCols).eq("is_test",true).eq("status","signed").order("id")),
+          allRows(()=>client.from("client_projects").select(projectCols).eq("is_test",false).order("created_at",{ascending:false}).order("id")),
+          allRows(()=>client.from("piws_project_progress").select(progressCols).eq("is_test",false).order("project_id")),
+          allRows(()=>client.from("client_contracts").select(contractCols).eq("is_test",false).eq("status","signed").order("id")),
           allRows(()=>client.from("piws_employees").select(employeeCols).order("id")),
-          allRows(()=>client.from("piws_contract_billing_totals").select(billingCols).eq("is_test",true).order("contract_id"))
+          allRows(()=>client.from("piws_contract_billing_totals").select(billingCols).eq("is_test",false).order("contract_id"))
         ]);
         if(!authorized)return false;
         const tmap=mapBy(ts,"project_id"),cmap=mapBy(cs,"id");
@@ -483,10 +483,10 @@
     const last=Math.max(0,Math.ceil(matching.length/PAGE_SIZE)-1);page=Math.min(Math.max(page,0),last);
     const body=$("project-rows");body.replaceChildren();$("page-label").textContent=matching.length?"Showing "+(page*PAGE_SIZE+1)+"–"+Math.min((page+1)*PAGE_SIZE,matching.length)+" of "+matching.length:"No projects to display";
     $("previous-page").disabled=page===0;$("next-page").disabled=page===last;
-    if(!matching.length){const tr=el("tr"),td=el("td",listFailed?"Unable to load projects.":projects.length?"No matching projects.":"No projects yet. Create a test project from a signed contract.","admin-empty-cell");td.colSpan=7;tr.append(td);body.append(tr);return;}
+    if(!matching.length){const tr=el("tr"),td=el("td",listFailed?"Unable to load projects.":projects.length?"No matching projects.":"No projects yet. Create a project from a signed contract.","admin-empty-cell");td.colSpan=7;tr.append(td);body.append(tr);return;}
     for(const p of matching.slice(page*PAGE_SIZE,(page+1)*PAGE_SIZE)){
       const c=contracts.get(p.contract_id),t=progress.get(p.id),tr=el("tr"),ref=el("div"),src=el("div");
-      ref.append(el("div",p.title,"quote-title"),el("span",p.project_number,"quote-number"),el("span","TEST ONLY","quote-muted"));
+      ref.append(el("div",p.title,"quote-title"),el("span",p.project_number,"quote-number"));
       src.append(el("div",p.source_contract_number,"quote-title"),el("span",clientName(c),"quote-muted"));
       tr.append(cell("Project",ref),cell("Contract / client",src),cell("Lead",employeeName(p.lead_employee_id)),cell("Progress",progressNode(t)),cell("Due date",date(p.due_date)),cell("Status / priority",statusGroup(p,t)),cell("Details",button("View",()=>openDetail(p.id))));body.append(tr);
     }
@@ -502,10 +502,10 @@
       const used=new Set(projects.map(p=>p.contract_id));
       eligible=[...contracts.values()].filter(c=>signed(c)&&!used.has(c.id)).sort((a,b)=>a.contract_number.localeCompare(b.contract_number));
       for(const c of eligible)reconcileBilling(billing.get(c.id),c);
-      $("signed-contract").replaceChildren(new Option("Select a signed test contract",""));
+      $("signed-contract").replaceChildren(new Option("Select a signed contract",""));
       for(const c of eligible)$("signed-contract").add(new Option(c.contract_number+" · "+c.title,c.id));
       fillEmployees($("create-lead"),employees);
-      if(!eligible.length)message("create-message","No signed test contracts without an existing project are available.","info");
+      if(!eligible.length)message("create-message","No signed contracts without an existing project are available.","info");
     }catch(e){if(authorized&&token===createToken){eligible=[];message("create-message","Unable to load eligible contracts: "+errorText(e),"error");}}
     finally{if(token===createToken){createLoading=false;updateCreate();}}
   }
@@ -525,7 +525,7 @@
     $("signed-contract").disabled=blocked||!eligible.length;
     $("close-create").disabled=createBusy;$("cancel-create").disabled=createBusy;
     $("selected-contract-summary").hidden=!c;
-    if(c){const b=billing.get(c.id);facts($("selected-contract-summary"),[["Contract",c.contract_number],["Project",c.title],["Client",clientName(c)],["Contract total",money(b.contract_total)],["Verified test payments",money(b.verified_amount)],["Remaining contract balance",money(b.remaining_contract_balance)],["Agreed payment terms",c.payment_terms]]);}
+    if(c){const b=billing.get(c.id);facts($("selected-contract-summary"),[["Contract",c.contract_number],["Project",c.title],["Client",clientName(c)],["Contract total",money(b.contract_total)],["Verified payments",money(b.verified_amount)],["Remaining contract balance",money(b.remaining_contract_balance)],["Agreed payment terms",c.payment_terms]]);}
     let valid=false;
     try{if(c){inputDetails("create",employees);valid=true;}}catch(_){}
     $("create-submit").disabled=blocked||!valid;
@@ -534,9 +534,9 @@
   async function createProject(e){
     e.preventDefault();if(!authorized||!createDialog.open||createLoading||createBusy||createUncertain)return;
     const c=selected();let payload;
-    try{if(!c)throw Error("Select a signed test contract.");payload={contract_id:c.id,...inputDetails("create",employees)};}catch(err){message("create-message",errorText(err),"error");return;}
-    if(!confirm("Create a fictional planning project from "+c.contract_number+"? One project is allowed for this contract. No work or payment is initiated."))return;
-    const token=createToken;createBusy=true;updateCreate();message("create-message","Creating test project…");
+    try{if(!c)throw Error("Select a signed contract.");payload={contract_id:c.id,...inputDetails("create",employees)};}catch(err){message("create-message",errorText(err),"error");return;}
+    if(!confirm("Create a planning project from "+c.contract_number+"? One project is allowed for this contract. No work or payment is initiated."))return;
+    const token=createToken;createBusy=true;updateCreate();message("create-message","Creating project…");
     try{
       const result=dataOrThrow(await client.from("client_projects").insert(payload).select("id,project_number").single());
       if(!result?.id)throw Error("No created record was returned.");
@@ -579,14 +579,14 @@
   }
   async function fetchHistory(id,offset=0){return dataOrThrow(await client.from("project_activity_history").select(historyCols).eq("project_id",id).order("created_at",{ascending:false}).order("id",{ascending:false}).range(offset,offset+HISTORY_PAGE))||[];}
   async function fetchDetail(id){
-    const p=dataOrThrow(await client.from("client_projects").select(projectCols).eq("id",id).eq("is_test",true).maybeSingle());
-    if(!p)throw Error("Test project unavailable.");
+    const p=dataOrThrow(await client.from("client_projects").select(projectCols).eq("id",id).eq("is_test",false).maybeSingle());
+    if(!p)throw Error("Project unavailable.");
     const [t,c,es,history,ms,ts,actors]=await Promise.all([
-      client.from("piws_project_progress").select(progressCols).eq("project_id",id).eq("is_test",true).maybeSingle().then(dataOrThrow),
-      client.from("client_contracts").select(contractCols).eq("id",p.contract_id).eq("is_test",true).maybeSingle().then(dataOrThrow),
+      client.from("piws_project_progress").select(progressCols).eq("project_id",id).eq("is_test",false).maybeSingle().then(dataOrThrow),
+      client.from("client_contracts").select(contractCols).eq("id",p.contract_id).eq("is_test",false).maybeSingle().then(dataOrThrow),
       allRows(()=>client.from("piws_employees").select(employeeCols).order("id")),fetchHistory(id),
-      allRows(()=>client.from("project_milestones").select(milestoneCols).eq("project_id",id).eq("is_test",true).order("due_date").order("id")),
-      allRows(()=>client.from("project_tasks").select(taskCols).eq("project_id",id).eq("is_test",true).order("due_date").order("id")),employeeActivityActors()
+      allRows(()=>client.from("project_milestones").select(milestoneCols).eq("project_id",id).eq("is_test",false).order("due_date").order("id")),
+      allRows(()=>client.from("project_tasks").select(taskCols).eq("project_id",id).eq("is_test",false).order("due_date").order("id")),employeeActivityActors()
     ]);
     reconcileProject(p,t,c);reconcileWork(p,t,ms,ts);return {project:p,total:t,contract:c,employees:mapBy(es,"id"),history,milestones:ms,tasks:ts,actors};
   }
@@ -611,10 +611,10 @@
   function renderDetail(result){
     active=result;const p=result.project,t=result.total,c=result.contract;
     $("detail-ref").textContent=p.project_number;$("detail-heading").textContent=p.title;
-    $("detail-status").replaceChildren(el("span","TEST ONLY","project-test-tag"),statusGroup(p,t));
+    $("detail-status").replaceChildren(statusGroup(p,t));
     facts($("project-summary"),[["Source contract",p.source_contract_number],["Client / organization",clientName(c)],["Project lead",employeeName(p.lead_employee_id,result.employees)],["Priority",words(p.priority)],["Planned start",date(p.planned_start_date)],["Due date",date(p.due_date)],["Created",date(p.created_at)],["Last updated",date(p.updated_at)],...(p.status_note?[["Last workflow note",p.status_note]]:[])]);
     facts($("contract-summary"),[["Scope of work",c.scope_summary],["Agreed deliverables",c.deliverables],["Agreed timeline",c.project_timeline],["Agreed payment terms",c.payment_terms]]);
-    facts($("billing-summary"),[["Contract total",money(t.contract_total)],["Verified test payments",money(t.verified_amount)],["Remaining contract balance",money(t.remaining_contract_balance)],["Currency","NGN"],...(p.kickoff_required_amount!=null?[["Kickoff requirement",money(p.kickoff_required_amount)],["Verified at kickoff",money(p.kickoff_verified_amount)],["Kickoff payment condition now",t.kickoff_payment_condition_met===true?"Met":t.kickoff_payment_condition_met===false?"Not met — review":"Not available"]]:[]),...(p.delivery_required_amount!=null?[["Delivery requirement",money(p.delivery_required_amount)],["Verified at completion",money(p.delivery_verified_amount)],["Delivery payment condition now",t.delivery_payment_condition_met===true?"Met":t.delivery_payment_condition_met===false?"Not met — review":"Not available"]]:[])]);
+    facts($("billing-summary"),[["Contract total",money(t.contract_total)],["Verified payments",money(t.verified_amount)],["Remaining contract balance",money(t.remaining_contract_balance)],["Currency","NGN"],...(p.kickoff_required_amount!=null?[["Kickoff requirement",money(p.kickoff_required_amount)],["Verified at kickoff",money(p.kickoff_verified_amount)],["Kickoff payment condition now",t.kickoff_payment_condition_met===true?"Met":t.kickoff_payment_condition_met===false?"Not met — review":"Not available"]]:[]),...(p.delivery_required_amount!=null?[["Delivery requirement",money(p.delivery_required_amount)],["Verified at completion",money(p.delivery_verified_amount)],["Delivery payment condition now",t.delivery_payment_condition_met===true?"Met":t.delivery_payment_condition_met===false?"Not met — review":"Not available"]]:[])]);
     $("detail-progress").replaceChildren(progressNode(t));
     facts($("progress-summary"),[["Completed tasks",String(t.completed_task_count)],["Open tasks",String(t.open_task_count)],["Overdue tasks",String(t.overdue_task_count)],["Completed milestones",t.completed_milestone_count+" of "+t.milestone_count],["Project overdue",t.is_overdue?"Yes":"No"]]);
     fillEmployees($("edit-lead"),result.employees,p.lead_employee_id||"");$("edit-priority").value=p.priority;$("edit-start").value=p.planned_start_date;$("edit-due").value=p.due_date;$("edit-notes").value=p.private_notes||"";
@@ -626,7 +626,7 @@
     if(!historyRows.length)list.append(el("p","No activity recorded.","quote-empty"));
     for(const h of historyRows){
       const card=el("article",null,"quote-activity"),actor=activityActor(h);
-      card.append(el("h4",h.event_type==="task_updated"&&typeof h.event_note==="string"&&h.event_note.startsWith("TEST employee task progress note: ")?"Employee progress note":eventLabels[h.event_type]||present(h.event_type)),el("p",date(h.created_at)+" · "+actor,"quote-muted"));
+      card.append(el("h4",h.event_type==="task_updated"&&typeof h.event_note==="string"&&h.event_note.startsWith("Employee task progress note: ")?"Employee progress note":eventLabels[h.event_type]||present(h.event_type)),el("p",date(h.created_at)+" · "+actor,"quote-muted"));
       const subject=h.task_id?active.tasks.find(t=>t.id===h.task_id):h.milestone_id?active.milestones.find(m=>m.id===h.milestone_id):null;
       if(subject)card.append(el("p",itemName(h.task_id?"task":"milestone",subject),"quote-muted"));
       if(h.old_status||h.new_status)card.append(el("p",h.old_status?words(h.old_status)+" → "+words(h.new_status):words(h.new_status)));
@@ -654,11 +654,11 @@
     if(!Object.keys(payload).length){baseline=formState();updateEdit();return;}
     const token=detailToken;detailBusy=true;updateEdit();message("detail-message","Saving planning details…");
     try{
-      const result=dataOrThrow(await client.from("client_projects").update(payload).eq("id",p.id).eq("is_test",true).eq("status",p.status).eq("updated_at",p.updated_at).select("id").maybeSingle());
+      const result=dataOrThrow(await client.from("client_projects").update(payload).eq("id",p.id).eq("is_test",false).eq("status",p.status).eq("updated_at",p.updated_at).select("id").maybeSingle());
       if(!result?.id)throw Error("The project changed or is no longer available.");
       const fresh=await fetchDetail(p.id);
       if(!authorized||token!==detailToken||!detailDialog.open)return;
-      renderDetail(fresh);message("detail-message","Test project planning details saved.","success");
+      renderDetail(fresh);message("detail-message","Project planning details saved.","success");
       await loadDashboard();
     }catch(err){if(authorized&&token===detailToken){detailUncertain=true;message("detail-message","Save could not be confirmed: "+errorText(err)+" Close and reopen the project to check its latest state before retrying.","error");}}
     finally{detailBusy=false;if(authorized&&token===detailToken)updateEdit();}

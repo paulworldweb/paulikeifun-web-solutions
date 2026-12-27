@@ -1,4 +1,4 @@
-/* PIWS Step 10C: read-only print preview of issued TEST invoices.
+/* PIWS Step 10C: read-only print preview of issued invoices.
    Does not write to Supabase, send an invoice, collect funds or generate receipts. */
 (() => {
   "use strict";
@@ -41,7 +41,7 @@
     authorized=false;app.hidden=true;gate.hidden=false;printButton.disabled=true;
     snapshot=null;resetPrint();clearTimeout(idleTimer);
     for(const id of printableIds)text(id,"");
-    text("print-notice","");document.title="PIWS | Invoice — Test Copy";
+    text("print-notice","");document.title="PIWS | Invoice";
     text("gate-message",message||"Invoice preview closed.");
   }
   function goLogin(){
@@ -65,19 +65,19 @@
     userId=sessionUser;return true;
   }
   function validate(i,t,c){
-    if(!i||i.id!==invoiceId||i.status!=="issued"||i.is_test!==true||i.currency!=="NGN")
-      throw Error("Only issued NGN TEST invoices can be previewed. Return to Client Invoices.");
+    if(!i||i.id!==invoiceId||i.status!=="issued"||i.is_test!==false||i.currency!=="NGN")
+      throw Error("Only issued NGN production invoices can be previewed. Return to Client Invoices.");
     for(const field of ["invoice_number","contract_id","source_contract_number","description"])
       if(!hasText(i[field]))throw Error("The saved invoice is incomplete.");
     issueDate(i.issued_at);calendar(i.due_date);
     if(!t||t.invoice_id!==i.id||t.invoice_number!==i.invoice_number||t.contract_id!==i.contract_id||
-      t.currency!==i.currency||t.is_test!==true||t.invoice_status!=="issued"||t.due_date!==i.due_date)
+      t.currency!==i.currency||t.is_test!==false||t.invoice_status!=="issued"||t.due_date!==i.due_date)
       throw Error("The invoice and balance records could not be reconciled. Reopen the preview.");
-    if(!c||c.id!==i.contract_id||c.contract_number!==i.source_contract_number||c.is_test!==true||
+    if(!c||c.id!==i.contract_id||c.contract_number!==i.source_contract_number||c.is_test!==false||
       c.status!=="signed"||c.currency!=="NGN")
-      throw Error("A signed TEST contract is required for this invoice.");
+      throw Error("A signed contract is required for this invoice.");
     for(const field of ["title","provider_legal_name","provider_address","client_legal_name","client_address","payment_terms"])
-      if(!hasText(c[field]))throw Error("The saved test contract billing details are incomplete.");
+      if(!hasText(c[field]))throw Error("The saved contract billing details are incomplete.");
     const amount=cents(i.amount),contractTotal=cents(i.contract_total),verified=cents(t.verified_amount),balance=cents(t.balance_due);
     if(amount<=0n||contractTotal<amount||contractTotal!==cents(c.total)||amount!==cents(t.invoice_amount)||verified>amount||balance!==amount-verified)
       throw Error("The saved invoice totals do not reconcile. Reopen the preview.");
@@ -88,18 +88,18 @@
   }
   async function readInvoice(){
     const [ir,tr]=await Promise.all([
-      client.from("client_invoices").select(invoiceFields).eq("id",invoiceId).eq("is_test",true).maybeSingle(),
-      client.from("piws_invoice_totals").select(totalFields).eq("invoice_id",invoiceId).eq("is_test",true).maybeSingle()
+      client.from("client_invoices").select(invoiceFields).eq("id",invoiceId).eq("is_test",false).maybeSingle(),
+      client.from("piws_invoice_totals").select(totalFields).eq("invoice_id",invoiceId).eq("is_test",false).maybeSingle()
     ]);
     const i=dataOrThrow(ir),t=dataOrThrow(tr);
-    if(!i||i.status!=="issued"||i.is_test!==true)throw Error("Only issued TEST invoices can be previewed. Return to Client Invoices.");
-    const c=dataOrThrow(await client.from("client_contracts").select(contractFields).eq("id",i.contract_id).eq("is_test",true).maybeSingle());
+    if(!i||i.status!=="issued"||i.is_test!==false)throw Error("Only issued invoices can be previewed. Return to Client Invoices.");
+    const c=dataOrThrow(await client.from("client_contracts").select(contractFields).eq("id",i.contract_id).eq("is_test",false).maybeSingle());
     return validate(i,t,c);
   }
   function render(r){
     const i=r.invoice,t=r.totals,c=r.contract;
     text("invoice-description",i.description);text("line-description",i.description);
-    text("payment-status","ISSUED (TEST) · "+statusText[t.payment_status]+(t.is_overdue?" · OVERDUE":""));
+    text("payment-status","ISSUED · "+statusText[t.payment_status]+(t.is_overdue?" · OVERDUE":""));
     text("invoice-number",i.invoice_number);text("contract-number",i.source_contract_number);
     text("issue-date",issueDate(i.issued_at));text("due-date",calendar(i.due_date));
     text("provider-name",c.provider_legal_name);text("provider-address",c.provider_address);
@@ -108,7 +108,7 @@
     text("verified-amount",money(r.verified));text("balance-due",money(r.balance));
     text("contract-total",money(r.contractTotal));text("payment-terms",c.payment_terms);
     text("checked-at",checkedFormat.format(r.checked)+" WAT");
-    document.title=i.invoice_number+" — TEST COPY | PIWS Invoice";
+    document.title=i.invoice_number+" | PIWS Invoice";
   }
   // Snapshot only the projected rows. Do not include the local time of checking.
   // If verified payments or other printed values change, require a second click.
@@ -124,7 +124,7 @@
       client=window.supabase.createClient(window.PIWS_SUPABASE_URL,window.PIWS_SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
       if(!await verify())return;
       if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(invoiceId))
-        throw Error("Open an issued test invoice from Client Invoices.");
+        throw Error("Open an issued invoice from Client Invoices.");
       authorized=true;
       client.auth.onAuthStateChange((event,session)=>{
         if(authorized&&(event==="SIGNED_OUT"||(session?.user?.id&&session.user.id!==userId)))goLogin();
@@ -133,7 +133,7 @@
       resetIdle();
       const r=await readInvoice();if(!authorized)return;
       render(r);snapshot=fingerprint(r);gate.hidden=true;app.hidden=false;printButton.disabled=false;
-    }catch(e){hide(e?.message||"Could not load the test invoice.");}
+    }catch(e){hide(e?.message||"Could not load the invoice.");}
   }
   printButton.addEventListener("click",async()=>{
     if(!authorized||busy)return;
@@ -151,10 +151,10 @@
         try{await logo.decode();}catch(_){throw Error("The PIWS logo could not load. Reopen the preview before printing.");}
       }
       if(!authorized)return;
-      text("print-notice","Choose Save as PDF in the browser print dialog. This is a test copy; nothing will be sent or collected.");
+      text("print-notice","Choose Save as PDF in the browser print dialog. Printing does not send the invoice or collect payment.");
       document.body.setAttribute("data-print-ready","true");window.print();
       if(document.body.getAttribute("data-print-ready")==="true")printTimer=setTimeout(resetPrint,60000);
-    }catch(e){hide("Unable to print safely: "+(e?.message||"Reopen this test invoice."));}
+    }catch(e){hide("Unable to print safely: "+(e?.message||"Reopen this invoice."));}
     finally{busy=false;printButton.disabled=!authorized;}
   });
   window.addEventListener("afterprint",resetPrint);

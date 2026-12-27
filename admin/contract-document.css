@@ -115,3 +115,6 @@ footer p{margin:4px 0}
   body:not([data-print-ready="true"]) #document-app{display:none!important}
   body:not([data-print-ready="true"]) .print-blocked{display:block;font-size:11pt;color:#263746}
 }
+
+/* Signature spaces remain blank for actual external signing. */
+.signature-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:14px}.signature-box{padding:10px 12px;border:1px solid #c7d2df;border-radius:4px;break-inside:avoid}.signature-line{border-top:1px solid #667787;margin-top:28px;padding-top:5px;font-size:.8rem;color:#3f5265}.signature-note{background:#fff;border-color:#c7d2df}.signature-note p{color:#34465a}@media(max-width:520px){.signature-grid{gap:8px}.signature-box{padding:8px}}@media print{.signature-grid,.signature-box{break-inside:avoid}.signature-line{margin-top:22px}}

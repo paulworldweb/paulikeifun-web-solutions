@@ -1,4 +1,4 @@
-/* PIWS Step 10E: read-only individual TEST payment receipt.
+/* PIWS Step 10E: read-only individual verified payment receipt.
    No writes, real payment verification, collection, refunds or document delivery. */
 (() => {
   "use strict";
@@ -11,7 +11,7 @@
   const totalFields="invoice_id,invoice_number,contract_id,currency,is_test,invoice_status,invoice_amount,verified_amount,balance_due,payment_status";
   const contractFields="id,contract_number,status,is_test,currency,title,total,provider_legal_name,provider_address,client_legal_name,client_address";
   const printableIds=["receipt-number","payment-number","invoice-number","contract-number","provider-name","provider-address","client-name","client-address","project-title","invoice-description","payment-reference","payment-method","payment-date","verified-date","receipt-amount","checked-at","invoice-amount","verified-amount","balance-due"];
-  const methods={bank_transfer:"Bank transfer (test)",cash:"Cash (test)",other:"Other (test)"};
+  const methods={bank_transfer:"Bank transfer",cash:"Cash",other:"Other"};
   const moneyFormat=new Intl.NumberFormat("en-NG",{maximumFractionDigits:0});
   const calendarFormat=new Intl.DateTimeFormat("en-NG",{dateStyle:"medium",timeZone:"UTC"});
   const dateTimeFormat=new Intl.DateTimeFormat("en-NG",{year:"numeric",month:"short",day:"numeric",hour:"numeric",minute:"2-digit",hour12:true,timeZone:"Africa/Lagos"});
@@ -19,7 +19,7 @@
   let client,userId=null,authorized=false,busy=false,idleTimer,lastActivity=0,printTimer,snapshot=null;
   const text=(id,value)=>{$(id).textContent=String(value??"");};
   const hasText=v=>typeof v==="string"&&v.trim()!=="";
-  const dataOrThrow=r=>{if(r.error)throw Error("Unable to read an authorized test receipt. Return to Client Invoices.");return r.data;};
+  const dataOrThrow=r=>{if(r.error)throw Error("Unable to read an authorized receipt. Return to Client Invoices.");return r.data;};
   function cents(v){
     const m=/^(\d+)(?:\.(\d{1,2}))?$/.exec(String(v??"").trim());
     if(!m)throw Error("A saved receipt amount is invalid.");
@@ -42,7 +42,7 @@
     authorized=false;app.hidden=true;gate.hidden=false;printButton.disabled=true;snapshot=null;
     resetPrint();clearTimeout(idleTimer);
     for(const id of printableIds)text(id,"");
-    text("print-notice","");document.title="PIWS | Payment Receipt — Test Copy";
+    text("print-notice","");document.title="PIWS | Payment Receipt";
     text("gate-message",message||"Receipt preview closed.");
   }
   function goLogin(){
@@ -66,32 +66,32 @@
     userId=sessionUser;return true;
   }
   function validatePayment(p){
-    if(!p||p.id!==paymentId||p.is_test!==true||p.currency!=="NGN"||p.status!=="verified"||p.closed_at!==null)
-      throw Error("An active verified TEST payment is required. Pending, voided and reversed payments cannot produce an active receipt.");
+    if(!p||p.id!==paymentId||p.is_test!==false||p.currency!=="NGN"||p.status!=="verified"||p.closed_at!==null)
+      throw Error("An active verified production payment is required. Pending, voided and reversed payments cannot produce an active receipt.");
     if(!uuid.test(p.invoice_id||"")||!/^PIWS-PAYMENT-\d{4,}$/.test(p.payment_number||"")||
       p.receipt_number!==p.payment_number.replace("PAYMENT","RECEIPT")||
-      !Object.hasOwn(methods,p.payment_method)||!/^TEST-[A-Z0-9][A-Z0-9._-]*$/.test(p.payment_reference||"")||
+      !Object.hasOwn(methods,p.payment_method)||! /^[A-Z0-9][A-Z0-9._/-]*$/.test(p.payment_reference||"")||/^TEST-/.test(p.payment_reference||"")||
       p.payment_reference.length>120)
-      throw Error("The saved test payment details are incomplete or invalid.");
+      throw Error("The saved payment details are incomplete or invalid.");
     calendar(p.payment_date);
     if(timestamp(p.verified_at)<timestamp(p.created_at))throw Error("The saved verification timestamp is invalid.");
     if(cents(p.amount)<=0n)throw Error("The saved payment amount is invalid.");
   }
   function validate(p,i,t,c){
     validatePayment(p);
-    if(!i||i.id!==p.invoice_id||i.status!=="issued"||i.is_test!==true||i.currency!==p.currency)
-      throw Error("The payment is not linked to an issued TEST invoice.");
+    if(!i||i.id!==p.invoice_id||i.status!=="issued"||i.is_test!==false||i.currency!==p.currency)
+      throw Error("The payment is not linked to an issued invoice.");
     for(const field of ["invoice_number","contract_id","source_contract_number","description"])
       if(!hasText(i[field]))throw Error("The saved invoice details are incomplete.");
     timestamp(i.issued_at);
     if(!t||t.invoice_id!==i.id||t.invoice_number!==i.invoice_number||t.contract_id!==i.contract_id||
-      t.currency!==i.currency||t.is_test!==true||t.invoice_status!=="issued")
+      t.currency!==i.currency||t.is_test!==false||t.invoice_status!=="issued")
       throw Error("The invoice totals do not match the payment linkage.");
-    if(!c||c.id!==i.contract_id||c.contract_number!==i.source_contract_number||c.is_test!==true||
+    if(!c||c.id!==i.contract_id||c.contract_number!==i.source_contract_number||c.is_test!==false||
       c.status!=="signed"||c.currency!==p.currency)
-      throw Error("A signed TEST contract is required for a receipt.");
+      throw Error("A signed contract is required for a receipt.");
     for(const field of ["title","provider_legal_name","provider_address","client_legal_name","client_address"])
-      if(!hasText(c[field]))throw Error("The saved fictional billing parties are incomplete.");
+      if(!hasText(c[field]))throw Error("The saved billing parties are incomplete.");
     const amount=cents(p.amount),invoiceAmount=cents(i.amount),verified=cents(t.verified_amount),balance=cents(t.balance_due);
     if(invoiceAmount<=0n||cents(i.contract_total)<invoiceAmount||cents(i.contract_total)!==cents(c.total)||
       invoiceAmount!==cents(t.invoice_amount)||amount>verified||verified>invoiceAmount||balance!==invoiceAmount-verified)
@@ -105,17 +105,17 @@
     return JSON.stringify([[paymentFields,r.payment],[invoiceFields,r.invoice],[totalFields,r.totals],[contractFields,r.contract]].map(([fields,row])=>projection(fields,row)));
   }
   async function readPayment(){
-    return dataOrThrow(await client.from("invoice_payments").select(paymentFields).eq("id",paymentId).eq("is_test",true).maybeSingle());
+    return dataOrThrow(await client.from("invoice_payments").select(paymentFields).eq("id",paymentId).eq("is_test",false).maybeSingle());
   }
   async function readReceipt(){
     const p=await readPayment();validatePayment(p);
     const [ir,tr]=await Promise.all([
-      client.from("client_invoices").select(invoiceFields).eq("id",p.invoice_id).eq("is_test",true).maybeSingle(),
-      client.from("piws_invoice_totals").select(totalFields).eq("invoice_id",p.invoice_id).eq("is_test",true).maybeSingle()
+      client.from("client_invoices").select(invoiceFields).eq("id",p.invoice_id).eq("is_test",false).maybeSingle(),
+      client.from("piws_invoice_totals").select(totalFields).eq("invoice_id",p.invoice_id).eq("is_test",false).maybeSingle()
     ]);
     const i=dataOrThrow(ir),t=dataOrThrow(tr);
-    if(!i||i.id!==p.invoice_id||i.status!=="issued"||i.is_test!==true)throw Error("The linked issued test invoice is unavailable.");
-    const c=dataOrThrow(await client.from("client_contracts").select(contractFields).eq("id",i.contract_id).eq("is_test",true).maybeSingle());
+    if(!i||i.id!==p.invoice_id||i.status!=="issued"||i.is_test!==false)throw Error("The linked issued invoice is unavailable.");
+    const c=dataOrThrow(await client.from("client_contracts").select(contractFields).eq("id",i.contract_id).eq("is_test",false).maybeSingle());
     // Re-read the selected payment to catch a reversal during these separate reads.
     const latest=await readPayment();validatePayment(latest);
     if(JSON.stringify(projection(paymentFields,p))!==JSON.stringify(projection(paymentFields,latest)))
@@ -134,7 +134,7 @@
     text("receipt-amount",money(r.amount));text("invoice-amount",money(r.invoiceAmount));
     text("verified-amount",money(r.verified));text("balance-due",money(r.balance));
     text("checked-at",dateTimeFormat.format(r.checked)+" WAT");
-    document.title=p.receipt_number+" — TEST COPY | PIWS Receipt";
+    document.title=p.receipt_number+" | PIWS Receipt";
   }
   async function initialize(){
     try{
@@ -143,7 +143,7 @@
         throw Error("PIWS configuration could not be loaded.");
       client=window.supabase.createClient(window.PIWS_SUPABASE_URL,window.PIWS_SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
       if(!await verify())return;
-      if(!uuid.test(paymentId))throw Error("Open a verified test payment from Client Invoices.");
+      if(!uuid.test(paymentId))throw Error("Open a verified payment from Client Invoices.");
       authorized=true;
       client.auth.onAuthStateChange((event,session)=>{
         if(authorized&&(event==="SIGNED_OUT"||(session?.user?.id&&session.user.id!==userId)))goLogin();
@@ -152,7 +152,7 @@
       resetIdle();
       const r=await readReceipt();if(!authorized)return;
       render(r);snapshot=fingerprint(r);gate.hidden=true;app.hidden=false;printButton.disabled=false;
-    }catch(e){hide(e?.message||"Could not load the test receipt.");}
+    }catch(e){hide(e?.message||"Could not load the receipt.");}
   }
   printButton.addEventListener("click",async()=>{
     if(!authorized||busy)return;
@@ -169,10 +169,10 @@
         snapshot=next;text("print-notice","The receipt or current invoice totals changed. Review the refreshed preview, then click Print / Save PDF again.");
         return;
       }
-      text("print-notice","Choose Save as PDF in the browser print dialog. This is not proof of funds received.");
+      text("print-notice","Choose Save as PDF in the browser print dialog. Receipt reflects payment verified by PIWS administration; it is not an independent bank confirmation.");
       document.body.setAttribute("data-print-ready","true");window.print();
       if(document.body.getAttribute("data-print-ready")==="true")printTimer=setTimeout(resetPrint,60000);
-    }catch(e){hide("Unable to print safely: "+(e?.message||"Reopen this test receipt."));}
+    }catch(e){hide("Unable to print safely: "+(e?.message||"Reopen this receipt."));}
     finally{busy=false;printButton.disabled=!authorized;}
   });
   window.addEventListener("afterprint",resetPrint);

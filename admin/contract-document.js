@@ -1,5 +1,5 @@
-/* PIWS Step 9C | Read-only, branded TEST agreement preview.
-   No real issue/signature, storage, transmission, or database writes. */
+/* PIWS Step 9C | Read-only, branded service agreement preview.
+   Read-only: no signing, storage, transmission or database writes. */
 (() => {
   "use strict";
   const $ = id => document.getElementById(id);
@@ -73,23 +73,23 @@
     return true;
   }
   function validate(contract){
-    if(!contract||contract.id!==contractId||contract.is_test!==true||
+    if(!contract||contract.id!==contractId||contract.is_test!==false||
       !allowed.has(contract.status)||contract.currency!=="NGN")
-      throw new Error("Only approved or sent NGN test contracts can be previewed.");
+      throw new Error("Only approved or sent NGN production contracts can be previewed.");
     for(const field of [
       "contract_number","source_quote_number","title","scope_summary","deliverables","project_timeline",
       "payment_terms","provider_legal_name","provider_address","client_legal_name","client_address",
       "agreement_terms","template_version"
-    ])if(!hasText(contract[field]))throw new Error("The saved test contract is incomplete. Return to Contracts and review its details.");
+    ])if(!hasText(contract[field]))throw new Error("The saved contract is incomplete. Return to Contracts and review its details.");
     asDate(contract.source_quote_accepted_at);asDate(contract.approved_at);
     for(const field of ["subtotal","discount_amount","tax_amount","total"]){
       if(!numeric(contract[field])||Number(contract[field])<0)throw new Error("The saved contract contains an invalid amount.");
     }
     if(Number(contract.subtotal)<=0||Number(contract.total)<=0||Number(contract.discount_amount)>Number(contract.subtotal))
-      throw new Error("The saved test contract must contain positive quotation totals.");
+      throw new Error("The saved contract must contain positive quotation totals.");
     if(!Array.isArray(contract.quote_items_snapshot)||contract.quote_items_snapshot.length===0||
       contract.quote_items_snapshot.length>20000)
-      throw new Error("The saved test contract does not contain a renderable itemized quotation.");
+      throw new Error("The saved contract does not contain a renderable itemized quotation.");
     for(const item of contract.quote_items_snapshot){
       if(!item||!hasText(item.description)||!numeric(item.quantity)||Number(item.quantity)<=0||
         !numeric(item.unit_price)||Number(item.unit_price)<0||!numeric(item.line_total)||Number(item.line_total)<0)
@@ -98,11 +98,11 @@
     return contract;
   }
   async function readContract(){
-    return validate(dataOrThrow(await client.from("client_contracts").select(fields).eq("id",contractId).maybeSingle()));
+    return validate(dataOrThrow(await client.from("client_contracts").select(fields).eq("id",contractId).eq("is_test",false).maybeSingle()));
   }
   function render(c){
     text("project-title",c.title);
-    text("internal-status",c.status==="approved"?"APPROVED FOR TESTING":"SENT — SIMULATION ONLY");
+    text("internal-status",c.status==="approved"?"APPROVED":"SENT");
     text("contract-number",c.contract_number);text("quote-number",c.source_quote_number);
     text("accepted-date",asDate(c.source_quote_accepted_at));text("approved-date",asDate(c.approved_at));
     text("template-version",c.template_version);
@@ -121,7 +121,7 @@
     for(const [id,value] of [["subtotal",c.subtotal],["discount",c.discount_amount],["tax",c.tax_amount],["total",c.total]])
       text(id,asMoney(value));
     $("tax-note").hidden=!hasText(c.tax_note);text("tax-note",c.tax_note?"Tax note: "+c.tax_note:"");
-    document.title=c.contract_number+" — TEST COPY | PIWS Service Agreement";
+    document.title=c.contract_number+" | PIWS Service Agreement";
   }
   // Stable signature of printed fields. Ignore internal changes to private notes.
   function fingerprint(c){
@@ -135,18 +135,18 @@
       client=window.supabase.createClient(window.PIWS_SUPABASE_URL,window.PIWS_SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
       if(!await verify())return;
       if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(contractId))
-        throw new Error("Open an approved test contract from Client Contracts.");
+        throw new Error("Open an approved contract from Client Contracts.");
       authorized=true;
       client.auth.onAuthStateChange(event=>{if(event==="SIGNED_OUT"&&authorized)goLogin();});
       ["mousemove","mousedown","keydown","touchstart","scroll"].forEach(name=>window.addEventListener(name,resetIdle,{passive:true}));
       resetIdle();
       const record=await readContract();if(!authorized)return;
       render(record);snapshot=fingerprint(record);gate.hidden=true;app.hidden=false;printButton.disabled=false;
-    }catch(e){hide(e?.message||"Could not load the test contract.");}
+    }catch(e){hide(e?.message||"Could not load the contract.");}
   }
   printButton.addEventListener("click",async()=>{
     if(!authorized||busy)return;
-    busy=true;printButton.disabled=true;resetPrint();text("print-notice","Rechecking the saved test contract before printing…");
+    busy=true;printButton.disabled=true;resetPrint();text("print-notice","Rechecking the saved contract before printing…");
     try{
       if(!await verify()||!authorized)return;
       const record=await readContract();if(!authorized)return;
@@ -163,14 +163,14 @@
         try{await logo.decode();}catch(_){throw new Error("The PIWS logo could not load. Reopen the preview before printing.");}
       }
       if(!authorized)return;
-      text("print-notice","Choose Save as PDF in the browser print dialog, if available. This is a test document and nothing is sent.");
+      text("print-notice","Choose Save as PDF in the browser print dialog, if available. Printing saves a copy; nothing is sent or signed.");
       document.body.setAttribute("data-print-ready","true");
       window.print();
       // afterprint normally resets this; the timeout is a fallback for browsers
       // that do not dispatch the event. This is a UI precaution, not DRM.
       if(document.body.getAttribute("data-print-ready")==="true")
         printTimer=setTimeout(resetPrint,60000);
-    }catch(e){hide("Unable to print safely: "+(e?.message||"Reopen this test contract."));}
+    }catch(e){hide("Unable to print safely: "+(e?.message||"Reopen this contract."));}
     finally{busy=false;printButton.disabled=!authorized;}
   });
   window.addEventListener("afterprint",resetPrint);

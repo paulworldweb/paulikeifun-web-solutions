@@ -84,7 +84,6 @@
     for(const [id,value] of [["subtotal",totals.subtotal],["discount",totals.discount_amount],["tax",totals.tax_amount],["total",totals.total]]) text(id,money(value));
     text("tax-note",quote.tax_note || ""); $("tax-note").hidden=!quote.tax_note;
     document.title=quote.quote_number+" | PIWS Quotation";
-    $("test-banner").hidden=!$("test-copy").checked;
   }
   async function init() {
     try {
@@ -102,7 +101,6 @@
       render(record); gate.hidden=true; app.hidden=false;
     } catch(error) { hide(error.message || "Could not load the quotation."); }
   }
-  $("test-copy").addEventListener("change",()=>{$("test-banner").hidden=!$("test-copy").checked;});
   print.addEventListener("click",async()=>{
     if(!authorized || busy)return;
     busy=true; print.disabled=true;
