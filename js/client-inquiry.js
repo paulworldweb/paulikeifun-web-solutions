@@ -38,6 +38,9 @@
     message.textContent = text;
     message.className =
       `piws-inquiry-message show ${type}`;
+    if (type === "error") {
+      message.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
   }
 
 
@@ -58,6 +61,75 @@
   }
 
 
+  // Display persistent, accessible feedback instead of native validation
+  // bubbles that may move the visitor away from the submit button.
+  const fields = {
+    name: document.getElementById("inquiry-name"),
+    email: document.getElementById("inquiry-email"),
+    phone: document.getElementById("inquiry-phone"),
+    whatsapp: document.getElementById("inquiry-whatsapp"),
+    service: document.getElementById("inquiry-service"),
+    project: document.getElementById("inquiry-message"),
+    consent: document.getElementById("inquiry-consent")
+  };
+
+  function validationIssues() {
+    const issues = [];
+    const add = (label, ...controls) => issues.push({ label, controls });
+    if (!value("inquiry-name")) add("Full name", fields.name);
+    if (!value("inquiry-email")) {
+      add("Email address", fields.email);
+    } else if (!fields.email.validity.valid) {
+      add("A valid email address", fields.email);
+    }
+    if (!value("inquiry-phone") && !value("inquiry-whatsapp")) {
+      add("At least one phone or WhatsApp number", fields.phone, fields.whatsapp);
+    }
+    if (!value("inquiry-service")) add("Service selection", fields.service);
+    if (!value("inquiry-message")) add("Project description", fields.project);
+    if (!fields.consent.checked) add("Consent checkbox", fields.consent);
+
+    // Respect other HTML validation constraints as well.
+    for (const field of Array.from(form.elements)) {
+      if (!field.willValidate || field.validity.valid ||
+          issues.some(issue => issue.controls.includes(field))) continue;
+      const label = field.labels?.[0]?.textContent?.trim().replace(/\s*\*\s*$/, "") || "Highlighted field";
+      add(label, field);
+    }
+    return issues;
+  }
+
+  function markIssues(issues) {
+    const invalid = new Set(issues.flatMap(issue => issue.controls));
+    for (const field of Array.from(form.elements)) {
+      if (invalid.has(field)) field.setAttribute("aria-invalid", "true");
+      else if (field.hasAttribute("aria-invalid")) field.removeAttribute("aria-invalid");
+    }
+  }
+
+  let validationShown = false;
+  function displayIssues(issues, scroll = true) {
+    validationShown = issues.length > 0;
+    markIssues(issues);
+    if (!issues.length) {
+      clearMessage();
+      return;
+    }
+    const text = "Please complete or correct the following before sending your inquiry: " +
+      issues.map(issue => issue.label).join("; ") + ".";
+    if (scroll) showMessage(text, "error");
+    else {
+      message.textContent = text;
+      message.className = "piws-inquiry-message show error";
+    }
+  }
+
+  for (const eventName of ["input", "change"]) {
+    form.addEventListener(eventName, () => {
+      if (validationShown) displayIssues(validationIssues(), false);
+    });
+  }
+
   async function submitInquiry(event) {
     event.preventDefault();
 
@@ -73,94 +145,35 @@
     }
 
 
-    if (!form.checkValidity()) {
-      form.reportValidity();
+    const issues = validationIssues();
+    if (issues.length) {
+      displayIssues(issues);
       return;
     }
+    validationShown = false;
+    markIssues([]);
 
-    if (value("company-website-confirmation")) return;
-
-    const contactName =
-      value("inquiry-name");
-
-    const email =
-      value("inquiry-email");
-
-    const phone =
-      value("inquiry-phone");
-
-    const whatsapp =
-      value("inquiry-whatsapp");
-
-    const serviceInterest =
-      value("inquiry-service");
-
-    const projectSummary =
-      value("inquiry-message");
-
-    const consent =
-      document.getElementById(
-        "inquiry-consent"
-      )?.checked === true;
-
-
-    if (!contactName) {
+    // Keep the anti-spam check. A hidden field that is accidentally filled
+    // by browser autofill must not cause a silent failure.
+    if (value("company-website-confirmation")) {
       showMessage(
-        "Please enter your full name.",
+        "We could not validate your inquiry. Please refresh the page, enter the details without browser autofill, and try once more.",
         "error"
       );
       return;
     }
 
-
-    if (!email) {
-      showMessage(
-        "Please enter your email address.",
-        "error"
-      );
-      return;
-    }
-
-
-    if (!phone && !whatsapp) {
-      showMessage(
-        "Please provide at least one phone or WhatsApp number.",
-        "error"
-      );
-      return;
-    }
-
-
-    if (!serviceInterest) {
-      showMessage(
-        "Please select the service you are interested in.",
-        "error"
-      );
-      return;
-    }
-
-
-    if (!projectSummary) {
-      showMessage(
-        "Please tell us about your project.",
-        "error"
-      );
-      return;
-    }
-
-
-    if (!consent) {
-      showMessage(
-        "Please confirm that PIWS may use the information to respond to your inquiry.",
-        "error"
-      );
-      return;
-    }
-
+    const contactName = value("inquiry-name");
+    const email = value("inquiry-email");
+    const phone = value("inquiry-phone");
+    const whatsapp = value("inquiry-whatsapp");
+    const serviceInterest = value("inquiry-service");
+    const projectSummary = value("inquiry-message");
 
     submitButton.disabled = true;
     submitButton.textContent =
       "Sending Inquiry…";
+    showMessage("Sending your inquiry securely. Please wait…", "info");
 
 
     try {

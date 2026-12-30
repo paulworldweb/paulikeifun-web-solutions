@@ -106,3 +106,15 @@
 
 .piws-form-privacy a { color: #f3d59e; text-decoration: underline; text-underline-offset: 3px; }
 .piws-form-privacy a:focus-visible { outline: 2px solid #f3d59e; outline-offset: 3px; }
+
+/* Persistent validation highlights, including the consent checkbox. */
+.piws-client-inquiry-form input[aria-invalid="true"],
+.piws-client-inquiry-form select[aria-invalid="true"],
+.piws-client-inquiry-form textarea[aria-invalid="true"] {
+  border-color: #b83d32;
+  outline: 2px solid #d65a4e;
+  outline-offset: 2px;
+}
+.piws-consent-row:has(input[aria-invalid="true"]) {
+  color: #ffd2cc;
+}
