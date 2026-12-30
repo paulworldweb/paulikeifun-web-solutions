@@ -17,12 +17,12 @@
   <link rel="stylesheet" href="../css/style.css" />
 
   <!-- Recruitment-page-only styles -->
-  <link rel="stylesheet" href="join-us.css?v=validation2" />
+  <link rel="stylesheet" href="join-us.css?v=readiness1" />
 
   <link rel="stylesheet" href="../css/public-launch.css?v=launch1" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
   <script src="supabase-config.js" defer></script>
-  <script src="join-us.js?v=validation2" defer></script>
+  <script src="join-us.js?v=readiness1" defer></script>
 </head>
 
 <body class="recruitment-page">
@@ -204,6 +204,11 @@
               </li>
 
               <li>
+                Reliable internet access and a suitable device for online video
+                interviews, training, management meetings, and work-related reporting.
+              </li>
+
+              <li>
                 Applicants from across Nigeria may apply. Benin City candidates
                 remain the priority for the initial launch.
               </li>
@@ -301,6 +306,7 @@
           <div class="privacy-mini">
             <strong>Before you apply</strong>
             <p>Read the role details and our <a href="../privacy-policy/index.html">Privacy Policy</a>. Submit only the information requested and your CV. Do not submit NIN, identity documents, bank details or passwords. PIWS does not charge an application or recruitment fee.</p>
+            <p class="application-readiness-link">Please review the <a href="#online-interview-readiness">internet and online interview requirements</a> before completing your application.</p>
           </div>
         </div>
         <form id="piws-application-form" class="application-form" method="post" action="#" novalidate>
@@ -656,9 +662,49 @@
           </fieldset>
 
 
-          <!-- 5. Applicant Declaration -->
+          <!-- 5. Internet and online interview readiness -->
+          <fieldset id="online-interview-readiness">
+            <legend>5. Internet &amp; Online Interview Readiness</legend>
+
+            <div class="online-readiness-panel">
+              <p class="online-readiness-heading">Be prepared for remote recruitment and training.</p>
+              <p>
+                Shortlisted candidates will attend an online video interview via
+                <strong>Google Meet or Zoom</strong>. PIWS will confirm the meeting link and
+                appointment time in West Africa Time (WAT).
+              </p>
+              <ul class="online-readiness-list">
+                <li>Have reliable internet access for the interview, online training, management meetings, and work-related reporting.</li>
+                <li>Have access to a smartphone, tablet, or computer with a working camera and microphone.</li>
+                <li>Be comfortable using basic digital tools, including email and online video meetings.</li>
+                <li>Test your internet connection, camera, and microphone before the interview.</li>
+                <li>Choose a quiet, well-lit location and join the meeting five to ten minutes early.</li>
+              </ul>
+              <p id="online-readiness-help" class="online-readiness-help">
+                If you experience an unexpected connection problem, contact PIWS promptly
+                so we can discuss the next steps.
+              </p>
+              <label class="consent-row readiness-acknowledgement" for="online_readiness_ack">
+                <input
+                  id="online_readiness_ack"
+                  name="online_readiness_ack"
+                  type="checkbox"
+                  required
+                  aria-describedby="online-readiness-help"
+                />
+                <span>
+                  I understand the online interview requirements and confirm that I have
+                  or can arrange reliable internet access and a suitable device for
+                  interviews, online training, and work-related reporting.
+                  <strong class="readiness-required">*</strong>
+                </span>
+              </label>
+            </div>
+          </fieldset>
+
+          <!-- 6. Applicant Declaration -->
           <fieldset>
-            <legend>5. Applicant Declaration</legend>
+            <legend>6. Applicant Declaration</legend>
 
             <label class="consent-row" for="privacy_consent">
               <input

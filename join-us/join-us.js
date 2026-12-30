@@ -10,6 +10,7 @@
   const submitButton = document.getElementById("submit-application");
   const messageBox = document.getElementById("form-message");
   const cvInput = document.getElementById("cv_file");
+  const readinessInput = document.getElementById("online_readiness_ack");
 
   if (!form) return;
 
@@ -154,6 +155,16 @@
     if (submitButton.disabled) return;
     clearMessage();
 
+    // The matching HTML must contain the required acknowledgement.
+    // Fail closed if files from different deployment revisions are mixed.
+    if (!readinessInput || readinessInput.type !== "checkbox" || !readinessInput.required) {
+      showMessage(
+        "The application form could not load correctly. Please refresh the page and try again. No application was submitted.",
+        "error"
+      );
+      return;
+    }
+
     // Keep the anti-bot check, but provide an understandable recovery message
     // if the browser's autofill or another unexpected input blocks submission.
     if (form.website.value) {
@@ -184,6 +195,7 @@
 
     if (invalidFields.length || !form.checkValidity()) {
       const fieldNames = invalidFields.map((field) => {
+        if (field.id === "online_readiness_ack") return "Internet and online interview readiness checkbox";
         if (field.id === "privacy_consent") return "Applicant declaration checkbox";
         if (field.id === "cv_file") return "CV file (PDF or DOCX, maximum 5 MB)";
         const label = field.labels?.[0]?.textContent?.trim().replace(/\s*\*\s*$/, "");
@@ -193,6 +205,15 @@
         fieldNames.length
           ? `Your application has not been submitted. Please complete or correct: ${fieldNames.join("; ")}. Then click Submit Application again.`
           : "Your application has not been submitted. Please check all required fields marked * and try again.",
+        "error"
+      );
+      return;
+    }
+
+    if (!readinessInput.checked) {
+      readinessInput.setAttribute("aria-invalid", "true");
+      showMessage(
+        "Your application has not been submitted. Please read and confirm the internet and online interview readiness requirements before continuing.",
         "error"
       );
       return;

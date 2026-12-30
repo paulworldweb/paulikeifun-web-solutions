@@ -579,3 +579,73 @@
 
 /* Visible invalid-field state after a submission attempt. */
 .application-form [aria-invalid="true"] { border-color: #b42318; outline: 1px solid #b42318; outline-offset: 1px; }
+
+
+/* Internet and online-interview readiness: visible before the submit controls. */
+#online-interview-readiness {
+  scroll-margin-top: 105px;
+}
+
+.application-readiness-link {
+  margin-top: 10px;
+}
+
+.online-readiness-panel {
+  background: #eef4f8;
+  border: 1px solid #d6e0e8;
+  border-left: 4px solid #c79a4a;
+  border-radius: 10px;
+  padding: 20px;
+  color: #263444;
+  line-height: 1.55;
+}
+
+.online-readiness-heading {
+  color: #173153;
+  font-weight: 800;
+  margin-bottom: 8px;
+}
+
+.online-readiness-list {
+  display: grid;
+  gap: 8px;
+  list-style: disc;
+  padding-left: 22px;
+  margin: 12px 0;
+}
+
+.online-readiness-help {
+  color: #4b5563;
+  font-size: .94rem;
+  margin-top: 10px;
+}
+
+.application-form .readiness-acknowledgement {
+  margin-top: 17px;
+  padding-top: 15px;
+  border-top: 1px solid #cbd5df;
+}
+
+.application-form .readiness-acknowledgement > span {
+  color: #263444;
+  overflow-wrap: anywhere;
+}
+
+.application-form .readiness-acknowledgement .readiness-required {
+  color: #b42318;
+}
+
+.application-form .readiness-acknowledgement input {
+  accent-color: #173153;
+}
+
+.application-form .readiness-acknowledgement input:focus-visible {
+  outline: 2px solid #8c6a2f;
+  outline-offset: 3px;
+}
+
+@media (max-width: 700px) {
+  .online-readiness-panel {
+    padding: 16px;
+  }
+}
