@@ -137,6 +137,14 @@
   });
 
 
+  // Remove a field's validation highlight when the applicant corrects it.
+  for (const eventName of ["input", "change"]) {
+    form.addEventListener(eventName, (event) => {
+      event.target?.removeAttribute?.("aria-invalid");
+    });
+  }
+
+
   // ---------------------------------------------------------
   // Form submission
   // ---------------------------------------------------------
@@ -146,15 +154,47 @@
     if (submitButton.disabled) return;
     clearMessage();
 
-    // Honeypot anti-bot field.
-    // Normal applicants never see or complete this field.
+    // Keep the anti-bot check, but provide an understandable recovery message
+    // if the browser's autofill or another unexpected input blocks submission.
     if (form.website.value) {
+      showMessage(
+        "We could not validate your application. Please refresh the page, enter the details again without browser autofill, and try once more.",
+        "error"
+      );
       return;
     }
 
-    // Let the browser show missing required fields.
-    if (!form.checkValidity()) {
-      form.reportValidity();
+    // Give a visible validation summary beside the submit button instead of
+    // relying on a transient browser tooltip that may scroll out of view.
+    const invalidFields = Array.from(form.elements).filter((field) => {
+      if (!field.willValidate) return false;
+      const blankText = field.required &&
+        ["text", "email", "tel", "textarea"].includes(field.type) &&
+        !String(field.value || "").trim();
+      return !field.validity.valid || blankText;
+    });
+
+    Array.from(form.elements).forEach((field) => {
+      if (invalidFields.includes(field)) {
+        field.setAttribute("aria-invalid", "true");
+      } else {
+        field.removeAttribute("aria-invalid");
+      }
+    });
+
+    if (invalidFields.length || !form.checkValidity()) {
+      const fieldNames = invalidFields.map((field) => {
+        if (field.id === "privacy_consent") return "Applicant declaration checkbox";
+        if (field.id === "cv_file") return "CV file (PDF or DOCX, maximum 5 MB)";
+        const label = field.labels?.[0]?.textContent?.trim().replace(/\s*\*\s*$/, "");
+        return label || field.name || "Required field";
+      });
+      showMessage(
+        fieldNames.length
+          ? `Your application has not been submitted. Please complete or correct: ${fieldNames.join("; ")}. Then click Submit Application again.`
+          : "Your application has not been submitted. Please check all required fields marked * and try again.",
+        "error"
+      );
       return;
     }
 

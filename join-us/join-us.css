@@ -576,3 +576,6 @@
 
 .application-form .consent-row a, .privacy-mini a { color: #173153; text-decoration: underline; text-underline-offset: 3px; }
 .application-submit:disabled { opacity: .68; cursor: not-allowed; }
+
+/* Visible invalid-field state after a submission attempt. */
+.application-form [aria-invalid="true"] { border-color: #b42318; outline: 1px solid #b42318; outline-offset: 1px; }
