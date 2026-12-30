@@ -103,3 +103,6 @@
     gap: 0;
   }
 }
+
+.piws-form-privacy a { color: #f3d59e; text-decoration: underline; text-underline-offset: 3px; }
+.piws-form-privacy a:focus-visible { outline: 2px solid #f3d59e; outline-offset: 3px; }

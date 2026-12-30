@@ -4,11 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-  <title>Paul Ikeifun Web Solutions</title>
+  <title>P. IK WEB SOLUTIONS</title>
 
   <meta
     name="description"
-    content="Paul Ikeifun Web Solutions creates clean, responsive, and professional websites for businesses, churches, and growing brands."
+    content="P. IK WEB SOLUTIONS creates clean, responsive, and professional websites for businesses, churches, and growing brands."
   />
 
   <!-- Main website stylesheet -->
@@ -17,7 +17,11 @@
   <!-- Main website JavaScript -->
   <script src="js/script.js" defer></script>
 
-  <link rel="stylesheet" href="css/public-launch.css?v=13A4G3" />
+  <link rel="stylesheet" href="css/public-launch.css?v=launch1" />
+  <link rel="stylesheet" href="css/client-inquiry.css?v=launch1" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+  <script src="join-us/supabase-config.js" defer></script>
+  <script src="js/client-inquiry.js?v=launch1" defer></script>
 </head>
 
 <body>
@@ -32,7 +36,7 @@
         <!-- PIWS brand -->
         <a href="index.html" class="logo">
           <img src="images/logo.png" alt="PIWS logo" class="logo-img" />
-          <span>Paul Ikeifun Web Solutions</span>
+          <span>P. IK WEB SOLUTIONS</span>
         </a>
 
         <!-- Mobile navigation button -->
@@ -59,7 +63,7 @@
           <li><a href="#contact">Contact</a></li>
         </ul>
 
-        <a href="#contact" class="nav-button">Launch Information</a>
+        <a href="#contact" class="nav-button">Let’s Talk</a>
       </nav>
     </div>
   </header>
@@ -79,14 +83,14 @@
           <h1>Professional Websites That Make Your Business Look Ready</h1>
 
           <p class="hero-text">
-            Paul Ikeifun Web Solutions helps businesses, churches, and organizations
+            P. IK WEB SOLUTIONS helps businesses, churches, and organizations
             build clean, responsive, and trustworthy websites that look professional
             today and are ready to grow in the future. Explore our premium sample
             websites below to see the kind of experience we can build for you.
           </p>
 
           <div class="hero-actions">
-            <a href="#contact" class="btn btn-primary">Launch Information</a>
+            <a href="#contact" class="btn btn-primary">Start Your Website</a>
             <a href="#samples" class="btn btn-secondary">View Website Samples</a>
           </div>
         </div>
@@ -145,7 +149,7 @@
           <h2>Web Solutions That Help Your Business Look Serious and Ready</h2>
 
           <p>
-            Paul Ikeifun Web Solutions is a web design and development business founded by Paul Ikeifun,
+            P. IK WEB SOLUTIONS is a web design and development business founded by Paul Ikeifun,
             focused on creating clean, responsive, and professional websites
             for businesses, churches, and organizations that want a strong
             online presence.
@@ -343,9 +347,9 @@
             <h3>Future Client Work</h3>
             <p>
               This section will later highlight real client websites and
-              business projects completed through Paul Ikeifun Web Solutions.
+              business projects completed through P. IK WEB SOLUTIONS.
             </p>
-            <a href="#contact">View Launch Information</a>
+            <a href="#contact">Let’s Build Yours</a>
           </article>
 
         </div>
@@ -355,7 +359,7 @@
 
     <!-- ======================================================
          CONTACT / CLIENT INQUIRY
-         Public enquiries open after the official business launch.
+         Connected to the PIWS Lead Management system.
          ====================================================== -->
     <section class="contact section" id="contact">
       <div class="container contact-box">
@@ -364,26 +368,371 @@
         <h2 class="section-title center">Let’s Build Your Website</h2>
 
         <p class="contact-text center">
-          We are preparing for our official business launch. Explore our services and portfolio while we finalize our operations.
+          Tell us what you need. Our team will review your inquiry and contact you about the next steps. There is no obligation to buy anything.
         </p>
 
         <div class="contact-layout">
 
-          <section class="piws-launch-panel piws-launch-panel-dark" aria-label="Client enquiry availability">
-            <p class="piws-launch-status">Pre-launch</p>
-            <h3>Client enquiries open after launch</h3>
-            <p>Our website enquiry form is temporarily unavailable. Please do not send project briefs, financial information or payments at this stage.</p>
-            <p>In the meantime, explore the <a href="#services">services</a> and <a href="#samples">website samples</a> on this site.</p>
-            <a class="piws-launch-link" href="privacy-policy/index.html">Read our Privacy Policy</a>
-          </section>
+          <form
+            id="piws-client-inquiry-form"
+            class="contact-form piws-client-inquiry-form"
+            method="post" action="#" novalidate
+          >
+
+            <!-- Honeypot: hidden from real visitors -->
+            <div
+              class="piws-honeypot"
+              aria-hidden="true"
+            >
+              <label for="company-website-confirmation">
+                Leave this field empty
+              </label>
+
+              <input
+                type="text"
+                id="company-website-confirmation"
+                name="company_website_confirmation"
+                tabindex="-1"
+                autocomplete="off"
+              />
+            </div>
+
+
+            <div class="form-group">
+              <label for="inquiry-name">
+                Full Name <span aria-hidden="true">*</span>
+              </label>
+
+              <input
+                type="text"
+                id="inquiry-name"
+                name="contact_name"
+                maxlength="150"
+                placeholder="Your full name"
+                autocomplete="name"
+                required
+              />
+            </div>
+
+
+            <div class="form-group">
+              <label for="inquiry-business">
+                Business / Organization Name
+              </label>
+
+              <input
+                type="text"
+                id="inquiry-business"
+                name="business_name"
+                maxlength="180"
+                placeholder="Example: Grace Fashion House"
+                autocomplete="organization"
+              />
+            </div>
+
+
+            <div class="form-group">
+              <label for="inquiry-email">
+                Email Address <span aria-hidden="true">*</span>
+              </label>
+
+              <input
+                type="email"
+                id="inquiry-email"
+                name="email"
+                maxlength="254"
+                placeholder="you@example.com"
+                autocomplete="email"
+                required
+              />
+            </div>
+
+
+            <div class="piws-contact-grid">
+
+              <div class="form-group">
+                <label for="inquiry-phone">
+                  Phone Number
+                </label>
+
+                <input
+                  type="tel"
+                  id="inquiry-phone"
+                  name="phone"
+                  maxlength="40"
+                  placeholder="+234 801 234 5678"
+                  autocomplete="tel"
+                />
+              </div>
+
+
+              <div class="form-group">
+                <label for="inquiry-whatsapp">
+                  WhatsApp Number
+                </label>
+
+                <input
+                  type="tel"
+                  id="inquiry-whatsapp"
+                  name="whatsapp"
+                  maxlength="40"
+                  placeholder="+234 801 234 5678"
+                />
+              </div>
+
+            </div>
+
+            <p class="piws-form-help">
+              Please provide at least one phone or WhatsApp number so PIWS can follow up with you.
+            </p>
+
+
+            <div class="piws-contact-grid">
+
+              <div class="form-group">
+                <label for="inquiry-city">
+                  City
+                </label>
+
+                <input
+                  type="text"
+                  id="inquiry-city"
+                  name="city"
+                  maxlength="120"
+                  placeholder="Example: Benin City"
+                  autocomplete="address-level2"
+                />
+              </div>
+
+
+              <div class="form-group">
+                <label for="inquiry-state">
+                  State
+                </label>
+
+                <input
+                  type="text"
+                  id="inquiry-state"
+                  name="state"
+                  maxlength="120"
+                  placeholder="Example: Edo"
+                  autocomplete="address-level1"
+                />
+              </div>
+
+            </div>
+
+
+            <div class="form-group">
+              <label for="inquiry-service">
+                Service You Are Interested In
+                <span aria-hidden="true">*</span>
+              </label>
+
+              <select
+                id="inquiry-service"
+                name="service_interest"
+                required
+              >
+                <option value="">
+                  Select a service
+                </option>
+
+                <option value="landing_page">
+                  Landing Page
+                </option>
+
+                <option value="business_website">
+                  Business Website
+                </option>
+
+                <option value="corporate_website">
+                  Corporate Website
+                </option>
+
+                <option value="restaurant_hospitality">
+                  Restaurant / Hospitality Website
+                </option>
+
+                <option value="church_ministry">
+                  Church / Ministry Website
+                </option>
+
+                <option value="real_estate">
+                  Real Estate Website
+                </option>
+
+                <option value="fashion_product_showcase">
+                  Fashion / Product Showcase
+                </option>
+
+                <option value="ecommerce">
+                  E-Commerce Website
+                </option>
+
+                <option value="website_redesign">
+                  Website Redesign
+                </option>
+
+                <option value="custom_web_system">
+                  Custom Web System
+                </option>
+
+                <option value="portfolio_personal_brand">
+                  Portfolio / Personal Brand
+                </option>
+
+                <option value="other">
+                  Other
+                </option>
+              </select>
+            </div>
+
+
+            <div class="piws-contact-grid">
+
+              <div class="form-group">
+                <label for="inquiry-budget">
+                  Approximate Budget
+                </label>
+
+                <select
+                  id="inquiry-budget"
+                  name="budget_range"
+                >
+                  <option value="">
+                    Prefer not to say yet
+                  </option>
+
+                  <option value="Below ₦150,000">
+                    Below ₦150,000
+                  </option>
+
+                  <option value="₦150,000 - ₦250,000">
+                    ₦150,000 - ₦250,000
+                  </option>
+
+                  <option value="₦250,000 - ₦400,000">
+                    ₦250,000 - ₦400,000
+                  </option>
+
+                  <option value="₦400,000 - ₦600,000">
+                    ₦400,000 - ₦600,000
+                  </option>
+
+                  <option value="₦600,000 - ₦1,000,000">
+                    ₦600,000 - ₦1,000,000
+                  </option>
+
+                  <option value="Above ₦1,000,000">
+                    Above ₦1,000,000
+                  </option>
+
+                  <option value="Need PIWS recommendation">
+                    Need PIWS recommendation
+                  </option>
+                </select>
+              </div>
+
+
+              <div class="form-group">
+                <label for="inquiry-preferred-contact">
+                  Preferred Contact Method
+                </label>
+
+                <select
+                  id="inquiry-preferred-contact"
+                  name="preferred_contact_method"
+                >
+                  <option value="">
+                    No preference
+                  </option>
+
+                  <option value="whatsapp">
+                    WhatsApp
+                  </option>
+
+                  <option value="phone">
+                    Phone Call
+                  </option>
+
+                  <option value="email">
+                    Email
+                  </option>
+
+                  <option value="other">
+                    Other
+                  </option>
+                </select>
+              </div>
+
+            </div>
+
+
+            <div class="form-group">
+              <label for="inquiry-message">
+                Tell Us About Your Project
+                <span aria-hidden="true">*</span>
+              </label>
+
+              <textarea
+                id="inquiry-message"
+                name="project_summary"
+                rows="6"
+                maxlength="5000"
+                placeholder="Tell us what kind of website or web solution you need, what your business does, and any important features you have in mind."
+                required
+              ></textarea>
+            </div>
+
+
+            <label class="piws-consent-row">
+
+              <input
+                type="checkbox"
+                id="inquiry-consent"
+                name="consent"
+                required
+              />
+
+              <span>
+                I consent to PIWS using the information I provide to respond to this inquiry and discuss my project.
+              </span>
+
+            </label>
+
+
+            <p class="piws-form-privacy">
+              Please read our <a href="privacy-policy/index.html">Privacy Policy</a> before submitting. Do not include passwords, card details, bank PINs, NIN information, or other unnecessary sensitive information. An inquiry is not a payment or binding order.
+            </p>
+
+
+            <div
+              id="piws-inquiry-message"
+              class="piws-inquiry-message show info"
+              role="status"
+              aria-live="polite"
+            >Connecting to the secure PIWS submission service. Please wait…</div>
+
+
+            <button
+              id="piws-inquiry-submit"
+              type="submit" disabled
+              class="btn btn-primary"
+            >
+              Send Inquiry
+            </button>
+
+          <noscript><p>Please enable JavaScript to submit this form securely. No information has been sent.</p></noscript>
+        </form>
 
 
           <!-- Public PIWS contact details -->
           <div class="contact-details">
-            <h3>Website &amp; policy contact</h3>
+            <h3>Contact Information</h3>
 
             <p>
-              <strong>Website, privacy and policy questions:</strong>
+              <strong>Email:</strong>
               <a href="mailto:sales@paulikeifun.com">
                 sales@paulikeifun.com
               </a>
@@ -420,7 +769,8 @@
     <div class="container footer-layout">
 
       <div class="footer-brand">
-        <h3>Paul Ikeifun Web Solutions</h3>
+        <h3>P. IK WEB SOLUTIONS</h3>
+        <p>CAC Business Name Registration No. 10095247</p>
         <p>
           Professional web solutions for businesses, churches,
           and growing brands.
@@ -436,6 +786,7 @@
           <li><a href="#samples">Samples</a></li>
           <li><a href="#projects">Projects</a></li>
           <li><a href="#contact">Contact</a></li>
+          <li><a href="join-us/">Join Our Team</a></li>
         </ul>
       </div>
 
@@ -452,13 +803,13 @@
             sales@paulikeifun.com
           </a>
         </p>
-        <p>Benin City, Edo State • Preparing to serve clients across Nigeria</p>
+        <p>Benin City, Edo State • Serving clients across Nigeria</p>
       </div>
 
     </div>
 
     <div class="footer-bottom">
-      <p>© 2027 Paul Ikeifun Web Solutions. All rights reserved.</p>
+      <p>© 2026 P. IK WEB SOLUTIONS. All rights reserved.</p>
     </div>
   </footer>
 

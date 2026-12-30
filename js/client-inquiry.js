@@ -22,6 +22,7 @@
 
   function configured() {
     return Boolean(
+      typeof window.supabase?.createClient === "function" &&
       window.PIWS_SUPABASE_URL &&
       window.PIWS_SUPABASE_PUBLISHABLE_KEY &&
       !window.PIWS_SUPABASE_URL.includes("YOUR_") &&
@@ -60,6 +61,7 @@
   async function submitInquiry(event) {
     event.preventDefault();
 
+    if (submitButton.disabled) return;
     clearMessage();
 
     if (!configured()) {
@@ -70,6 +72,13 @@
       return;
     }
 
+
+    if (!form.checkValidity()) {
+      form.reportValidity();
+      return;
+    }
+
+    if (value("company-website-confirmation")) return;
 
     const contactName =
       value("inquiry-name");
@@ -274,10 +283,8 @@
 
     } catch (error) {
 
-      console.error(
-        "PIWS inquiry submission error:",
-        error
-      );
+      // Do not log applicant/client details or raw server responses.
+      console.warn("PIWS inquiry submission did not complete.");
 
 
       const safeMessage =
@@ -321,9 +328,13 @@
   }
 
 
-  form.addEventListener(
-    "submit",
-    submitInquiry
-  );
+  form.addEventListener("submit", submitInquiry);
+  if (configured()) {
+    clearMessage();
+    submitButton.disabled = false;
+  } else {
+    submitButton.disabled = true;
+    showMessage("Secure inquiry submission is currently unavailable. Please reload this page or contact sales@paulikeifun.com for assistance. Do not send sensitive information by email.", "error");
+  }
 
 })();

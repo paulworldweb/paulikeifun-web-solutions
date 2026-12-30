@@ -65,6 +65,8 @@
     const key = window.PIWS_SUPABASE_PUBLISHABLE_KEY;
 
     return Boolean(
+      typeof window.supabase?.createClient === "function" &&
+      typeof window.crypto?.randomUUID === "function" &&
       url &&
       key &&
       !url.includes("YOUR_") &&
@@ -95,6 +97,10 @@
   function validateFile(file) {
     if (!file) {
       return "Please upload your CV.";
+    }
+
+    if (file.size === 0) {
+      return "Please upload a CV file that is not empty.";
     }
 
     if (file.size > MAX_FILE_SIZE) {
@@ -137,6 +143,8 @@
 
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
+    if (submitButton.disabled) return;
+    clearMessage();
 
     // Honeypot anti-bot field.
     // Normal applicants never see or complete this field.
@@ -160,7 +168,7 @@
 
     if (!configured()) {
       showMessage(
-        "The application page is ready, but the secure PIWS recruitment database has not been connected yet. PIWS management must add the Supabase project URL and Publishable key before applications can be submitted.",
+        "Secure application submission is currently unavailable. Please reload this page or contact careers@paulikeifun.com for assistance. Do not email your CV or other sensitive information.",
         "info"
       );
       return;
@@ -174,13 +182,19 @@
 
 
     let client;
-    let uploadedPath = null;
 
     try {
       // Create the Supabase browser client using the public/publishable key.
       client = window.supabase.createClient(
         window.PIWS_SUPABASE_URL,
-        window.PIWS_SUPABASE_PUBLISHABLE_KEY
+        window.PIWS_SUPABASE_PUBLISHABLE_KEY,
+        {
+          auth: {
+            persistSession: false,
+            autoRefreshToken: false,
+            detectSessionInUrl: false
+          }
+        }
       );
 
 
@@ -209,7 +223,6 @@
         throw uploadResult.error;
       }
 
-      uploadedPath = storagePath;
 
 
       // -----------------------------------------------------
@@ -314,30 +327,15 @@
       );
 
     } catch (error) {
-      console.error(
-        "PIWS application submission error:",
-        error
-      );
-
-
-      // If the CV uploaded successfully but the database record failed,
-      // try to remove the orphaned file so storage stays clean.
-      if (client && uploadedPath) {
-        try {
-          await client.storage
-            .from("applicant-cvs")
-            .remove([uploadedPath]);
-        } catch (cleanupError) {
-          console.error(
-            "PIWS CV cleanup error:",
-            cleanupError
-          );
-        }
-      }
-
+      // Never log private form values or expose raw database errors.
+      // The browser must not have broad CV deletion permissions. If a CV was
+      // uploaded but the record could not be confirmed, management can review
+      // unmatched storage objects privately. Do not delete on an ambiguous
+      // network error: the application may actually have been saved.
+      console.warn("PIWS application submission did not complete.");
 
       showMessage(
-        "We could not submit your application. Please check your connection and try again. If the problem continues, email careers@paulikeifun.com.",
+        "We could not confirm your application. Please check your connection and contact careers@paulikeifun.com if the problem continues. Do not email your CV or other sensitive information.",
         "error"
       );
 
@@ -345,4 +343,12 @@
       setSubmitting(false);
     }
   });
+
+  if (configured()) {
+    clearMessage();
+    submitButton.disabled = false;
+  } else {
+    submitButton.disabled = true;
+    showMessage("Secure application submission is currently unavailable. Please reload this page or contact careers@paulikeifun.com for assistance. Do not email your CV or other sensitive information.", "error");
+  }
 })();

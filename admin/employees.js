@@ -1942,7 +1942,7 @@
             <div class="brand-text">
 
               <p class="company">
-                Paul Ikeifun Web Solutions
+                P. IK WEB SOLUTIONS
               </p>
 
               <p class="label">

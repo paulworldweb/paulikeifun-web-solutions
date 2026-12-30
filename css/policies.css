@@ -134,3 +134,5 @@ tbody tr:last-child th, tbody tr:last-child td { border-bottom: 0; }
 }
 
 .public-data-table {border: 1px solid var(--rule); margin: 18px 0;}
+
+.policy-version { color: var(--muted); font-size: .9rem; margin-top: 12px; }
