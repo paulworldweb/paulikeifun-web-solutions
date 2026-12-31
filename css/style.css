@@ -992,3 +992,22 @@ ul {
     font-size: 0.76rem;
   }
 }
+
+
+/* Match the footer email to the main contact section. */
+.site-footer .footer-contact a[href^="mailto:"] {
+  color: #f2c66d;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.site-footer .footer-contact a[href^="mailto:"]:hover,
+.site-footer .footer-contact a[href^="mailto:"]:focus-visible {
+  color: #ffffff;
+  text-decoration: underline;
+}
+
+.site-footer .footer-contact a[href^="mailto:"]:focus-visible {
+  outline: 2px solid #f2c66d;
+  outline-offset: 3px;
+}
